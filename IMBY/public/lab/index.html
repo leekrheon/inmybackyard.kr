@@ -107,23 +107,8 @@ body b,body strong{font-weight:600}
 body .doc ul,body .ppcard ul{list-style:disc}
 body .doc ol{list-style:decimal}
 body .doc ul ul{list-style:circle}
-/* GazeCloud start / waiting screens — design only, no behaviour or text changes */
-#GazeFlowContainer{background:#141414!important}
-#camid{top:7%!important;width:320px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:1.7;color:#cfcfd2}
-#showvideoid,#facemaskimgok,#facemaskimgno{border-radius:14px!important}
-#showinit{margin-top:16px;background:#1d1d1f;border:1px solid #2c2c2f;border-radius:14px;padding:16px 18px 10px;text-align:left!important}
-#showinit br{display:none}
-#showinit ul{margin:6px 0 0 18px!important;list-style:disc!important}
-#showinit li{padding:6px 0;border-bottom:1px solid #26262a}
-#showinit li:last-child{border-bottom:0}
-#camid .buttonCal{width:100%;margin:0 0 12px!important;padding:12px 20px!important;border-radius:10px!important;background:#f7f8f8!important;color:#121213!important;font:600 15px "Pretendard Variable",Pretendard,system-ui,sans-serif!important;display:flex!important;align-items:center;justify-content:center;gap:10px}
-#camid .buttonCal img{width:24px;height:24px;filter:invert(1)}
-#camid .buttonCal:disabled{background:#2a2a2d!important;color:#62666d!important;opacity:1!important;cursor:wait}
-#camid .buttonCal:disabled img{filter:none;opacity:.4}
-#corectpositionid{color:#eb5757!important;text-align:center;margin:-4px 0 8px!important}
-#loadid,#initializingid,#waitslotid,#infoWaitForCalibration,#errid,#demoid{background:#141414!important;opacity:.97!important;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
-#loadid h1,#initializingid h1,#waitslotid h1,#infoWaitForCalibration h1,#errid h1,#demoid h1{font-size:20px;font-weight:600;margin-top:32vh;color:#f7f8f8!important}
-#errid .buttonRecalibrate{margin-top:16px;height:40px;padding:0 20px;border-radius:10px;background:#f7f8f8;color:#121213;font-weight:600}
+/* GazeCloud screens keep their own design; only stop our page text colour from leaking into them */
+#GazeFlowContainer,#camid,#loadid,#initializingid,#waitslotid,#infoWaitForCalibration,#errid,#demoid{color:#000}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 @media print{body{overflow:visible;background:#fff}.side,.top,.btn{display:none!important}.app,.main,.body{display:block;height:auto;overflow:visible;margin:0;border:0}.view{display:none!important}#v-rep{display:block!important}}
@@ -284,7 +269,7 @@ body .doc ul ul{list-style:circle}
     <label>이미지 기본 제시 시간 (초)</label><input type="number" data-s="imgDur">
     <label>포함 기준: 정확도 ≤ (°)</label><input type="number" step="0.1" data-s="accMax"><div class="h">교차검증 오차. 웹캠 연구에서는 흔히 2.5–3° 전후를 상한으로 둡니다.</div>
     <label>포함 기준: 데이터 손실 ≤ (%)</label><input type="number" data-s="lossMax">
-    <label>재보정 최대 횟수</label><input type="number" data-s="maxRecal">
+    <label>보정 불량 시 재보정 (0=안 함, 1=한 번)</label><input type="number" min="0" max="1" data-s="maxRecal"><div class="h">확인 단계 정확도가 max(4.5°, 기준×1.5)보다 나쁘거나 손실이 40%를 넘을 때만 한 번 다시 보정합니다. 그 사이 값은 진행하고 포함 기준으로 판정해요.</div>
   </div>
   <div class="row mt2"><button class="btn" id="delStudy">이 연구 삭제</button></div>
 </section>
@@ -887,13 +872,18 @@ runParticipant=async function(code,st,SET){
   PPD=ppdOf(pxPerMm,SET.distCm);
   const S={pid,geom:{w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
   let q=null;
-  for(let a=0;a<=SET.maxRecal&&!aborted;a++){
-    if(a>0){try{GazeCloudAPI.StopEyeTracking()}catch(e){}showMsg('조금만 더 준비할게요','자세를 편하게 고정하고 다시 점을 따라 봐 주세요');await wait(2200);hideMsg()}
+  // Recalibrate only when the check shows the calibration is clearly unusable (not merely above the inclusion
+  // threshold): webcam accuracy is typically 2–4°, so marginal sessions continue and are judged later by the
+  // researcher's inclusion criteria. At most one extra calibration (SET.maxRecal caps it further).
+  const RECAL_DEG=Math.max(4.5,SET.accMax*1.5),RECAL_LOSS=40,maxRecal=Math.min(1,SET.maxRecal);
+  for(let a=0;a<=maxRecal&&!aborted;a++){
+    if(a>0){try{GazeCloudAPI.StopEyeTracking()}catch(e){}
+      await screenCard('<h3>준비 과정을 한 번만 다시 할게요</h3><p>방금 과정에서 얼굴이 잘 인식되지 않았어요. 아래를 확인하고 한 번 더 진행해 주세요.</p><ul><li>얼굴 정면이 밝은지, 뒤에 창문·조명이 없는지</li><li>고개를 움직이지 않고 <b>눈으로만</b> 점을 따라가는지</li><li>화면과의 거리가 너무 가깝거나 멀지 않은지</li></ul>',[{t:'다시 진행',v:1,pri:1}]);hideCard()}
     const c=await calibrate();S.calibrations++;
     if(!c)return end('<h3>카메라를 사용할 수 없어요</h3><p>브라우저에서 카메라 권한을 허용한 뒤 새로고침해 주세요.</p>');
-    showMsg('점 집중 과제','빨간 점이 나타나면 작아질 때까지 그 점의 가운데를 바라봐 주세요');await wait(2300);hideMsg();
+    showMsg('마지막 확인 (약 15초)','이어서 나오는 빨간 점을 하나씩, 작아질 때까지 바라봐 주세요');await wait(2300);hideMsg();
     const r=await fixatePoints(P9);q=quality(r);S.events.push({type:'validation',attempt:a,...q,points:r.map(p=>({X:Math.round(p.X),Y:Math.round(p.Y),mx:p.mx&&Math.round(p.mx),my:p.my&&Math.round(p.my),lost:p.lost||0}))});
-    if(q.accDeg<=SET.accMax&&q.loss<=SET.lossMax)break;
+    if(q.accDeg<=RECAL_DEG&&q.loss<=RECAL_LOSS)break;
   }
   if(aborted)return end();
   S.quality=q;offset={...q.bias};
