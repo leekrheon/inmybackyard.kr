@@ -1209,7 +1209,8 @@ async function participantMode(code){
     if(error||!data){await screenCard('<h3>참여할 수 없어요</h3><p>코드가 올바르지 않거나 참여가 마감된 연구입니다.</p>',[{t:'다시 입력',v:1,pri:1}]);code='';continue}
     st=data}
   const S0={...DEFSET,...(st.settings||{})};
-  if(IS_PHONE||(!IS_TABLET&&innerWidth<900)){await screenCard('<h3>PC나 태블릿에서 참여해 주세요</h3><p>이 연구는 카메라가 있는 <b>노트북·데스크톱 PC</b> 또는 <b>iPad 같은 태블릿</b>에서 진행됩니다. 휴대폰에서는 화면이 작아 참여할 수 없어요.</p><p>PC나 태블릿에서 같은 링크를 열어 주세요.</p>',[]);return}
+  // tablets blocked: in pilot sessions GazeCloud did not track gaze on iPad (target–gaze correlation r≈0)
+  if(IS_PHONE||IS_TABLET||innerWidth<900){await screenCard('<h3>PC에서 참여해 주세요</h3><p>이 연구는 웹캠이 있는 <b>노트북이나 데스크톱 PC</b>의 Chrome·Edge 브라우저에서만 정확하게 진행됩니다. 휴대폰·태블릿(iPad 포함)에서는 시선 측정이 되지 않아 참여할 수 없어요.</p><p>PC에서 같은 링크를 열어 주세요.</p>',[]);return}
   if(!st.stimuli.length){await screenCard('<h3>준비 중인 연구입니다</h3><p>잠시 후 다시 시도해 주세요.</p>',[]);return}
   await runParticipant(code,st,S0);
 }
