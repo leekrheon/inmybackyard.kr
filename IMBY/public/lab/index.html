@@ -189,6 +189,14 @@ body h1,body h2{color:var(--text2)}
 .snav .sdel:hover{background:var(--surface2);color:var(--text2)}
 .snav.editing .sdel,.snav.editing small{display:none}
 .srename{flex:1;min-width:0;height:24px!important;padding:0 6px!important;font-size:13px;border-radius:6px;background:var(--surface)!important;border:.5px solid var(--line2)!important}
+#ppAbort{position:fixed;top:14px;right:14px;z-index:130;display:none;height:30px;padding:0 12px;border-radius:999px;background:rgba(24,24,26,.85);border:1px solid #3a3a3e;color:#cfcfd2;font:500 12px "Pretendard Variable",Pretendard,sans-serif}
+.menuBtn{display:none;width:32px;height:32px;border-radius:8px;align-items:center;justify-content:center;color:var(--muted);margin-left:-8px}
+.menuBtn:hover{background:var(--hover);color:var(--text2)}
+.scrim{display:none}
+@media (max-width:860px){.menuBtn{display:inline-flex}
+  .app.menu-open .side{display:flex!important;position:fixed;left:0;top:0;bottom:0;z-index:60;width:260px;background:var(--bg);border-right:.5px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.5);animation:slidein .25s var(--ease)}
+  .app.menu-open .scrim{display:block;position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.45)}}
+@keyframes slidein{from{transform:translateX(-20px);opacity:0}}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -272,6 +280,7 @@ body h1,body h2{color:var(--text2)}
 </div></div>
 
 <div class="app hide" id="app">
+  <div class="scrim" id="scrim"></div>
   <aside class="side">
     <div class="logo"><img class="brandlogo" src="logo.svg" alt="Logical Creative Laboratory" onerror="this.replaceWith(document.createTextNode(this.alt))"></div>
     <div class="sec">내 연구<button id="newStudy" title="새 연구">+</button></div>
@@ -289,7 +298,7 @@ body h1,body h2{color:var(--text2)}
     <div class="foot"><span id="who"></span><button class="btn sm" id="logout">로그아웃</button></div>
   </aside>
   <main class="main">
-    <div class="top"><div class="crumb"><span id="crumbStudy">연구</span> / <b id="crumb"></b></div><div class="spacer"></div></div>
+    <div class="top"><button class="menuBtn" id="menuBtn" aria-label="메뉴"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="crumb"><span id="crumbStudy">연구</span> / <b id="crumb"></b></div><div class="spacer"></div></div>
     <div class="body">
 
 <section class="view" id="v-none"><div class="empty"><h1>연구를 만들어 시작하세요</h1><p class="sub">왼쪽 "내 연구" 옆 + 버튼으로 새 연구를 만들 수 있어요.</p><button class="btn pri mt" onclick="createStudy()">새 연구 만들기</button></div></section>
@@ -324,6 +333,7 @@ body h1,body h2{color:var(--text2)}
   <div class="row"><select id="resStim" style="min-width:240px"></select>
     <div class="tabs"><button class="tab on" data-m="heat">히트맵</button><button class="tab" data-m="plot">시선 플롯</button><button class="tab" data-m="none">원본</button></div>
     <label class="row muted small" style="gap:6px"><input type="checkbox" id="inclBad" style="height:auto"> 주의 표시 참가자 제외하고 보기</label>
+    <select id="devSel" title="기기" style="font-size:12.5px"><option value="all">모든 기기</option><option value="desktop">PC만</option><option value="tablet">태블릿만</option></select>
     <select id="kernelSel" title="히트맵 커널 크기" style="font-size:12.5px"><option value="fovea">커널 σ = 1° (표준)</option><option value="acc">커널 = 측정 정확도 반영</option></select>
     <div class="spacer"></div><button class="btn pri" id="expMedia">히트맵 내보내기</button></div>
   <p class="muted small mt" id="kernelNote">각 고정 위치에 표준편차 1° 시각도의 가우시안을 고정 시간만큼 더한 밀도 지도예요(중심와 크기, 시선 연구 관행). 최대값으로 정규화하고 10% 미만은 표시하지 않아요.</p>
@@ -533,7 +543,8 @@ body h1,body h2{color:var(--text2)}
 <div class="cross" id="cross"></div>
 <div class="target" id="target"></div>
 <div class="ppmsg" id="ppMsg"></div>
-<div id="headWarn"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg>고개가 처음 위치에서 벗어났어요 · 처음 자세로 돌아와 눈으로만 봐 주세요</div>
+<button id="ppAbort" title="참여 중단">중단</button>
+<div id="headWarn"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg><span> 고개가 처음 위치에서 벗어났어요 · 처음 자세로 돌아와 눈으로만 봐 주세요</span></div>
 <div class="lost" id="lost">화면을 정면으로 봐 주세요 · 얼굴이 카메라에 잘 보이도록 해 주세요</div>
 <div class="ppprog" id="ppProg" style="width:0"></div>
 <div id="gcLang" aria-label="language"><button data-l="en" class="on">EN</button><button data-l="ko">KR</button></div>
@@ -621,6 +632,8 @@ async function createStudy(){
   if(error)return toast(error.message);STUDIES.push(data);openStudy(data);go('set');toast('연구를 만들었어요');
 }
 $('#newStudy').onclick=createStudy;
+$('#menuBtn').onclick=()=>$('#app').classList.toggle('menu-open');$('#scrim').onclick=()=>$('#app').classList.remove('menu-open');
+$('.side').addEventListener('click',e=>{if(e.target.closest('.nav')&&!e.target.closest('.snav.editing'))setTimeout(()=>$('#app').classList.remove('menu-open'),120)});
 async function openStudy(s){
   study=s;study.settings={...DEFSET,...(s.settings||{})};renderStudyList();$('#studyNav').classList.remove('hide');$('#crumbStudy').textContent=s.title;
   cur=null;$('#aoiEd').classList.add('hide');
@@ -744,7 +757,8 @@ async function loadResults(){
 }
 $('#reload').onclick=loadResults;$('#reload2').onclick=loadResults;
 function qualityOk(s){const q=s.quality||{},S=study.settings;return q.accDeg<=S.accMax&&q.loss<=S.lossMax}
-function passes(s){return !s.excluded&&(!EXCL_WARN||!warnOf(s).length)}
+let DEV_F='all';
+function passes(s){return !s.excluded&&(!EXCL_WARN||!warnOf(s).length)&&(DEV_F==='all'||(s.geom?.device||'desktop')===DEV_F)}
 function issueTags(s){const ev=(s.events||[]).filter(e=>e.type==='issue');if(!ev.length)return'<span class="muted">—</span>';const g={};ev.forEach(e=>(g[e.code]=g[e.code]||[]).push(e.detail));return Object.entries(g).map(([c,d])=>`<span class="issue" title="${esc((ISSUE_TXT[c]||c)+'\n'+d.join('\n'))}">${c}${d.length>1?' ×'+d.length:''}</span>`).join('')}
 const statusTag=s=>s.excluded?'<span class="tag bad">제외(수동)</span>':qualityOk(s)?'<span class="tag ok">포함</span>':'<span class="tag bad">제외(품질)</span>';
 async function setExcluded(id,v){const s=SESS.find(x=>x.id===id);s.excluded=v;const{error}=await sb.from('gaze_sessions').update({excluded:v}).eq('id',id);if(error)toast(error.message);for(const k in refCache)delete refCache[k]}
@@ -793,6 +807,7 @@ let mode='heat',resMedia=null,resStim=null,rows=[];
 $$('.tab[data-m]').forEach(t=>t.onclick=()=>{$$('.tab[data-m]').forEach(x=>x.classList.toggle('on',x===t));mode=t.dataset.m;drawRes()});
 $('#inclBad').onchange=e=>{EXCL_WARN=e.target.checked;for(const k in refCache)delete refCache[k];selectStim()};
 $('#resStim').onchange=()=>selectStim();
+$('#devSel').onchange=e=>{DEV_F=e.target.value;for(const k in refCache)delete refCache[k];selectStim()};
 $('#kernelSel').onchange=e=>{KERNEL=e.target.value;$('#kernelNote').textContent=KERNEL==='acc'?'커널 폭을 참가자별 측정 정확도(최소 1°)로 넓혀요. 웹캠 오차만큼 번져 보이는 보수적인 지도예요. 기본 분석에는 σ = 1°를 권장해요.':'각 고정 위치에 표준편차 1° 시각도의 가우시안을 고정 시간만큼 더한 밀도 지도예요(중심와 크기, 시선 연구 관행). 최대값으로 정규화하고 10% 미만은 표시하지 않아요.';for(const k in refCache)delete refCache[k];selectStim()};
 function renderResults(){
   const sel=$('#resStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;
@@ -860,8 +875,8 @@ function warnOf(s){const w=[];if(!qualityOk(s))w.push(`품질 기준 미달 (정
 const warnMark=s=>{const w=warnOf(s);return w.length?`<span class="warn" title="${esc(w.join('\n'))}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span>`:''};
 let PSEL=null;
 function renderPeople(){
-  $('#pTable').innerHTML='<tr><th></th><th>참가자</th><th>일시</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>이슈</th><th>분석</th></tr>'+
-    (SESS.map(s=>{const q=s.quality||{};return`<tr class="prow${PSEL===s.id?' on':''}${s.excluded?' off':''}" data-pid="${s.id}"><td>${warnMark(s)}</td><td><b>${esc(s.pid)}</b></td><td class="muted">${new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${issueTags(s)}</td><td>${s.excluded?'<span class="tag bad">제외</span>':'<span class="tag ok">포함</span>'}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">아직 참가자 데이터가 없어요. "공유 · 설정"에서 링크를 보내세요.</td></tr>');
+  $('#pTable').innerHTML='<tr><th></th><th>참가자</th><th>기기</th><th>일시</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>이슈</th><th>분석</th></tr>'+
+    (SESS.map(s=>{const q=s.quality||{};return`<tr class="prow${PSEL===s.id?' on':''}${s.excluded?' off':''}" data-pid="${s.id}"><td>${warnMark(s)}</td><td><b>${esc(s.pid)}</b></td><td>${s.geom?.device==='tablet'?'<span class="tag">태블릿</span>':'<span class="tag">PC</span>'}</td><td class="muted">${new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${issueTags(s)}</td><td>${s.excluded?'<span class="tag bad">제외</span>':'<span class="tag ok">포함</span>'}</td></tr>`}).join('')||'<tr><td colspan="10" class="muted">아직 참가자 데이터가 없어요. "공유 · 설정"에서 링크를 보내세요.</td></tr>');
   $('#issueLegend').innerHTML='<div class="lead"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시는 품질 기준 미달 또는 이슈 발생을 뜻해요. 기본적으로 분석에 포함되며, 코드에 마우스를 올리면 상세 수치가 보여요.</div>'+Object.entries(ISSUE_TXT).map(([c,t])=>`<div><span class="issue">${c}</span><span>${t}</span></div>`).join('');
   $$('.prow').forEach(r=>r.onclick=()=>openPerson(r.dataset.pid));
   if(PSEL&&SESS.some(s=>s.id===PSEL))openPerson(PSEL,true);else $('#pDetail').classList.add('hide');
@@ -955,8 +970,8 @@ function repRows(stim){const out=[];SESS.filter(passes).forEach(s=>s.trials.filt
 const f2=(x,d=2)=>x==null||!isFinite(x)?'—':x.toFixed(d);
 function renderReport(){
   if(!study)return;$('#printMeta').innerHTML=`Logical Creative Laboratory<br>${esc(study.title)} · ${new Date().toLocaleDateString('ko-KR')}`;const inc=SESS.filter(passes),Q=k=>stats(inc.map(s=>s.quality?.[k]));
-  $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
-  $('#repPart').innerHTML='<tr><th>포함</th><th>참가자</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr><td><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${esc(s.pid)}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
+  $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['기기 (PC / 태블릿)',`${inc.filter(s=>s.geom?.device!=='tablet').length} / ${inc.filter(s=>s.geom?.device==='tablet').length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
+  $('#repPart').innerHTML='<tr><th>포함</th><th>참가자</th><th>기기</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr><td><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${esc(s.pid)}</td><td>${s.geom?.device==='tablet'?'태블릿':'PC'}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
   $$('[data-inc]').forEach(c=>c.onchange=async()=>{await setExcluded(c.dataset.inc,!c.checked);renderReport()});
   $$('[data-note]').forEach(i=>i.onchange=async()=>{const s=SESS.find(x=>x.id===i.dataset.note);s.note=i.value;const{error}=await sb.from('gaze_sessions').update({note:i.value}).eq('id',s.id);if(error)toast(error.message)});
   const sel=$('#repStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;sel.onchange=renderStimReport;renderStimReport();
@@ -1052,8 +1067,8 @@ function lineTs(sel,stim,R){const{x,W,H}=cv2d(sel),L=40,B=22,D=tsData(stim,R);ax
 function hist(sel,v){const{x,W,H}=cv2d(sel),L=40,B=22,bins=new Array(20).fill(0),bw=50;v.forEach(d=>bins[Math.min(19,Math.floor(d/bw))]++);const max=Math.max(1,...bins);axes(x,W,H,L,B,max,'');
   const w=(W-L)/20;bins.forEach((c,i)=>{const h=(H-B-10)*c/max;x.fillStyle='#62666d';x.fillRect(L+i*w+1,H-B-h,w-2,h)});x.fillStyle='#919294';x.textAlign='center';x.textBaseline='top';[0,5,10,15,19].forEach(i=>x.fillText(i*bw+(i===19?'+':'')+'ms',L+i*w+w/2,H-B+5))}
 const csvq=s=>`"${String(s??'').replace(/"/g,'""')}"`;
-$('#repLong').onclick=()=>{const L=['participant,stimulus,aoi,viewed,ttff_s,first_fix_dur_s,dwell_s,dwell_pct,fix_count,visits,acc_deg,prec_deg,loss_pct'];
-  STIMS.forEach(st=>repRows(st).forEach(r=>r.m.forEach(m=>L.push([csvq(r.s.pid),csvq(st.name),csvq(m.aoi),m.hit?1:0,f2(m.ttff,3).replace('—',''),f2(m.ffd,3).replace('—',''),m.dwell.toFixed(3),m.dwellPct.toFixed(2),m.fixCount,m.visits,f2(r.s.quality.accDeg),f2(r.s.quality.precDeg),f2(r.s.quality.loss,1)].join(',')))));
+$('#repLong').onclick=()=>{const L=['participant,device,stimulus,aoi,viewed,ttff_s,first_fix_dur_s,dwell_s,dwell_pct,fix_count,visits,acc_deg,prec_deg,loss_pct'];
+  STIMS.forEach(st=>repRows(st).forEach(r=>r.m.forEach(m=>L.push([csvq(r.s.pid),r.s.geom?.device||'desktop',csvq(st.name),csvq(m.aoi),m.hit?1:0,f2(m.ttff,3).replace('—',''),f2(m.ffd,3).replace('—',''),m.dwell.toFixed(3),m.dwellPct.toFixed(2),m.fixCount,m.visits,f2(r.s.quality.accDeg),f2(r.s.quality.precDeg),f2(r.s.quality.loss,1)].join(',')))));
   dl(study.title+'_aoi_long.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
 $('#repSum').onclick=()=>{const L=['stimulus,aoi,metric,n,mean,sd,ci95_low,ci95_high,median'];STIMS.forEach(st=>{const R=repRows(st),G=globalMetrics(R);[['fix_count_per_participant',G.n],['mean_fix_dur_ms',G.dur],['mean_saccade_amp_deg',G.amp],['first_fix_onset_s',G.first]].forEach(([k,v])=>L.push([csvq(st.name),'(global)',k,v.n,f2(v.m,4),f2(v.sd,4),f2(v.lo,4),f2(v.hi,4),f2(v.med,4)].join(',').replace(/—/g,'')));hotspots(st,R).forEach((h,i)=>L.push([csvq(st.name),`(hotspot ${i+1} @ ${(h.x*100).toFixed(0)}%,${(h.y*100).toFixed(0)}%)`,'pct_participants_within_2deg',R.length,h.pct.toFixed(2),'','','',''].join(',')))});
   STIMS.forEach(st=>{const R=repRows(st);effAois(st).forEach((a,i)=>{[['viewed_pct',R.map(r=>r.m[i].hit?100:0)],['ttff_s',R.map(r=>r.m[i].ttff)],['first_fix_dur_s',R.map(r=>r.m[i].ffd)],['dwell_s',R.map(r=>r.m[i].dwell)],['dwell_pct',R.map(r=>r.m[i].dwellPct)],['fix_count',R.map(r=>r.m[i].fixCount)],['visits',R.map(r=>r.m[i].visits)]].forEach(([k,v])=>{const s=stats(v);L.push([csvq(st.name),csvq(a.name),k,s.n,f2(s.m,4),f2(s.sd,4),f2(s.lo,4),f2(s.hi,4),f2(s.med,4)].join(',').replace(/—/g,''))})})});
@@ -1082,7 +1097,7 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
 function logIssue(code,detail){ISSUE_LOG.push({type:'issue',code,detail,at:new Date().toISOString()})}
 /* KR/EN view for GazeCloud's English screens: original text is kept; the toggle swaps what is displayed */
@@ -1150,9 +1165,20 @@ function headSample(g){
 function headSetBase(){const b=HEAD.buf;if(b.length<10)return;HEAD.base={cx:median(b.map(p=>p.cx)),cy:median(b.map(p=>p.cy)),sz:median(b.map(p=>p.sz))};HEAD.buf=[]}
 function headFlush(label){if(HEAD.maxDev>.25)logIssue('HEAD-MOVE',`${label}: 최대 ${Math.round(HEAD.maxDev*100)}% (얼굴 크기 대비)`);HEAD.maxDev=0;HEAD.bad=0;$('#headWarn').style.display='none'}
 const P9=[[.5,.5],[.1,.1],[.5,.1],[.9,.1],[.1,.5],[.9,.5],[.1,.9],[.5,.9],[.9,.9]],P5=[[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8]];
+let LASTWH=null;addEventListener('resize',()=>{if(!['trial','val','drift'].includes(phase))return;const wh=innerWidth+'x'+innerHeight;if(LASTWH&&wh!==LASTWH){logIssue('ORIENT',`${LASTWH} → ${wh}`);const hw=$('#headWarn');hw.lastChild.textContent=IS_TABLET&&isPortrait()?' 화면을 다시 가로로 돌려 주세요':' 화면 크기가 바뀌었어요 · 처음 상태로 돌려 주세요';hw.style.display='flex';setTimeout(()=>{hw.style.display='none';hw.lastChild.textContent=' 고개가 처음 위치에서 벗어났어요 · 처음 자세로 돌아와 눈으로만 봐 주세요'},3500)}LASTWH=wh});
+$('#ppAbort').onclick=()=>{if(confirm('참여를 중단할까요? 데이터는 저장되지 않습니다.'))aborted=true};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pp.style.display==='block'&&confirm('참여를 중단할까요? 데이터는 저장되지 않습니다.'))aborted=true});
 
+const UA=navigator.userAgent;
+const IS_PHONE=/iPhone|iPod/.test(UA)||(/Android/.test(UA)&&/Mobile/.test(UA))||Math.min(screen.width,screen.height)<600;
+const IS_TABLET=!IS_PHONE&&(/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||/Android/.test(UA)||/Tablet/.test(UA));
+const DEVICE=IS_TABLET?'tablet':'desktop';
+const isPortrait=()=>innerHeight>innerWidth;
+async function waitLandscape(){if(!IS_TABLET||!isPortrait())return;
+  const p=screenCard('<h3>기기를 가로로 돌려 주세요</h3><p>이 연구는 화면을 <b>가로 방향</b>으로 두고 진행해요. 기기를 돌리면 자동으로 다음 단계로 넘어가요.</p><div class="box">거치대나 케이스 스탠드에 세워 두고, 손에 들지 말아 주세요.</div>',[]);
+  await new Promise(r=>{const f=()=>{if(!isPortrait()){removeEventListener('resize',f);r()}};addEventListener('resize',f)});await wait(300)}
 async function participantMode(code){
+  $('#ppAbort').style.display='block';
   document.title='참여';$('#auth').classList.add('hide');$('#app').classList.add('hide');
   $('#curtain').style.display='block';pp.style.display='block';
   let st=null;
@@ -1162,7 +1188,7 @@ async function participantMode(code){
     if(error||!data){await screenCard('<h3>참여할 수 없어요</h3><p>코드가 올바르지 않거나 참여가 마감된 연구입니다.</p>',[{t:'다시 입력',v:1,pri:1}]);code='';continue}
     st=data}
   const S0={...DEFSET,...(st.settings||{})};
-  if(innerWidth<900||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){await screenCard('<h3>PC에서 참여해 주세요</h3><p>이 연구는 웹캠이 있는 <b>노트북이나 데스크톱 PC</b>의 Chrome·Edge 브라우저에서만 정확하게 진행됩니다. 휴대폰·태블릿에서는 참여할 수 없어요.</p><p>PC에서 같은 링크를 열어 주세요.</p>',[]);return}
+  if(IS_PHONE||(!IS_TABLET&&innerWidth<900)){await screenCard('<h3>PC나 태블릿에서 참여해 주세요</h3><p>이 연구는 카메라가 있는 <b>노트북·데스크톱 PC</b> 또는 <b>iPad 같은 태블릿</b>에서 진행됩니다. 휴대폰에서는 화면이 작아 참여할 수 없어요.</p><p>PC나 태블릿에서 같은 링크를 열어 주세요.</p>',[]);return}
   if(!st.stimuli.length){await screenCard('<h3>준비 중인 연구입니다</h3><p>잠시 후 다시 시도해 주세요.</p>',[]);return}
   await runParticipant(code,st,S0);
 }
@@ -1218,26 +1244,28 @@ runParticipant=async function(code,st,SET){
   for(const s of st.stimuli){try{const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(s.storage_path,3600);if(error)throw error;const b=await (await fetch(data.signedUrl)).blob();stims.push({...s,type:s.kind,url:URL.createObjectURL(b)})}catch(e){console.warn(e)}}
   hideMsg();if(!stims.length)return end('<h3>자료를 불러오지 못했어요</h3><p>인터넷 연결을 확인하고 다시 시도해 주세요.</p>');
   pstep(4);
+  await waitLandscape();
   const envItems=[
     '조용한 곳에서 <b>혼자</b> 참여하고 있어요. 카메라에 다른 사람 얼굴이 보이지 않아요.',
-    '노트북은 무릎이 아니라 <b>책상 위</b>에 두었고, 의자는 바퀴가 굴러가지 않게 고정했어요.',
+    IS_TABLET?'태블릿을 <b>가로로</b> 두고 <b>거치대나 스탠드에 세워</b> 책상 위에 두었어요. 과제 중에 손에 들지 않을게요.':'노트북은 무릎이 아니라 <b>책상 위</b>에 두었고, 의자는 바퀴가 굴러가지 않게 고정했어요.',
     '<b>얼굴 정면이 밝아요.</b> 뒤쪽에 창문이나 밝은 조명(역광)이 없어요. 천장 조명을 켜 두었어요.',
     `화면에서 약 <b>${SET.distCm}cm</b>(팔을 뻗었을 때 손목 정도) 떨어져 앉았고, 카메라가 눈높이 근처에 있어요.`,
     '카메라 렌즈가 가려지지 않았고, 모자는 벗고 앞머리가 눈을 가리지 않아요. 반사가 심한 안경은 벗었어요 (렌즈는 괜찮아요).',
     '다른 프로그램·탭과 <b>알림을 껐고</b>, 휴대폰은 무음으로 해서 치워 두었어요.',
-    '브라우저 확대/축소는 <b>100%</b>예요 (Ctrl+0 또는 ⌘+0을 눌러 주세요). 화면 밝기는 충분히 밝아요.'];
+    IS_TABLET?'화면 밝기를 충분히 밝게 했고, 화면 자동 회전으로 방향이 바뀌지 않게 가로로 고정해 두었어요.':'브라우저 확대/축소는 <b>100%</b>예요 (Ctrl+0 또는 ⌘+0을 눌러 주세요). 화면 밝기는 충분히 밝아요.'];
   await screenCard(`<h3>참여 환경 확인</h3><p>결과의 정확도에 아주 중요해요. 각 항목을 확인하고 체크해 주세요.</p>${envItems.map(t=>`<label><input type="checkbox" class="env"> <span>${t}</span></label>`).join('')}
-    <div class="box"><b>과제 중 약속</b><br>· 고개는 최대한 움직이지 말고 <b>눈으로만</b> 봐 주세요. 턱을 괴거나 몸을 기울이지 마세요.<br>· 화면을 클릭하거나 키보드를 누르지 마세요 (중단할 때만 ESC).<br>· 창 크기를 바꾸거나 다른 창으로 이동하지 마세요.<br>· 다음 화면에서 카메라 권한을 묻는 창이 나오면 <b>허용</b>을 눌러 주세요. 화면에 나오는 점을 따라 보는 준비 과정(약 1분)이 이어지고, 화면이 전체 화면으로 바뀝니다.</div>`,
+    <div class="box"><b>과제 중 약속</b><br>· 고개는 최대한 움직이지 말고 <b>눈으로만</b> 봐 주세요. 턱을 괴거나 몸을 기울이지 마세요.<br>· 화면을 누르거나 키보드를 누르지 마세요 (중단할 때만 오른쪽 위 <b>중단</b> 버튼 또는 ESC).<br>· 창 크기·화면 방향을 바꾸거나 다른 앱·창으로 이동하지 마세요.<br>· 다음 화면에서 카메라 권한을 묻는 창이 나오면 <b>허용</b>을 눌러 주세요. 화면에 나오는 점을 따라 보는 준비 과정(약 1분)이 이어지고, 화면이 전체 화면으로 바뀝니다.</div>`,
     [{t:'모두 확인했어요',v:1,pri:1,check:()=>{const all=[...ppCard.querySelectorAll('.env')].every(c=>c.checked);if(!all)toast('모든 항목을 확인해 주세요');return all}}]);
   if(Math.abs((window.outerWidth||innerWidth)/innerWidth*devicePixelRatio-devicePixelRatio)>0.15)toast('브라우저 확대 비율이 100%가 아닐 수 있어요 (Ctrl+0)');
   hideCard();
+  await waitLandscape();
   if(!(await ensureCamera()))return end('<h3>카메라 없이는 참여할 수 없어요</h3><p>참여해 주셔서 감사합니다. 창을 닫으셔도 됩니다.</p>');
   if(!wireApi())return end('<h3>필요한 구성요소를 불러오지 못했어요</h3><p>인터넷 연결을 확인하고 새로고침해 주세요.</p>');
   try{await document.documentElement.requestFullscreen()}catch(e){}
   PPD=ppdOf(pxPerMm,SET.distCm);
   SET_P=SET;
-  const S={pid,geom:{w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
-  pstep(6);HEAD={base:null,buf:[],bad:0,maxDev:0,avail:false,warned:false};
+  const S={pid,geom:{device:DEVICE,w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
+  LASTWH=innerWidth+'x'+innerHeight;pstep(6);HEAD={base:null,buf:[],bad:0,maxDev:0,avail:false,warned:false};
   let q=null;
   // Recalibrate only when the check shows the calibration is clearly unusable (not merely above the inclusion
   // threshold): webcam accuracy is typically 2–4°, so marginal sessions continue and are judged later by the
