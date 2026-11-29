@@ -3,11 +3,12 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { getLenis } from '../lib/motion';
 import { EN_READY, useLang } from '../lib/i18n';
 
-/** 메뉴는 네 개. 하위 메뉴 없이 각 메뉴가 한 페이지. */
-export const MENU = [
+/** 메뉴. 하위 메뉴 없이 각 메뉴가 한 페이지. external 은 SPA 밖 정적 페이지(/lab). */
+export const MENU: { label: string; to: string; external?: boolean }[] = [
   { label: 'Work', to: '/work' },
   { label: 'About', to: '/about' },
   { label: 'Press', to: '/press' },
+  { label: 'Lab', to: '/lab/', external: true },
   { label: 'Contact', to: '/contact' },
 ];
 
@@ -73,7 +74,9 @@ export default function Header() {
           <nav className="hd__nav" aria-label="Main menu">
             {MENU.map((m) => (
               <div key={m.label} className="hd__col">
-                <NavLink to={m.to} className={`hd__top ${m.to === section ? 'is-on' : ''}`}>{m.label}</NavLink>
+                {m.external
+                  ? <a href={m.to} className="hd__top">{m.label}</a>
+                  : <NavLink to={m.to} className={`hd__top ${m.to === section ? 'is-on' : ''}`}>{m.label}</NavLink>}
               </div>
             ))}
           </nav>
@@ -93,7 +96,9 @@ export default function Header() {
         <nav className="mnav__list">
           {MENU.map((m) => (
             <div key={m.label} className="mnav__group">
-              <Link to={m.to} className="mnav__top">{m.label}</Link>
+              {m.external
+                ? <a href={m.to} className="mnav__top">{m.label}</a>
+                : <Link to={m.to} className="mnav__top">{m.label}</Link>}
             </div>
           ))}
         </nav>

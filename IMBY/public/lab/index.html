@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual Response Lab</title>
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://app.gazerecorder.com/GazeCloudAPI.js"></script>
+<style>
+:root{--bg:#09090a;--frame:#121213;--panel:#1a1a1b;--surface:#1c1c1d;--surface2:#232325;--hover:#1c1c1e;--line:#212224;--line2:#2c2d30;--text:#f7f8f8;--text2:#e3e4e6;--muted:#919294;--muted3:#62666d;--ok:#4cb782;--warn:#f2c94c;--err:#eb5757;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg)}
+body{color:var(--text);font:13px/1.55 "Inter Variable",Inter,"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--text);background:var(--panel);border:.5px solid var(--line2);border-radius:8px;padding:0 10px;height:32px;outline:0}
+textarea{height:auto;padding:8px 10px;width:100%;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--muted3)}
+.hide{display:none!important}
+.app{display:flex;height:100vh}
+.side{width:244px;flex-shrink:0;padding:8px 12px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.logo{height:44px;display:flex;align-items:center;gap:9px;padding:0 6px;font-weight:600;font-size:14px}
+.orb{width:16px;height:16px;border-radius:50%;background:conic-gradient(#fff,#6b6b70,#2a2a2d,#fff);animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sec{font-size:12px;font-weight:500;color:var(--muted);padding:16px 8px 4px;display:flex;align-items:center}
+.sec button{margin-left:auto;color:var(--muted);font-size:16px;line-height:1;width:22px;height:22px;border-radius:6px}
+.sec button:hover{background:var(--hover);color:var(--text)}
+.nav{min-height:30px;padding:0 8px;border-radius:8px;display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:500;width:100%;text-align:left}
+.nav:hover{background:var(--hover);color:var(--text2)}
+.nav.on{background:var(--surface2);color:var(--text)}
+.nav svg{width:15px;height:15px;flex-shrink:0}
+.nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.nav small{margin-left:auto;color:var(--muted3);font-size:11px}
+.foot{margin-top:auto;padding:8px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.foot span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.main{flex:1;min-width:0;margin:8px 8px 8px 0;border-radius:12px;background:var(--frame);border:.5px solid var(--line);box-shadow:0 .5px 1px 1px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}
+.top{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px 0 20px;flex-shrink:0;border-bottom:.5px solid var(--line)}
+.crumb{color:var(--muted);font-weight:500}.crumb b{color:var(--text2);font-weight:500}
+.spacer{flex:1}
+.body{flex:1;overflow:auto}
+.view{display:none;padding:28px 32px 48px;max-width:1120px;margin:0 auto}
+.view.on{display:block;animation:rise .45s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-size:20px;font-weight:600;letter-spacing:-.2px;color:var(--text2)}
+h2{font-size:14px;font-weight:600;color:var(--text2);margin:22px 0 8px}
+.sub{color:var(--muted);margin-top:4px}
+.card{background:var(--panel);border:.5px solid var(--line);border-radius:8px;padding:14px 16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{height:32px;padding:0 14px;border-radius:8px;font-weight:500;border:.5px solid var(--line2);background:var(--surface2);color:var(--text2)}
+.btn:hover:not(:disabled){background:#2a2a2d}
+.btn.pri{background:var(--text);color:var(--frame);border-color:var(--text)}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.mt{margin-top:14px}.mt2{margin-top:24px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.drop{margin-top:18px;border:1px dashed var(--line2);border-radius:10px;height:140px;display:grid;place-items:center;text-align:center;color:var(--muted);cursor:pointer;transition:.2s}
+.drop:hover,.drop.over{background:var(--hover);border-color:var(--muted3)}
+.drop b{display:block;color:var(--text2);font-weight:500;font-size:14px;margin-bottom:2px}
+.stims{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:16px}
+.st{background:var(--panel);border:.5px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;transition:border-color .2s}
+.st:hover,.st.on{border-color:var(--muted3)}
+.st .th{aspect-ratio:16/9;background:#000;display:grid;place-items:center;overflow:hidden}
+.st .th img,.st .th video{width:100%;height:100%;object-fit:contain}
+.st .meta{padding:8px 10px;display:flex;gap:6px;align-items:center}
+.st .meta span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)}
+.tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.tag.ok{color:var(--ok)}.tag.bad{color:var(--err)}
+.grid2{display:grid;grid-template-columns:1fr 300px;gap:16px;margin-top:16px}
+.stage{position:relative;background:#000;border-radius:8px;overflow:hidden;border:.5px solid var(--line)}
+.stage img,.stage video{display:block;width:100%;max-height:62vh;object-fit:contain;background:#000}
+.stage canvas,.layer{position:absolute;inset:0;width:100%;height:100%}
+.layer{cursor:crosshair}
+.aoi{position:absolute;border:1.5px solid;border-radius:4px;font-size:11px;font-weight:600;color:#000}
+.aoi span{padding:1px 5px;border-radius:3px}
+.list{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.li{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:6px;background:var(--surface)}
+.li i{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.li input{flex:1;min-width:0;background:none;border:0;height:28px;padding:0}
+.li button{color:var(--muted3);font-size:15px}.li button:hover{color:var(--err)}
+.form{display:grid;grid-template-columns:220px 1fr;gap:10px 16px;align-items:center;margin-top:14px}
+.form label{color:var(--text2)}
+.form .h{grid-column:2;color:var(--muted);font-size:12px;margin-top:-6px}
+.share{display:flex;gap:8px;align-items:center;margin-top:14px}
+.share input{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.kpi{background:var(--panel);border:.5px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi small{color:var(--muted);font-size:12px}
+.kpi b{display:block;font-size:20px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.tabs{display:inline-flex;background:var(--panel);border:.5px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.tab{height:26px;padding:0 12px;border-radius:6px;color:var(--muted);font-weight:500}
+.tab.on{background:var(--surface2);color:var(--text)}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:.5px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px}
+.legend{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.legend i{width:160px;height:8px;border-radius:4px;background:linear-gradient(90deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000)}
+.doc{max-width:820px;color:var(--text2);line-height:1.75}
+.doc ul,.doc ol{margin:6px 0 6px 20px}
+.doc .ref{font-size:12px;color:var(--muted)}
+.chart{width:100%;height:200px;display:block;margin-top:8px}
+.ck{width:auto;height:auto;accent-color:#fff}
+@media print{body{overflow:visible;background:#fff}.side,.top,.btn{display:none!important}.app,.main,.body{display:block;height:auto;overflow:visible;margin:0;border:0}.view{display:none!important}#v-rep{display:block!important}}
+.brandlogo{height:22px;width:auto;display:block}
+.empty{color:var(--muted);text-align:center;padding:60px 0}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--text);color:var(--frame);padding:8px 16px;border-radius:999px;font-weight:600;opacity:0;transition:.35s var(--ease);z-index:400;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+/* auth */
+.auth{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50}
+.auth .box{width:min(380px,calc(100vw - 32px));background:var(--frame);border:.5px solid var(--line);border-radius:12px;padding:28px}
+.auth input{width:100%;height:38px;margin-top:8px}
+.auth .btn{width:100%;height:38px;margin-top:14px}
+.auth .sw{margin-top:14px;text-align:center;color:var(--muted)}
+.auth .sw button{color:var(--text2);text-decoration:underline;text-underline-offset:2px}
+.err{color:var(--err);font-size:12px;margin-top:8px;min-height:16px}
+/* participant */
+#curtain{position:fixed;inset:0;background:#141414;z-index:90;display:none}
+#pp{position:fixed;inset:0;z-index:100;display:none;background:#141414;color:#eee;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+#pp.dark{background:#000}
+.ppcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;background:#1d1d1f;border:1px solid #2c2c2f;border-radius:14px;padding:28px 30px;font-size:15px;line-height:1.75}
+.ppcard h3{font-size:21px;font-weight:700;margin-bottom:10px;letter-spacing:-.3px}
+.ppcard p{color:#cfcfd2;margin-bottom:10px}
+.ppcard ul{margin:4px 0 12px 20px;color:#cfcfd2}
+.ppcard label{display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:#e8e8ea;cursor:pointer}
+.ppcard label input{margin-top:6px;height:auto}
+.ppcard .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.ppcard .btn{height:40px;padding:0 20px;font-size:14px}
+.ppcard .box{background:#141416;border:1px solid #2a2a2d;border-radius:10px;padding:12px 14px;font-size:13.5px;margin:10px 0}
+.ppcard input[type=text]{width:100%;height:42px;background:#141416;border-color:#2c2c2f;font-size:15px}
+.cc{margin:14px auto;border:2px solid #fff;border-radius:9px;background:linear-gradient(135deg,#3a3a3e,#1f1f22);position:relative}
+.cc::after{content:"";position:absolute;left:12%;top:28%;width:16%;height:22%;border-radius:4px;background:#bfa65a}
+#ppStage{position:absolute;inset:0;display:none}
+#ppStage img,#ppStage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cross{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;display:none;z-index:110}
+.cross::before,.cross::after{content:"";position:absolute;background:#fff}
+.cross::before{left:14px;top:0;width:2px;height:30px}.cross::after{top:14px;left:0;height:2px;width:30px}
+.target{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid #fff;z-index:110;display:none;transition:left .55s var(--ease),top .55s var(--ease)}
+.target::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#eb5757}
+.target.shrink{animation:shr 1.5s var(--ease) forwards}
+@keyframes shr{to{transform:scale(.5)}}
+.ppmsg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:105;font-size:16px;color:#ddd;display:none;width:min(560px,90vw)}
+.ppmsg b{display:block;font-size:22px;color:#fff;margin-bottom:6px}
+.lost{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(40,40,40,.92);color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;z-index:120;display:none}
+.ppprog{position:fixed;left:0;bottom:0;height:3px;background:#555;z-index:115;transition:width .4s}
+@media (max-width:860px){.side{display:none}.main{margin:0;border-radius:0}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.view{padding:20px 16px}.form{grid-template-columns:1fr}.form .h{grid-column:1}}
+</style>
+</head>
+<body>
+
+<!-- researcher auth -->
+<div class="auth hide" id="auth"><div class="box">
+  <div class="logo" style="padding:0;height:auto;margin-bottom:6px"><img class="brandlogo" src="logo.svg" alt="Visual Response Lab" onerror="this.replaceWith(document.createTextNode(this.alt))"></div>
+  <p class="muted" id="authSub">연구자 로그인</p>
+  <input id="aEmail" type="email" placeholder="이메일" autocomplete="email">
+  <input id="aPw" type="password" placeholder="비밀번호 (8자 이상)" autocomplete="current-password">
+  <div id="signupOnly" class="hide"><input id="aName" placeholder="이름"><input id="aAff" placeholder="소속 (선택)"></div>
+  <div class="err" id="aErr"></div>
+  <button class="btn pri" id="aGo">로그인</button>
+  <div class="sw"><span id="swTxt">계정이 없나요?</span> <button id="aSw">회원가입</button></div>
+  <div class="sw small" style="margin-top:18px">참가자이신가요? <button id="toJoin">참여 코드 입력</button></div>
+</div></div>
+
+<div class="app hide" id="app">
+  <aside class="side">
+    <div class="logo"><img class="brandlogo" src="logo.svg" alt="Visual Response Lab" onerror="this.replaceWith(document.createTextNode(this.alt))"></div>
+    <div class="sec">내 연구<button id="newStudy" title="새 연구">+</button></div>
+    <div id="studyList"></div>
+    <div id="studyNav" class="hide">
+      <div class="sec">현재 연구</div>
+      <button class="nav" data-go="stim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg><span>자극물 · AOI</span><small id="nStim">0</small></button>
+      <button class="nav" data-go="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>결과 · 히트맵</span><small id="nSess">0</small></button>
+      <button class="nav" data-go="rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M10 13v5M14 10v8M18 15v3"/></svg><span>데이터 리포트</span></button>
+      <button class="nav" data-go="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>공유 · 설정</span></button>
+    </div>
+    <div class="sec">자료</div>
+    <button class="nav" data-go="doc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h6"/></svg><span>방법론 · 근거</span></button>
+    <div class="foot"><span id="who"></span><button class="btn sm" id="logout">로그아웃</button></div>
+  </aside>
+  <main class="main">
+    <div class="top"><div class="crumb"><span id="crumbStudy">연구</span> / <b id="crumb"></b></div><div class="spacer"></div></div>
+    <div class="body">
+
+<section class="view" id="v-none"><div class="empty"><h1>연구를 만들어 시작하세요</h1><p class="sub">왼쪽 "내 연구" 옆 + 버튼으로 새 연구를 만들 수 있어요.</p><button class="btn pri mt" onclick="createStudy()">새 연구 만들기</button></div></section>
+
+<section class="view" id="v-stim">
+  <h1>자극물 업로드 · 관심 영역</h1>
+  <p class="sub">광고 이미지와 영상을 올리세요. 참가자마다 무작위 순서로 제시되고, 각 자극 앞에 중앙 고정점(드리프트 보정)이 나옵니다.</p>
+  <label class="drop" id="drop"><div><b>이미지 · 영상 파일을 끌어다 놓거나 클릭</b>jpg, png, webp, mp4, webm · 여러 개 가능 · 파일당 500MB 이하</div><input type="file" id="file" accept="image/*,video/*" multiple hidden></label>
+  <div class="stims" id="stimGrid"></div>
+  <div id="aoiEd" class="hide">
+    <h2 id="aoiTitle">AOI</h2>
+    <div class="grid2">
+      <div class="stage" id="aoiStage"><div class="layer" id="aoiLayer"></div></div>
+      <div>
+        <div class="card">
+          <div class="row"><b style="font-weight:500;flex:1">관심 영역</b><span class="muted small" id="aoiCount"></span></div>
+          <div class="list" id="aoiList"></div>
+          <div id="scrubWrap" class="mt"><input type="range" id="aoiScrub" min="0" max="1000" value="0" style="width:100%;padding:0;height:auto;accent-color:#fff"><p class="muted small">프레임 이동</p></div>
+        </div>
+        <div class="card mt" id="imgDurCard"><label class="muted small">이 이미지 제시 시간(초)</label><input type="number" id="stimDur" min="2" max="60" step="1" style="width:100%;margin-top:6px"></div>
+        <button class="btn mt" style="width:100%" id="delStim">이 자극물 삭제</button>
+        <p class="muted small mt">AOI는 웹캠 정확도(보통 2–4°)를 감안해 대상보다 넉넉하게 그리고, 영역끼리 간격을 두세요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-res">
+  <div class="row"><h1 style="flex:1">결과 · 히트맵</h1><button class="btn" id="reload">새로고침</button><button class="btn" id="expCsv">고정 데이터 CSV</button><button class="btn" id="expJson">원자료 JSON</button></div>
+  <p class="sub">품질 기준을 통과한 참가자의 고정(fixation)만 모아, 고정 시간으로 가중한 가우시안 밀도로 히트맵을 만듭니다. 가우시안 폭은 참가자별 측정 정확도(°)를 반영해요.</p>
+  <h2>참가자 데이터 품질</h2>
+  <div class="card" style="padding:4px 8px;overflow:auto"><table id="qTable"></table></div>
+  <h2>자극물별 분석</h2>
+  <div class="row"><select id="resStim" style="min-width:240px"></select>
+    <div class="tabs"><button class="tab on" data-m="heat">히트맵</button><button class="tab" data-m="plot">시선 플롯</button><button class="tab" data-m="none">원본</button></div>
+    <label class="row muted small" style="gap:6px"><input type="checkbox" id="inclBad" style="height:auto"> 제외 대상 포함</label>
+    <div class="spacer"></div><button class="btn pri" id="expMedia">히트맵 내보내기</button></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="row mt"><div class="legend"><span>낮음</span><i></i><span>높음</span><span id="legNote"></span></div></div>
+  <div class="stage mt" id="resStage"><canvas id="hm" style="pointer-events:none"></canvas></div>
+  <h2>AOI 지표</h2>
+  <div class="card" style="padding:4px 8px;overflow:auto"><table id="aoiTable"></table></div>
+</section>
+
+<section class="view" id="v-rep">
+  <div class="row"><h1 style="flex:1">데이터 리포트</h1><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" onclick="window.print()">PDF로 인쇄</button></div>
+  <p class="sub">포함된 참가자로만 계산합니다. 아래 표에서 참가자를 빼거나 다시 넣으면 모든 표·그래프·CSV가 바로 다시 계산돼요.</p>
+  <h2>1. 표본과 데이터 품질</h2>
+  <div class="kpis" id="repKpi"></div>
+  <div class="card mt" style="padding:4px 8px;overflow:auto"><table id="repPart"></table></div>
+  <h2>2. 자극물</h2>
+  <div class="row"><select id="repStim" style="min-width:260px"></select><span class="muted small" id="repStimInfo"></span></div>
+  <h2>3. AOI 기술통계 (평균 ± 표준편차, 95% 신뢰구간)</h2>
+  <div class="card" style="padding:4px 8px;overflow:auto"><table id="repAoi"></table></div>
+  <p class="muted small mt">TTFF는 해당 AOI를 한 번이라도 본 참가자로만 계산합니다(n 표시). 방문 수 = AOI에 새로 들어온 횟수. 신뢰구간은 t-분포를 씁니다.</p>
+  <div class="grid2" style="grid-template-columns:1fr 1fr">
+    <div class="card"><b style="font-weight:500">체류 시간 비율 (% of fixation time)</b><canvas class="chart" id="chDwell"></canvas></div>
+    <div class="card"><b style="font-weight:500">첫 고정까지 시간 TTFF (초)</b><canvas class="chart" id="chTtff"></canvas></div>
+    <div class="card"><b style="font-weight:500">AOI를 본 참가자 비율 (%)</b><canvas class="chart" id="chHit"></canvas></div>
+    <div class="card"><b style="font-weight:500">평균 고정 수</b><canvas class="chart" id="chFix"></canvas></div>
+  </div>
+  <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 AOI 주시 비율</b> <span class="muted small">— 0.5초 구간마다 해당 AOI를 보고 있던 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
+  <div class="card mt"><b style="font-weight:500">고정 지속시간 분포</b> <span class="muted small">— 이 자극물의 모든 고정</span><canvas class="chart" id="chHist"></canvas></div>
+</section>
+
+<section class="view" id="v-set">
+  <h1>공유 · 설정</h1>
+  <p class="sub">아래 링크를 참가자에게 보내면, 로그인 없이 참가자 번호만 입력하고 참여할 수 있어요.</p>
+  <div class="share"><input id="shareUrl" readonly><button class="btn pri" id="copyUrl">복사</button></div>
+  <div class="row mt"><span class="muted">참여 코드</span><b id="shareCode" style="font-family:ui-monospace,Consolas,monospace;font-size:15px"></b><label class="row muted" style="gap:6px;margin-left:16px"><input type="checkbox" id="sActive" style="height:auto"> 참여 받는 중</label></div>
+  <div class="form" id="setForm">
+    <label>연구 이름 (연구자용)</label><input data-k="title">
+    <label>참가자에게 보이는 제목</label><input data-k="cover_title">
+    <label>연구 소개 (커버 스토리)</label><textarea rows="3" data-k="cover_text"></textarea>
+    <label>사후 설명 문구</label><textarea rows="6" data-k="debrief"></textarea>
+    <label>연구자 · 연락처</label><input data-k="contact">
+    <label>권장 시청 거리 (cm)</label><input type="number" data-s="distCm"><div class="h">참가자 안내에 표시되고 시각도(°) 계산에 쓰입니다. 화면 크기는 참가자가 카드 맞추기로 직접 측정해요.</div>
+    <label>이미지 기본 제시 시간 (초)</label><input type="number" data-s="imgDur">
+    <label>포함 기준: 정확도 ≤ (°)</label><input type="number" step="0.1" data-s="accMax"><div class="h">교차검증 오차. 웹캠 연구에서는 흔히 2.5–3° 전후를 상한으로 둡니다.</div>
+    <label>포함 기준: 데이터 손실 ≤ (%)</label><input type="number" data-s="lossMax">
+    <label>재보정 최대 횟수</label><input type="number" data-s="maxRecal">
+  </div>
+  <div class="row mt2"><button class="btn" id="delStudy">이 연구 삭제</button></div>
+</section>
+
+<section class="view" id="v-doc"><div class="doc">
+  <h1>방법론 · 과학적 근거</h1>
+  <p class="sub">아래 내용은 원문(논문 본문·출판사 페이지)을 직접 확인한 문헌 위주로 정리했습니다. 원문 전체를 확인하지 못한 문헌은 <b>(원문 미확인)</b>으로 표시했습니다. 인용 전에 원문을 한 번 더 확인하세요.</p>
+
+  <h2>1. 웹캠 시선 추적의 실제 정확도 (근거 수치)</h2>
+  <table>
+    <tr><th>연구</th><th>시스템</th><th>정확도</th><th>비고</th></tr>
+    <tr><td>Kaduk et al. (2024) BRM 56(5)</td><td>Labvanced 딥러닝 웹캠 (~30Hz)</td><td>1.4° (정밀도 1.1°)</td><td>EyeLink 1000과 동시 기록. EyeLink보다 약 0.5° 나쁨. 감독 하 실험실 조건</td></tr>
+    <tr><td>Saxena, Fink &amp; Lange (2024) BRM 56(4)</td><td>FAZE 등 딥러닝 (오프라인)</td><td>2.44° (MPIIGaze 3.70°)</td><td>온라인 118명 중 53명 제외 (약 45% 탈락)</td></tr>
+    <tr><td>Papoutsaki et al. (2016) IJCAI</td><td>WebGazer</td><td>4.17° (실험실 n=4) · 온라인 약 100–250px</td><td>브라우저 웹캠 추적의 기준점</td></tr>
+    <tr><td>Falch &amp; Lohan (2024) Front. Robot. AI 11</td><td><b>GazeRecorder</b></td><td>머리 고정 2.65° · 머리 회전 4.1° · 몸 좌우 이동 1.9°</td><td>Tobii Eye Tracker 5는 0.5–0.9°. 소규모 HCI 연구. 이 도구가 쓰는 엔진에 대한 유일한 동료심사 검증</td></tr>
+    <tr><td>Slim et al. (2024) Open Mind 8</td><td>WebGazer vs Tobii T60</td><td>추적 오차 화면의 약 24% vs 약 13%</td><td>작은 효과나 초반 효과는 웹캠이 놓치는 경향</td></tr>
+  </table>
+  <ul>
+    <li>결론: 이 도구에서 기대할 정확도는 <b>약 2–4°</b>이고, <b>고개를 움직이면 크게 나빠집니다</b> (Falch &amp; Lohan, 2024). 그래서 결론은 <b>넓은 AOI</b>와 <b>다수 참가자 집계</b>로 내야 합니다.</li>
+    <li>약 30Hz 샘플링이라 <b>도약안구운동(saccade)이나 미세 안구운동 분석에는 부적합</b>합니다 (Kaduk et al., 2024). 이 도구는 고정(fixation)과 AOI 단위 지표만 제공합니다.</li>
+    <li>화면 가장자리로 갈수록 정확도가 떨어집니다. 그래서 <b>상하보다 좌우 AOI 구분이 더 안정적</b>입니다 (Saxena et al., 2024).</li>
+    <li>참고: Valliappan et al. (2020, Nat. Commun.)의 0.6–1°는 <b>스마트폰 전용 모델에 개인화 보정을 한 결과</b>라서, PC 웹캠의 근거로 쓰면 안 됩니다.</li>
+  </ul>
+
+  <h2>2. 온라인 환경 표준화</h2>
+  <ol>
+    <li><b>화면 크기 측정 (virtual chinrest)</b>: 표준 카드(85.6mm)에 화면 속 사각형을 맞춰 픽셀 밀도를 구합니다. 시각도(°)는 이 값과 안내한 시청 거리로 계산합니다 (Li, Joo, Yeatman &amp; Reinecke, 2020, Sci. Rep. 10:904). 원 논문은 맹점 과제로 거리까지 측정하는데, 이 도구는 아직 <b>거리를 안내값으로 가정</b>합니다. 이 부분이 한계입니다.</li>
+    <li><b>환경 체크리스트</b>: 혼자, 책상 위 고정, 정면 조명, 정해진 거리, 렌즈·안경 반사 확인, 알림 끄기, 브라우저 확대 100%. 안경 반사와 머리 움직임은 근거가 있는 오차 요인입니다 (Kaduk et al., 2024; Falch &amp; Lohan, 2024). 조명은 정량 기준이 보고된 바 없어서 일반 권고로만 안내합니다.</li>
+    <li><b>PC 전용</b>: 모바일 접속은 막습니다.</li>
+  </ol>
+
+  <h2>3. 정확도 확보 절차</h2>
+  <ol>
+    <li><b>보정 후 별도 검증 (9점)</b>: 정확도(목표점과의 오프셋)와 정밀도(RMS-S2S)를 계산합니다 (Holmqvist, Nyström &amp; Mulvey, 2012, ETRA, <b>원문 미확인</b>). 정확도는 <b>leave-one-out 교차검증</b>으로 구해 과대평가를 막습니다.</li>
+    <li><b>계통 오차 보정</b>: 고정 위치를 알고 있는 점에서 참가자별 쏠림을 추정해 빼 줍니다 (Hornof &amp; Halverson, 2002, <i>Behavior Research Methods, Instruments, &amp; Computers</i> 34(4)).</li>
+    <li><b>기준 미달 시 재보정</b>, 그리고 <b>자극마다 앞에서 중앙 고정점으로 드리프트 확인</b>을 합니다. 드리프트가 크면 5점 재검증을 합니다. 주기적인 재보정은 Kaduk et al. (2024)의 권고와 같은 방향입니다.</li>
+    <li><b>중앙 시작 · 무작위 순서</b>: 중앙 응시 편향(Tatler, 2007, J. Vis. 7(14):4, <b>원문 미확인</b>)을 통제하고 순서 효과를 상쇄합니다.</li>
+    <li><b>제외 기준</b>: 교차검증 정확도와 데이터 손실 기준을 넘는 참가자는 자동 제외합니다. 웹캠 연구는 <b>탈락률이 높습니다</b> (Saxena et al. 약 45%, Kaduk et al. 23명 중 4명). 목표 인원보다 <b>넉넉히 모집</b>하세요.</li>
+  </ol>
+
+  <h2>4. 고정(fixation) 검출과 히트맵</h2>
+  <ul>
+    <li><b>I-DT</b>(분산 기반) 알고리즘을 씁니다. 분산 = (maxX−minX)+(maxY−minY)입니다 (Salvucci &amp; Goldberg, 2000, ETRA, <b>원문 미확인</b>; Blignaut &amp; Beelders, 2009, JEMR 2(5)에서 확인). 실험실 장비 기준의 권장 임계값은 약 1°입니다. 웹캠은 노이즈가 크기 때문에 이 도구는 <b>max(1°, 2×정밀도), 최대 3°</b>로 넓혀 씁니다. 최소 지속시간은 100ms입니다 (흔히 쓰는 100–200ms 범위, Manor &amp; Gordon 2003 인용).</li>
+    <li><b>히트맵</b>: 고정 위치마다 2차원 가우시안을 놓고 <b>고정 시간으로 가중</b>해 더합니다. 실험실 연구에서는 σ를 보통 약 1°로 둡니다 (Le Meur &amp; Baccino, 2013, BRM 45(1), <b>원문 미확인</b>). 웹캠은 측정 오차가 크기 때문에 <b>σ = max(1°, 참가자별 측정 정확도)</b>를 씁니다. 측정 불확실성보다 정밀해 보이는 착시를 막기 위해서입니다. 최대값으로 정규화하고, 10% 미만은 표시하지 않습니다.</li>
+    <li><b>AOI 지표 용어</b> (Holmqvist et al., 2011, <i>Eye Tracking: A Comprehensive Guide to Methods and Measures</i>, OUP, <b>원문 미확인</b>):
+      <ul>
+        <li>첫 고정까지 시간(TTFF / entry time)</li>
+        <li>첫 고정 지속시간</li>
+        <li>체류 시간(dwell time)</li>
+        <li>고정 수</li>
+        <li>방문 수(revisits)</li>
+        <li>"AOI를 본 참가자 비율"은 실무 용어(hit ratio)입니다.</li>
+      </ul>
+    </li>
+    <li>안정적인 집계를 위해 <b>조건당 30명 이상의 유효 참가자</b>를 목표로 하세요. 이건 문헌의 정해진 기준이 아니라 탈락률을 감안한 실무 권고입니다.</li>
+  </ul>
+
+  <h2>5. 연구 윤리</h2>
+  <ul>
+    <li>APA Ethics Code (2002, 2010·2016 개정) <b>8.07</b>:
+      <ul>
+        <li>기만은 과학적 가치가 크고 대안이 없을 때만 허용됩니다.</li>
+        <li>기만 사실은 늦어도 <b>자료 수집 종료 전</b>, 가능하면 참여 직후에 설명해야 합니다.</li>
+        <li><b>데이터 철회 기회</b>를 반드시 줘야 합니다.</li>
+      </ul>
+    </li>
+    <li>APA <b>8.08</b>: 연구의 성격과 결과를 알 기회를 즉시 제공해야 합니다.</li>
+    <li>이 도구가 지키는 방식:
+      <ul>
+        <li>디브리핑을 참여 직후에 합니다.</li>
+        <li>참가자가 동의해야만 데이터를 서버로 보냅니다. 삭제를 고르면 아무것도 저장되지 않습니다.</li>
+        <li>목적은 숨겨도, 수집되는 정보(카메라를 통한 얼굴·눈 움직임 처리, 외부 서버 전송)는 동의서에 밝힙니다.</li>
+      </ul>
+    </li>
+    <li>국내 연구는 <b>IRB 승인</b>이 필요합니다. 얼굴·생체 관련 정보는 개인정보보호법상 민감정보에 해당할 수 있습니다.</li>
+  </ul>
+
+  <h2>6. 보고 가이드라인</h2>
+  <p>논문에는 다음을 보고하세요.</p>
+  <ul>
+    <li>장비와 샘플링 속도</li>
+    <li>보정·검증 절차</li>
+    <li>정확도·정밀도·데이터 손실의 평균(SD)</li>
+    <li>제외 기준과 제외 인원</li>
+    <li>고정 검출 알고리즘과 파라미터</li>
+    <li>AOI 정의</li>
+  </ul>
+  <p>참고 기준은 Dunn et al. (2024), "Minimal reporting guideline for research involving eye tracking (2023 edition)", BRM 56(5), 4351–4357입니다. 같은 주제의 Holmqvist et al. (2023) BRM 55(1) 논문은 <b>2024년 철회</b>되었으므로 인용하지 마세요.</p>
+
+  <h2>7. 한계</h2>
+  <ul>
+    <li>GazeCloud 엔진에 대한 독립 검증은 위의 소규모 연구 1편뿐입니다.</li>
+    <li>보정 화면의 문구는 이 도구에서 바꿀 수 없습니다.</li>
+    <li>시청 거리는 직접 측정하지 않고 안내값으로 가정합니다.</li>
+  </ul>
+
+  <p class="ref mt2">
+    Kaduk, Goeke, Finger &amp; König (2024) BRM 56(5):5002–5022 · doi:10.3758/s13428-023-02237-8<br>
+    Saxena, Fink &amp; Lange (2024) BRM 56(4):3487–3503 · doi:10.3758/s13428-023-02190-6<br>
+    Papoutsaki et al. (2016) IJCAI-16:3839–3845<br>
+    Falch &amp; Lohan (2024) Front. Robot. AI 11:1369566 · doi:10.3389/frobt.2024.1369566<br>
+    Slim, Kandel, Yacovone &amp; Snedeker (2024) Open Mind 8:1369–1424 · doi:10.1162/opmi_a_00171<br>
+    Bánki et al. (2022) Front. Psychol. 12:733933 · doi:10.3389/fpsyg.2021.733933<br>
+    Li, Joo, Yeatman &amp; Reinecke (2020) Sci. Rep. 10:904 · doi:10.1038/s41598-019-57204-1<br>
+    Hornof &amp; Halverson (2002) BRMIC 34(4):592–604 · doi:10.3758/BF03195487<br>
+    Blignaut &amp; Beelders (2009) JEMR 2(5):4 · doi:10.16910/jemr.2.5.4<br>
+    Salvucci &amp; Goldberg (2000) ETRA:71–78 · doi:10.1145/355017.355028<br>
+    Holmqvist, Nyström &amp; Mulvey (2012) ETRA:45–52 · doi:10.1145/2168556.2168563<br>
+    Tatler (2007) J. Vis. 7(14):4 · doi:10.1167/7.14.4<br>
+    Le Meur &amp; Baccino (2013) BRM 45(1):251–266 · doi:10.3758/s13428-012-0226-9<br>
+    Dunn et al. (2024) BRM 56(5):4351–4357 · doi:10.3758/s13428-023-02187-1<br>
+    APA Ethical Principles of Psychologists and Code of Conduct (2002, amended 2010, 2016)
+  </p>
+</div></section>
+    </div>
+  </main>
+</div>
+
+<!-- participant layer -->
+<div id="curtain"></div>
+<div id="pp"><div id="ppStage"></div><div class="ppcard" id="ppCard" style="display:none"></div></div>
+<div class="cross" id="cross"></div>
+<div class="target" id="target"></div>
+<div class="ppmsg" id="ppMsg"></div>
+<div class="lost" id="lost">화면을 정면으로 봐 주세요 · 얼굴이 카메라에 잘 보이도록 해 주세요</div>
+<div class="ppprog" id="ppProg" style="width:0"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SB_URL='https://hvscpwbzarweufskeupt.supabase.co',SB_KEY='sb_publishable_PxVBw6gzMBrLVhimS3_5MQ_eTWGsIoB',BUCKET='gaze-stimuli';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const COLORS=['#4cb782','#5e6ad2','#f2c94c','#eb5757','#26b5ce','#f2994a','#bb87fc'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
+const DEFSET={imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60};
+const DEFTXT={cover_text:'이 연구는 사람들이 화면 속 시각 정보(이미지와 영상)를 어떻게 인지하고 반응하는지 알아보는 연구입니다. 화면에 나오는 내용을 평소처럼 자연스럽게 봐 주시면 됩니다. 약 5–10분이 걸립니다.',
+  debrief:'참여해 주셔서 감사합니다. 이 연구의 실제 목적은 광고를 볼 때 사람들의 시선이 화면의 어디에, 얼마나 오래 머무는지 측정하는 것이었습니다(시선 추적, eye tracking). 처음부터 목적을 자세히 알려드리면 평소와 다르게 화면을 보실 수 있어서, 참여 전에는 일반적인 인지 반응 연구로만 안내했습니다. 저장되는 정보는 화면 위 시선 좌표와 시간뿐이고, 얼굴 영상은 저장되지 않습니다. 목적을 알게 된 지금 데이터 사용에 동의하지 않으시면 아래에서 삭제를 고르실 수 있고, 불이익은 전혀 없습니다.'};
+
+/* geometry: CSS px per degree from px/mm (card calibration) and distance */
+const ppdOf=(pxPerMm,distCm)=>2*distCm*10*Math.tan(Math.PI/360)*pxPerMm;
+// letterbox-aware content rect (client px)
+function contentRect(el,w,h){const r=el.getBoundingClientRect(),s=Math.min(r.width/w,r.height/h),cw=w*s,ch=h*s;return{x:r.left+(r.width-cw)/2,y:r.top+(r.height-ch)/2,w:cw,h:ch}}
+function loadMediaUrl(kind,url){return new Promise(res=>{
+  if(kind==='image'){const i=new Image();i.onload=()=>res({w:i.naturalWidth,h:i.naturalHeight,el:i});i.onerror=()=>res({w:16,h:9,el:i,err:1});i.src=url}
+  else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.onloadedmetadata=()=>res({w:v.videoWidth,h:v.videoHeight,dur:v.duration,el:v});v.onerror=()=>res({w:16,h:9,dur:0,el:v,err:1});v.src=url}})}
+
+/* =================== RESEARCHER =================== */
+let user=null,STUDIES=[],study=null,STIMS=[],SESS=[],urlCache=new Map(),signup=false;
+async function signedUrl(path){if(urlCache.has(path))return urlCache.get(path);const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(path,3600*6);if(error)throw error;urlCache.set(path,data.signedUrl);return data.signedUrl}
+$('#aSw').onclick=()=>{signup=!signup;$('#signupOnly').classList.toggle('hide',!signup);$('#aGo').textContent=signup?'회원가입':'로그인';$('#authSub').textContent=signup?'연구자 계정 만들기':'연구자 로그인';$('#swTxt').textContent=signup?'이미 계정이 있나요?':'계정이 없나요?';$('#aSw').textContent=signup?'로그인':'회원가입';$('#aErr').textContent=''};
+$('#toJoin').onclick=()=>{location.href=location.pathname+'?s='};
+$('#aGo').onclick=async()=>{
+  const email=$('#aEmail').value.trim(),pw=$('#aPw').value;$('#aErr').textContent='';
+  if(!email||pw.length<8)return $('#aErr').textContent='이메일과 8자 이상 비밀번호를 입력하세요';
+  $('#aGo').disabled=true;
+  try{
+    if(signup){const{data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname,data:{display_name:$('#aName').value.trim(),affiliation:$('#aAff').value.trim()}}});if(error)throw error;
+      if(!data.session){$('#aErr').style.color='var(--ok)';$('#aErr').textContent='확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인하세요.';return}}
+    else{const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
+  }catch(e){$('#aErr').style.color='';$('#aErr').textContent=e.message==='Invalid login credentials'?'이메일 또는 비밀번호가 올바르지 않아요':e.message}
+  finally{$('#aGo').disabled=false}
+};
+$('#aPw').onkeydown=e=>{if(e.key==='Enter')$('#aGo').click()};
+$('#logout').onclick=()=>sb.auth.signOut();
+
+async function enterResearcher(session){
+  user=session?.user||null;
+  $('#auth').classList.toggle('hide',!!user);$('#app').classList.toggle('hide',!user);
+  if(!user)return;
+  $('#who').textContent=user.email;
+  const md=user.user_metadata||{};
+  await sb.from('gaze_researchers').upsert({id:user.id,display_name:md.display_name||null,affiliation:md.affiliation||null},{onConflict:'id',ignoreDuplicates:true});
+  await loadStudies();
+}
+async function loadStudies(){
+  const{data,error}=await sb.from('gaze_studies').select('*').order('created_at');if(error)return toast(error.message);
+  STUDIES=data;renderStudyList();
+  if(!STUDIES.length){study=null;$('#studyNav').classList.add('hide');go('none');return}
+  const keep=study&&STUDIES.find(s=>s.id===study.id);openStudy(keep||STUDIES[STUDIES.length-1]);
+}
+function renderStudyList(){$('#studyList').innerHTML='';STUDIES.forEach(s=>{const b=document.createElement('button');b.className='nav'+(study&&study.id===s.id?' on':'');b.innerHTML=`<span>${esc(s.title)}</span><small>${s.active?'':'중지'}</small>`;b.onclick=()=>openStudy(s);$('#studyList').appendChild(b)})}
+async function createStudy(){
+  const{data,error}=await sb.from('gaze_studies').insert({owner:user.id,title:'새 연구 '+(STUDIES.length+1),cover_text:DEFTXT.cover_text,debrief:DEFTXT.debrief,contact:user.email}).select().single();
+  if(error)return toast(error.message);STUDIES.push(data);openStudy(data);go('set');toast('연구를 만들었어요');
+}
+$('#newStudy').onclick=createStudy;
+async function openStudy(s){
+  study=s;study.settings={...DEFSET,...(s.settings||{})};renderStudyList();$('#studyNav').classList.remove('hide');$('#crumbStudy').textContent=s.title;
+  cur=null;$('#aoiEd').classList.add('hide');
+  const{data}=await sb.from('gaze_stimuli').select('*').eq('study_id',s.id).order('sort');STIMS=(data||[]).map(r=>({...r,type:r.kind}));
+  SESS=[];renderStims();renderSet();counts();
+  const v=$('.view.on')?.id?.slice(2);go(['stim','res','set'].includes(v)?v:'stim');
+}
+const TITLES={none:'시작',stim:'자극물 · AOI',res:'결과 · 히트맵',rep:'데이터 리포트',set:'공유 · 설정',doc:'방법론 · 근거'};
+function go(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.nav[data-go]').forEach(n=>n.classList.toggle('on',n.dataset.go===v));$('#crumb').textContent=TITLES[v];if(v==='res')loadResults();if(v==='rep')loadResults().then(renderReport)}
+$$('.nav[data-go]').forEach(n=>n.onclick=()=>{if(!study&&n.dataset.go!=='doc')return;go(n.dataset.go)});
+function counts(){$('#nStim').textContent=STIMS.length;$('#nSess').textContent=SESS.length||''}
+
+/* ---- settings / share ---- */
+function shareLink(){return location.origin+location.pathname+'?s='+study.code}
+function renderSet(){
+  $('#shareUrl').value=shareLink();$('#shareCode').textContent=study.code;$('#sActive').checked=study.active;
+  $$('#setForm [data-k]').forEach(i=>{i.value=study[i.dataset.k]??'';i.onchange=()=>saveStudy({[i.dataset.k]:i.value})});
+  $$('#setForm [data-s]').forEach(i=>{i.value=study.settings[i.dataset.s];i.onchange=()=>{study.settings[i.dataset.s]=+i.value;saveStudy({settings:study.settings})}});
+}
+async function saveStudy(patch){Object.assign(study,patch);const{error}=await sb.from('gaze_studies').update(patch).eq('id',study.id);if(error)return toast(error.message);if(patch.title){renderStudyList();$('#crumbStudy').textContent=study.title}toast('저장됨')}
+$('#sActive').onchange=e=>saveStudy({active:e.target.checked});
+$('#copyUrl').onclick=()=>{navigator.clipboard?.writeText(shareLink()).then(()=>toast('링크를 복사했어요'),()=>{$('#shareUrl').select();toast('Ctrl+C로 복사하세요')})};
+$('#delStudy').onclick=async()=>{if(!confirm(`"${study.title}" 연구와 모든 자극물·참가자 데이터를 영구 삭제합니다. 되돌릴 수 없어요. 계속할까요?`))return;
+  const paths=STIMS.map(s=>s.storage_path);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
+  const{error}=await sb.from('gaze_studies').delete().eq('id',study.id);if(error)return toast(error.message);study=null;await loadStudies();toast('삭제했어요')};
+
+/* ---- stimuli ---- */
+const drop=$('#drop'),file=$('#file');
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files)};
+file.onchange=()=>{addFiles([...file.files]);file.value=''};
+async function addFiles(fl){
+  for(const f of fl){
+    const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind){toast(f.name+': 지원하지 않는 형식');continue}
+    toast(f.name+' 업로드 중…');
+    const local=URL.createObjectURL(f),m=await loadMediaUrl(kind,local);
+    if(m.err){toast(f.name+': 브라우저에서 열 수 없는 파일');continue}
+    const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),path=`${study.id}/${crypto.randomUUID()}.${ext}`;
+    const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type,upsert:false});if(up.error){toast('업로드 실패: '+up.error.message);continue}
+    const row={study_id:study.id,name:f.name,kind,storage_path:path,w:m.w,h:m.h,dur:kind==='image'?study.settings.imgDur:m.dur,aois:[],sort:STIMS.length};
+    const{data,error}=await sb.from('gaze_stimuli').insert(row).select().single();if(error){toast(error.message);continue}
+    urlCache.set(path,local);STIMS.push({...data,type:kind});renderStims();counts();
+  }
+  if(STIMS.length)openAoi(STIMS[STIMS.length-1]);toast('업로드 완료');
+}
+async function saveStim(s,patch){Object.assign(s,patch);const{error}=await sb.from('gaze_stimuli').update(patch).eq('id',s.id);if(error)toast(error.message)}
+async function renderStims(){
+  const g=$('#stimGrid');g.innerHTML='';
+  for(const s of STIMS){const d=document.createElement('div');d.className='st'+(cur&&cur.id===s.id?' on':'');
+    let u='';try{u=await signedUrl(s.storage_path)}catch(e){}
+    d.innerHTML=`<div class="th">${s.type==='image'?`<img src="${u}">`:`<video src="${u}#t=0.5" muted preload="metadata"></video>`}</div><div class="meta"><span>${esc(s.name)}</span><span class="tag">${s.type==='image'?'이미지 '+s.dur+'s':'영상 '+(+s.dur||0).toFixed(0)+'s'}</span><span class="tag">AOI ${s.aois.length}</span></div>`;
+    d.onclick=()=>openAoi(s);g.appendChild(d)}
+}
+let cur=null,aoiMedia=null,drag=null;
+async function openAoi(s){
+  cur=s;$$('.st').forEach((d,i)=>d.classList.toggle('on',STIMS[i]===s));$('#aoiEd').classList.remove('hide');$('#aoiTitle').textContent=s.name;
+  const st=$('#aoiStage');st.querySelectorAll('img,video').forEach(e=>e.remove());
+  const m=await loadMediaUrl(s.type,await signedUrl(s.storage_path));aoiMedia=m.el;st.prepend(aoiMedia);
+  if(s.type==='video'){aoiMedia.currentTime=Math.min(1,s.dur/2);$('#scrubWrap').classList.remove('hide');$('#imgDurCard').classList.add('hide')}
+  else{$('#scrubWrap').classList.add('hide');$('#imgDurCard').classList.remove('hide');$('#stimDur').value=s.dur}
+  requestAnimationFrame(renderAois);
+}
+$('#aoiScrub').oninput=e=>{if(aoiMedia&&cur.type==='video')aoiMedia.currentTime=cur.dur*e.target.value/1000};
+$('#stimDur').onchange=e=>{saveStim(cur,{dur:Math.max(2,+e.target.value||7)});renderStims()};
+$('#delStim').onclick=async()=>{if(!cur||!confirm(cur.name+' 을(를) 영구 삭제할까요?'))return;await sb.storage.from(BUCKET).remove([cur.storage_path]);const{error}=await sb.from('gaze_stimuli').delete().eq('id',cur.id);if(error)return toast(error.message);STIMS=STIMS.filter(s=>s!==cur);cur=null;$('#aoiEd').classList.add('hide');renderStims();counts()};
+const layer=$('#aoiLayer');
+layer.onpointerdown=e=>{if(!cur)return;const c=contentRect(aoiMedia,cur.w,cur.h);drag={c,x0:(e.clientX-c.x)/c.w,y0:(e.clientY-c.y)/c.h,el:document.createElement('div')};drag.el.className='aoi';drag.el.style.borderColor=COLORS[cur.aois.length%7];layer.appendChild(drag.el);layer.setPointerCapture(e.pointerId)};
+layer.onpointermove=e=>{if(!drag)return;const{c}=drag;drag.r=nrm(drag.x0,drag.y0,(e.clientX-c.x)/c.w,(e.clientY-c.y)/c.h);place(drag.el,drag.r)};
+layer.onpointerup=()=>{if(!drag)return;drag.el.remove();if(drag.r&&drag.r.w>.02&&drag.r.h>.02){cur.aois.push({...drag.r,name:'영역 '+(cur.aois.length+1),color:COLORS[cur.aois.length%7]});saveStim(cur,{aois:cur.aois});renderAois();renderStims()}drag=null};
+function nrm(a,b,c,d){const k=v=>Math.max(0,Math.min(1,v));a=k(a);b=k(b);c=k(c);d=k(d);return{x:Math.min(a,c),y:Math.min(b,d),w:Math.abs(c-a),h:Math.abs(d-b)}}
+function place(el,r){const c=contentRect(aoiMedia,cur.w,cur.h),L=layer.getBoundingClientRect();Object.assign(el.style,{left:c.x-L.left+r.x*c.w+'px',top:c.y-L.top+r.y*c.h+'px',width:r.w*c.w+'px',height:r.h*c.h+'px'})}
+function renderAois(){
+  if(!cur)return;layer.innerHTML='';$('#aoiList').innerHTML='';$('#aoiCount').textContent=cur.aois.length+'개';
+  cur.aois.forEach((a,i)=>{const el=document.createElement('div');el.className='aoi';el.style.borderColor=a.color;el.innerHTML=`<span style="background:${a.color}">${esc(a.name)}</span>`;place(el,a);layer.appendChild(el);
+    const li=document.createElement('div');li.className='li';li.innerHTML=`<i style="background:${a.color}"></i><input value="${esc(a.name)}"><button>×</button>`;
+    li.querySelector('input').onchange=e=>{a.name=e.target.value;el.firstChild.textContent=a.name;saveStim(cur,{aois:cur.aois})};
+    li.querySelector('button').onclick=()=>{cur.aois.splice(i,1);saveStim(cur,{aois:cur.aois});renderAois();renderStims()};$('#aoiList').appendChild(li)});
+  if(!cur.aois.length)$('#aoiList').innerHTML='<p class="muted small">이미지 위를 드래그해 추가하세요.</p>';
+}
+addEventListener('resize',()=>{if($('#v-stim').classList.contains('on'))renderAois();if($('#v-res').classList.contains('on'))drawRes()});
+
+/* ---- results ---- */
+async function loadResults(){
+  if(!study)return;
+  const{data:ss,error}=await sb.from('gaze_sessions').select('*').eq('study_id',study.id).order('created_at');if(error)return toast(error.message);
+  const ids=ss.map(s=>s.id);let trials=[];
+  for(let i=0;i<ids.length;i+=50){const{data}=await sb.from('gaze_trials').select('*').in('session_id',ids.slice(i,i+50));trials=trials.concat(data||[])}
+  SESS=ss.map(s=>({id:s.id,pid:s.participant_code,excluded:s.excluded,note:s.note,date:s.created_at,geom:s.geom,quality:s.quality,calibrations:s.calibrations,events:s.events,
+    trials:trials.filter(t=>t.session_id===s.id).map(t=>({stimId:t.stimulus_id,order:t.ord,rect:t.rect,samples:t.samples}))}));
+  counts();renderResults();
+}
+$('#reload').onclick=loadResults;
+function qualityOk(s){const q=s.quality||{},S=study.settings;return q.accDeg<=S.accMax&&q.loss<=S.lossMax}
+function passes(s){return qualityOk(s)&&!s.excluded}
+const statusTag=s=>s.excluded?'<span class="tag bad">제외(수동)</span>':qualityOk(s)?'<span class="tag ok">포함</span>':'<span class="tag bad">제외(품질)</span>';
+async function setExcluded(id,v){const s=SESS.find(x=>x.id===id);s.excluded=v;const{error}=await sb.from('gaze_sessions').update({excluded:v}).eq('id',id);if(error)toast(error.message);for(const k in refCache)delete refCache[k]}
+// I-DT (Salvucci & Goldberg 2000) on stimulus-normalized coords
+function fixations(trial,sess){
+  const ppd=sess.geom.ppd,W=trial.rect.w,H=trial.rect.h,prec=sess.quality?.precDeg||1,thr=Math.min(3,Math.max(1,2*prec))*ppd,MIN=.1;
+  const p=trial.samples.filter(s=>s.ok&&s.x>-.05&&s.x<1.05&&s.y>-.05&&s.y<1.05).map(s=>({t:s.t,x:s.x*W,y:s.y*H}));
+  const out=[];let i=0;
+  const disp=(a,b)=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let k=a;k<=b;k++){x0=Math.min(x0,p[k].x);x1=Math.max(x1,p[k].x);y0=Math.min(y0,p[k].y);y1=Math.max(y1,p[k].y)}return(x1-x0)+(y1-y0)};
+  while(i<p.length){let j=i;while(j+1<p.length&&p[j].t-p[i].t<MIN)j++;
+    if(j>i&&p[j].t-p[i].t>=MIN*.8&&disp(i,j)<=thr){
+      while(j+1<p.length&&p[j+1].t-p[j].t<.2&&disp(i,j+1)<=thr)j++;
+      let sx=0,sy=0;for(let k=i;k<=j;k++){sx+=p[k].x;sy+=p[k].y}const n=j-i+1;
+      out.push({t:p[i].t,d:(p[j].t-p[i].t)+(j+1<p.length?Math.min(.034,p[j+1].t-p[j].t):.033),x:sx/n/W,y:sy/n/H});i=j+1}
+    else i++}
+  return out;
+}
+function dataFor(stim){const incl=$('#inclBad').checked,rows=[];SESS.forEach(s=>{if(!incl&&!passes(s))return;s.trials.filter(t=>t.stimId===stim.id).forEach(t=>rows.push({s,t,fix:fixations(t,s),sigDeg:Math.max(1,s.quality?.accDeg||1)}))});return rows}
+// fixation-duration-weighted Gaussian density (Le Meur & Baccino 2013); sigma = max(1°, accuracy)
+function density(rows,W,H,win){
+  const g=new Float32Array(W*H);
+  rows.forEach(({s,t,fix,sigDeg})=>{const sg=sigDeg*s.geom.ppd*(W/t.rect.w),r=Math.ceil(3*sg),k=-1/(2*sg*sg);
+    fix.forEach(f=>{let w=f.d;if(win){w=Math.max(0,Math.min(f.t+f.d,win[1])-Math.max(f.t,win[0]));if(!w)return}
+      const cx=f.x*W,cy=f.y*H,x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(W-1,Math.ceil(cx+r)),y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(H-1,Math.ceil(cy+r));
+      for(let y=y0;y<=y1;y++){const dy=(y-cy)**2;for(let x=x0;x<=x1;x++)g[y*W+x]+=w*Math.exp(((x-cx)**2+dy)*k)}})});
+  return g;
+}
+function jet(v){const s=[[0,[0,0,255]],[.25,[0,255,255]],[.5,[0,255,0]],[.75,[255,255,0]],[1,[255,0,0]]];for(let i=1;i<s.length;i++)if(v<=s[i][0]){const[a,ca]=s[i-1],[b,cb]=s[i],k=(v-a)/(b-a);return ca.map((x,j)=>x+(cb[j]-x)*k)}return[255,0,0]}
+function paintHeat(ctx,g,W,H,norm,dx,dy,dw,dh){
+  const off=document.createElement('canvas');off.width=W;off.height=H;const o=off.getContext('2d'),id=o.createImageData(W,H),d=id.data;
+  for(let i=0;i<g.length;i++){const v=norm>0?g[i]/norm:0;if(v<.1)continue;const c=jet(Math.min(1,v));d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=Math.round(255*Math.min(.78,.3+.55*v))}
+  o.putImageData(id,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,dx,dy,dw,dh);
+}
+const gmax=g=>{let m=0;for(let i=0;i<g.length;i++)if(g[i]>m)m=g[i];return m};
+const inA=(a,x,y)=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;
+// video normalisation reference = 90th percentile of frame maxima at given grid size
+const refCache={};function vidRefAt(W,H){const k=W+'x'+H+resStim.id+$('#inclBad').checked;if(refCache[k]!=null)return refCache[k];const ms=[];for(let i=0;i<30;i++){const T=resStim.dur*i/29;ms.push(gmax(density(rows,W,H,[T-.5,T+.5])))}ms.sort((a,b)=>a-b);return refCache[k]=ms[Math.floor(ms.length*.9)]||0}
+
+let mode='heat',resMedia=null,resStim=null,rows=[];
+$$('.tab[data-m]').forEach(t=>t.onclick=()=>{$$('.tab[data-m]').forEach(x=>x.classList.toggle('on',x===t));mode=t.dataset.m;drawRes()});
+$('#inclBad').onchange=()=>{for(const k in refCache)delete refCache[k];selectStim()};
+$('#resStim').onchange=()=>selectStim();
+function renderResults(){
+  $('#qTable').innerHTML='<tr><th>참가자</th><th>일시</th><th>정확도(교차검증)</th><th>보정 전</th><th>정밀도 RMS-S2S</th><th>데이터 손실</th><th>보정 횟수</th><th>판정</th><th></th></tr>'+
+    (SESS.map(s=>{const q=s.quality||{};return`<tr><td>${esc(s.pid)}</td><td>${new Date(s.date).toLocaleString()}</td><td>${q.accDeg?.toFixed(2)}°</td><td>${q.accRawDeg?.toFixed(2)}°</td><td>${q.precDeg?.toFixed(2)}°</td><td>${q.loss?.toFixed(0)}%</td><td>${s.calibrations}</td><td>${statusTag(s)}</td><td style="white-space:nowrap"><button class="btn sm" data-ex="${s.id}">${s.excluded?'다시 포함':'제외'}</button> <button class="btn sm" data-del="${s.id}">삭제</button></td></tr>`}).join('')||'<tr><td colspan="9" class="muted">아직 참가자 데이터가 없어요. "공유 · 설정"에서 링크를 보내세요.</td></tr>');
+  $$('[data-ex]').forEach(b=>b.onclick=async()=>{const s=SESS.find(x=>x.id===b.dataset.ex);await setExcluded(s.id,!s.excluded);renderResults()});
+  $$('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('이 참가자 데이터를 영구 삭제할까요?'))return;const{error}=await sb.from('gaze_sessions').delete().eq('id',b.dataset.del);if(error)return toast(error.message);loadResults()});
+  const sel=$('#resStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;
+  for(const k in refCache)delete refCache[k];selectStim();
+}
+async function selectStim(){
+  resStim=STIMS.find(s=>s.id===$('#resStim').value);const st=$('#resStage');st.querySelectorAll('img,video').forEach(e=>e.remove());
+  if(!resStim){$('#kpis').innerHTML='';$('#aoiTable').innerHTML='';return}
+  const m=await loadMediaUrl(resStim.type,await signedUrl(resStim.storage_path));resMedia=m.el;if(resStim.type==='video'){resMedia.controls=true;resMedia.muted=true}st.prepend(resMedia);
+  rows=dataFor(resStim);
+  const nP=new Set(rows.map(r=>r.s.id)).size,fx=rows.flatMap(r=>r.fix);
+  const tot=rows.reduce((a,r)=>a+r.t.samples.length,0),val=rows.reduce((a,r)=>a+r.t.samples.filter(s=>s.ok&&s.x>=0&&s.x<=1&&s.y>=0&&s.y<=1).length,0);
+  const sig=rows.length?rows.reduce((a,r)=>a+r.sigDeg,0)/rows.length:0;
+  $('#kpis').innerHTML=[['분석 참가자',nP+'명'],['총 고정 수',fx.length],['평균 고정 시간',fx.length?(fx.reduce((a,f)=>a+f.d,0)/fx.length*1000).toFixed(0)+'ms':'—'],['자극 안 유효 시선',tot?(val/tot*100).toFixed(0)+'%':'—']].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
+  $('#legNote').textContent=nP?`· 고정 시간 가중 · 커널 σ 평균 ${sig.toFixed(1)}° ${nP<10?'· 참가자가 적어 해석에 주의':''}`:'· 데이터 없음';
+  $('#aoiTable').innerHTML='<tr><th>영역</th><th>주시한 참가자 비율</th><th>첫 고정까지(TTFF)</th><th>평균 체류 시간</th><th>체류 비율</th><th>평균 고정 수</th></tr>'+
+    (resStim.aois.map(a=>{const per=rows.map(r=>{const h=r.fix.filter(f=>inA(a,f.x,f.y)),all=r.fix.reduce((p,f)=>p+f.d,0),dw=h.reduce((p,f)=>p+f.d,0);return{hit:h.length>0,ttff:h.length?h[0].t:null,dwell:dw,share:all?dw/all:0,n:h.length}});
+      const n=per.length||1,hits=per.filter(p=>p.hit),avg=f=>per.reduce((p,x)=>p+f(x),0)/n,e=!per.length;
+      return`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${a.color};margin-right:8px"></span>${esc(a.name)}</td><td>${e?'—':(hits.length/n*100).toFixed(0)+'%'}</td><td>${hits.length?(hits.reduce((p,x)=>p+x.ttff,0)/hits.length).toFixed(2)+'s':'—'}</td><td>${e?'—':avg(p=>p.dwell).toFixed(2)+'s'}</td><td>${e?'—':(avg(p=>p.share)*100).toFixed(0)+'%'}</td><td>${e?'—':avg(p=>p.n).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">이 자극물에 지정한 AOI가 없어요</td></tr>');
+  if(resStim.type==='video'){const el=resMedia,loop=()=>{if(!el.isConnected)return;drawRes();el.requestVideoFrameCallback?el.requestVideoFrameCallback(loop):requestAnimationFrame(loop)};el.onseeked=drawRes;el.onloadeddata=()=>{drawRes();loop()}}
+  else{if(resMedia.complete)drawRes();else resMedia.onload=drawRes}
+}
+function drawRes(){
+  if(!resStim||!resMedia)return;const cv=$('#hm'),st=$('#resStage').getBoundingClientRect(),dpr=devicePixelRatio;
+  cv.width=st.width*dpr;cv.height=st.height*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  const c=contentRect(resMedia,resStim.w,resStim.h),ox=c.x-st.left,oy=c.y-st.top;
+  resStim.aois.forEach(a=>{ctx.strokeStyle=a.color;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.strokeRect(ox+a.x*c.w,oy+a.y*c.h,a.w*c.w,a.h*c.h)});ctx.setLineDash([]);
+  if(mode==='none'||!rows.length)return;
+  const T=resStim.type==='video'?resMedia.currentTime:null,win=T==null?null:[T-.5,T+.5];
+  if(mode==='heat'){const W=Math.max(32,Math.round(Math.min(320,c.w/2))),H=Math.max(18,Math.round(W*resStim.h/resStim.w)),g=density(rows,W,H,win);
+    paintHeat(ctx,g,W,H,win?Math.max(gmax(g),vidRefAt(W,H)):gmax(g),ox,oy,c.w,c.h)}
+  else{rows.forEach((r,ri)=>{const col=COLORS[ri%7],f=win?r.fix.filter(x=>x.t+x.d>=win[0]-1&&x.t<=win[1]):r.fix;
+    ctx.strokeStyle=col;ctx.globalAlpha=.6;ctx.lineWidth=1.2;ctx.beginPath();f.forEach((p,i)=>{const X=ox+p.x*c.w,Y=oy+p.y*c.h;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();
+    f.forEach((p,i)=>{const X=ox+p.x*c.w,Y=oy+p.y*c.h;ctx.globalAlpha=.55;ctx.fillStyle=col;ctx.beginPath();ctx.arc(X,Y,4+Math.sqrt(p.d)*14,0,7);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.font='600 9px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)})});ctx.globalAlpha=1}
+}
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+$('#expCsv').onclick=()=>{const L=['participant,included,stimulus,trial_order,fix_index,start_s,duration_s,x_norm,y_norm,acc_deg,prec_deg,loss_pct,aois'];
+  SESS.forEach(s=>s.trials.forEach(t=>{const st=STIMS.find(x=>x.id===t.stimId),q=s.quality||{};fixations(t,s).forEach((f,i)=>L.push([`"${String(s.pid).replace(/"/g,"'")}"`,passes(s)?1:0,`"${(st?.name||t.stimId).replace(/"/g,"'")}"`,t.order,i+1,f.t.toFixed(3),f.d.toFixed(3),f.x.toFixed(4),f.y.toFixed(4),q.accDeg?.toFixed(2),q.precDeg?.toFixed(2),q.loss?.toFixed(1),`"${(st?.aois||[]).filter(a=>inA(a,f.x,f.y)).map(a=>a.name).join('|')}"`].join(',')))}));
+  dl(study.title+'_fixations.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
+$('#expJson').onclick=()=>dl(study.title+'_raw.json',new Blob([JSON.stringify({study:{...study},stimuli:STIMS,sessions:SESS})],{type:'application/json'}));
+$('#expMedia').onclick=async()=>{
+  if(!resStim||!rows.length)return toast('분석할 데이터가 없어요');const btn=$('#expMedia');btn.disabled=true;
+  const m=await loadMediaUrl(resStim.type,await signedUrl(resStim.storage_path)),el=m.el,sc=Math.min(1,1920/resStim.w),w=Math.round(resStim.w*sc),h=Math.round(resStim.h*sc);
+  el.crossOrigin='anonymous';
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d'),nP=new Set(rows.map(r=>r.s.id)).size;
+  const legend=()=>{const lw=Math.min(240,w*.3),x=w-lw-16,y=h-30,gr=ctx.createLinearGradient(x,0,x+lw,0);['#00f','#0ff','#0f0','#ff0','#f00'].forEach((c,i)=>gr.addColorStop(i/4,c));ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(x-10,y-22,lw+20,40);ctx.fillStyle=gr;ctx.fillRect(x,y,lw,8);ctx.fillStyle='#fff';ctx.font='12px Inter';ctx.fillText(`n=${nP} · fixation-duration weighted`,x,y-7)};
+  try{
+    if(resStim.type==='image'){const GW=Math.min(480,w),GH=Math.round(GW*h/w);ctx.drawImage(el,0,0,w,h);const g=density(rows,GW,GH,null);paintHeat(ctx,g,GW,GH,gmax(g),0,0,w,h);legend();
+      await new Promise(r=>cv.toBlob(b=>{dl(resStim.name.replace(/\.\w+$/,'')+'_heatmap.png',b);r()},'image/png'));return}
+    if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 영상 녹화를 지원하지 않아요');
+    const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+    const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:8e6}),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    const VW=240,VH=Math.round(VW*h/w),ref=vidRefAt(VW,VH);
+    const draw=()=>{const T=el.currentTime;ctx.drawImage(el,0,0,w,h);const g=density(rows,VW,VH,[T-.5,T+.5]);paintHeat(ctx,g,VW,VH,Math.max(gmax(g),ref),0,0,w,h);legend();
+      btn.textContent=`만드는 중 ${Math.round(T/resStim.dur*100)}%`;if(!el.ended)(el.requestVideoFrameCallback?el.requestVideoFrameCallback(draw):requestAnimationFrame(draw))};
+    rec.start(500);el.currentTime=0;await el.play();draw();await new Promise(r=>el.onended=r);await wait(250);rec.stop();await new Promise(r=>rec.onstop=r);
+    dl(resStim.name.replace(/\.\w+$/,'')+'_heatmap.webm',new Blob(chunks,{type:'video/webm'}));toast('저장했어요');
+  }catch(e){toast('내보내기 실패: '+e.message)}
+  finally{btn.textContent='히트맵 내보내기';btn.disabled=false}
+};
+
+/* =================== REPORT =================== */
+const T95=[0,12.71,4.30,3.18,2.78,2.57,2.45,2.36,2.31,2.26,2.23,2.20,2.18,2.16,2.14,2.13,2.12,2.11,2.10,2.09,2.09,2.08,2.07,2.07,2.06,2.06,2.06,2.05,2.05,2.05,2.04];
+function stats(a){const v=a.filter(x=>x!=null&&isFinite(x)),n=v.length;if(!n)return{n:0};const m=v.reduce((p,x)=>p+x,0)/n,sd=n>1?Math.sqrt(v.reduce((p,x)=>p+(x-m)**2,0)/(n-1)):0,t=n>1?(T95[n-1]||1.96):0,ci=t*sd/Math.sqrt(n),s=v.slice().sort((p,q)=>p-q);return{n,m,sd,lo:m-ci,hi:m+ci,med:median(s)}}
+// per-participant AOI metrics (fixation-based; Holmqvist et al. 2011 terminology)
+function aoiMetrics(stim,sess,trial){
+  const fix=fixations(trial,sess),tot=fix.reduce((p,f)=>p+f.d,0);
+  return stim.aois.map(a=>{const h=fix.map((f,i)=>({...f,i,in:inA(a,f.x,f.y)}));let visits=0,prev=false;h.forEach(f=>{if(f.in&&!prev)visits++;prev=f.in});
+    const hit=h.filter(f=>f.in),dw=hit.reduce((p,f)=>p+f.d,0);
+    return{aoi:a.name,color:a.color,hit:hit.length>0,ttff:hit.length?hit[0].t:null,ffd:hit.length?hit[0].d:null,dwell:dw,dwellPct:tot?dw/tot*100:0,fixCount:hit.length,visits}})}
+function repRows(stim){const out=[];SESS.filter(passes).forEach(s=>s.trials.filter(t=>t.stimId===stim.id).forEach(t=>out.push({s,t,m:aoiMetrics(stim,s,t),fix:fixations(t,s)})));return out}
+const f2=(x,d=2)=>x==null||!isFinite(x)?'—':x.toFixed(d);
+function renderReport(){
+  if(!study)return;const inc=SESS.filter(passes),Q=k=>stats(inc.map(s=>s.quality?.[k]));
+  $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
+  $('#repPart').innerHTML='<tr><th>포함</th><th>참가자</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>상태</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr><td><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'} ${qualityOk(s)?'':'disabled title="품질 기준 미달"'}></td><td>${esc(s.pid)}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${statusTag(s)}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
+  $$('[data-inc]').forEach(c=>c.onchange=async()=>{await setExcluded(c.dataset.inc,!c.checked);renderReport()});
+  $$('[data-note]').forEach(i=>i.onchange=async()=>{const s=SESS.find(x=>x.id===i.dataset.note);s.note=i.value;const{error}=await sb.from('gaze_sessions').update({note:i.value}).eq('id',s.id);if(error)toast(error.message)});
+  const sel=$('#repStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;sel.onchange=renderStimReport;renderStimReport();
+}
+function renderStimReport(){
+  const stim=STIMS.find(s=>s.id===$('#repStim').value);if(!stim){$('#repAoi').innerHTML='<tr><td class="muted">자극물이 없어요</td></tr>';return}
+  const R=repRows(stim);$('#repStimInfo').textContent=`${stim.type==='image'?'이미지':'영상'} · ${f2(+stim.dur,1)}초 · 분석 n=${R.length}`;
+  const S=stim.aois.map((a,i)=>{const col=k=>R.map(r=>r.m[i][k]);return{a,dwellPct:stats(col('dwellPct')),dwell:stats(col('dwell')),ttff:stats(col('ttff')),ffd:stats(col('ffd')),fix:stats(col('fixCount')),visits:stats(col('visits')),hit:R.length?R.filter(r=>r.m[i].hit).length/R.length*100:null}});
+  const cell=s=>s.n?`${f2(s.m)} ± ${f2(s.sd)}<br><span class="muted small">[${f2(s.lo)}, ${f2(s.hi)}]</span>`:'—';
+  $('#repAoi').innerHTML='<tr><th>AOI</th><th>본 참가자 %</th><th>TTFF (s)</th><th>첫 고정 지속 (s)</th><th>체류 시간 (s)</th><th>체류 비율 (%)</th><th>고정 수</th><th>방문 수</th></tr>'+
+    (S.map(x=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.a.color};margin-right:8px"></span>${esc(x.a.name)}</td><td>${f2(x.hit,0)}%</td><td>${cell(x.ttff)}<br><span class="muted small">n=${x.ttff.n}</span></td><td>${cell(x.ffd)}</td><td>${cell(x.dwell)}</td><td>${cell(x.dwellPct)}</td><td>${cell(x.fix)}</td><td>${cell(x.visits)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">AOI를 먼저 지정하세요 ("자극물 · AOI")</td></tr>');
+  barCI('#chDwell',S.map(x=>({l:x.a.name,c:x.a.color,...x.dwellPct})),'%');
+  barCI('#chTtff',S.map(x=>({l:x.a.name,c:x.a.color,...x.ttff})),'s');
+  barCI('#chHit',S.map(x=>({l:x.a.name,c:x.a.color,n:1,m:x.hit||0})),'%');
+  barCI('#chFix',S.map(x=>({l:x.a.name,c:x.a.color,...x.fix})),'');
+  $('#tsCard').classList.toggle('hide',stim.type!=='video');if(stim.type==='video')lineTs('#chTs',stim,R);
+  hist('#chHist',R.flatMap(r=>r.fix.map(f=>f.d*1000)));
+  repCache={stim,R,S};
+}
+let repCache=null;
+function cv2d(sel){const c=$(sel),r=c.getBoundingClientRect(),d=devicePixelRatio;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);x.font='11px Inter';return{x,W:r.width,H:r.height}}
+function axes(x,W,H,L,B,max,unit){x.strokeStyle='#2c2d30';x.fillStyle='#919294';x.textAlign='right';x.textBaseline='middle';for(let i=0;i<=4;i++){const y=H-B-(H-B-10)*i/4;x.beginPath();x.moveTo(L,y);x.lineTo(W,y);x.stroke();x.fillText((max*i/4).toFixed(max<5?1:0)+unit,L-6,y)}}
+function barCI(sel,d,unit){const{x,W,H}=cv2d(sel),L=44,B=22;if(!d.length){x.fillStyle='#62666d';x.fillText('AOI 없음',W/2,H/2);return}
+  const max=Math.max(1e-6,...d.map(v=>v.n?(v.hi??v.m):0))*1.15;axes(x,W,H,L,B,max,unit);const bw=(W-L)/d.length;
+  d.forEach((v,i)=>{const cx=L+bw*i+bw/2,sy=y=>H-B-(H-B-10)*Math.max(0,y)/max;x.fillStyle=v.c;x.globalAlpha=.85;if(v.n){x.fillRect(cx-bw*.3,sy(v.m),bw*.6,H-B-sy(v.m))}x.globalAlpha=1;
+    if(v.n>1&&v.hi!=null){x.strokeStyle='#f7f8f8';x.lineWidth=1.2;x.beginPath();x.moveTo(cx,sy(v.lo));x.lineTo(cx,sy(v.hi));x.moveTo(cx-5,sy(v.lo));x.lineTo(cx+5,sy(v.lo));x.moveTo(cx-5,sy(v.hi));x.lineTo(cx+5,sy(v.hi));x.stroke()}
+    x.fillStyle='#e3e4e6';x.textAlign='center';x.textBaseline='top';x.fillText(v.l.length>10?v.l.slice(0,9)+'…':v.l,cx,H-B+5)})}
+function tsData(stim,R,bin=.5){const nb=Math.max(1,Math.ceil(stim.dur/bin));return stim.aois.map(a=>{const arr=new Array(nb).fill(0);
+  R.forEach(r=>{const seen=new Set();r.t.samples.forEach(s=>{if(s.ok&&inA(a,s.x,s.y))seen.add(Math.min(nb-1,Math.floor(s.t/bin)))});seen.forEach(b=>arr[b]++)});return{a,p:arr.map(v=>R.length?v/R.length*100:0)}})}
+function lineTs(sel,stim,R){const{x,W,H}=cv2d(sel),L=40,B=22,D=tsData(stim,R);axes(x,W,H,L,B,100,'%');
+  D.forEach(({a,p})=>{x.strokeStyle=a.color;x.lineWidth=1.8;x.beginPath();p.forEach((v,i)=>{const X=L+(W-L)*(i+.5)/p.length,Y=H-B-(H-B-10)*v/100;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
+  x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(+stim.dur,1)+'s',W,H-B+5);
+  let lx=L+8;D.forEach(({a})=>{x.fillStyle=a.color;x.fillRect(lx,4,10,3);x.fillStyle='#e3e4e6';x.textAlign='left';x.textBaseline='middle';x.fillText(a.name,lx+14,6);lx+=x.measureText(a.name).width+34})}
+function hist(sel,v){const{x,W,H}=cv2d(sel),L=40,B=22,bins=new Array(20).fill(0),bw=50;v.forEach(d=>bins[Math.min(19,Math.floor(d/bw))]++);const max=Math.max(1,...bins);axes(x,W,H,L,B,max,'');
+  const w=(W-L)/20;bins.forEach((c,i)=>{const h=(H-B-10)*c/max;x.fillStyle='#62666d';x.fillRect(L+i*w+1,H-B-h,w-2,h)});x.fillStyle='#919294';x.textAlign='center';x.textBaseline='top';[0,5,10,15,19].forEach(i=>x.fillText(i*bw+(i===19?'+':'')+'ms',L+i*w+w/2,H-B+5))}
+const csvq=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+$('#repLong').onclick=()=>{const L=['participant,stimulus,aoi,viewed,ttff_s,first_fix_dur_s,dwell_s,dwell_pct,fix_count,visits,acc_deg,prec_deg,loss_pct'];
+  STIMS.forEach(st=>repRows(st).forEach(r=>r.m.forEach(m=>L.push([csvq(r.s.pid),csvq(st.name),csvq(m.aoi),m.hit?1:0,f2(m.ttff,3).replace('—',''),f2(m.ffd,3).replace('—',''),m.dwell.toFixed(3),m.dwellPct.toFixed(2),m.fixCount,m.visits,f2(r.s.quality.accDeg),f2(r.s.quality.precDeg),f2(r.s.quality.loss,1)].join(',')))));
+  dl(study.title+'_aoi_long.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
+$('#repSum').onclick=()=>{const L=['stimulus,aoi,metric,n,mean,sd,ci95_low,ci95_high,median'];
+  STIMS.forEach(st=>{const R=repRows(st);st.aois.forEach((a,i)=>{[['viewed_pct',R.map(r=>r.m[i].hit?100:0)],['ttff_s',R.map(r=>r.m[i].ttff)],['first_fix_dur_s',R.map(r=>r.m[i].ffd)],['dwell_s',R.map(r=>r.m[i].dwell)],['dwell_pct',R.map(r=>r.m[i].dwellPct)],['fix_count',R.map(r=>r.m[i].fixCount)],['visits',R.map(r=>r.m[i].visits)]].forEach(([k,v])=>{const s=stats(v);L.push([csvq(st.name),csvq(a.name),k,s.n,f2(s.m,4),f2(s.sd,4),f2(s.lo,4),f2(s.hi,4),f2(s.med,4)].join(',').replace(/—/g,''))})})});
+  dl(study.title+'_summary.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
+$('#repTs').onclick=()=>{const L=['stimulus,aoi,bin_start_s,bin_end_s,pct_participants'];STIMS.filter(s=>s.type==='video').forEach(st=>{const R=repRows(st);tsData(st,R).forEach(({a,p})=>p.forEach((v,i)=>L.push([csvq(st.name),csvq(a.name),(i*.5).toFixed(1),((i+1)*.5).toFixed(1),v.toFixed(2)].join(','))))});
+  dl(study.title+'_timeseries.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
+addEventListener('resize',()=>{if($('#v-rep').classList.contains('on')&&repCache)renderStimReport()});
+
+/* =================== PARTICIPANT =================== */
+const pp=$('#pp'),ppCard=$('#ppCard'),ppStage=$('#ppStage'),tgt=$('#target'),cross=$('#cross'),pmsg=$('#ppMsg');
+let phase='idle',gazeBuf=[],trialBuf=null,offset={x:0,y:0},aborted=false,calResolve=null,PPD=40;
+function screenCard(html,btns){ppStage.style.display='none';ppCard.style.display='block';ppCard.innerHTML=html+`<div class="acts">${btns.map((b,i)=>`<button class="btn ${b.pri?'pri':''}" data-i="${i}">${b.t}</button>`).join('')}</div>`;
+  return new Promise(res=>ppCard.querySelectorAll('.acts button').forEach(b=>b.onclick=async()=>{const x=btns[+b.dataset.i];if(x.check&&!(await x.check()))return;res(x.v)}))}
+const hideCard=()=>ppCard.style.display='none';
+function showMsg(h,t){pmsg.style.display='block';pmsg.innerHTML=`<b>${h}</b>${t||''}`}
+const hideMsg=()=>pmsg.style.display='none';
+const prog=p=>$('#ppProg').style.width=(p*100)+'%';
+function onGaze(g){
+  const ok=g.state===0,now=performance.now();
+  $('#lost').style.display=(!ok&&['trial','val','drift'].includes(phase))?'block':'none';
+  if(!ok){if(phase==='val'||phase==='drift')gazeBuf.push({ok:0,ts:now});if(phase==='trial'&&trialBuf)trialBuf.push({ok:0,ts:now});return}
+  const rx=g.docX-scrollX,ry=g.docY-scrollY;
+  if(phase==='val'||phase==='drift')gazeBuf.push({ok:1,x:rx,y:ry,ts:now});
+  if(phase==='trial'&&trialBuf)trialBuf.push({ok:1,x:rx-offset.x,y:ry-offset.y,ts:now});
+}
+function wireApi(){if(typeof GazeCloudAPI==='undefined')return false;GazeCloudAPI.OnResult=onGaze;GazeCloudAPI.OnCalibrationComplete=()=>{calResolve&&calResolve(true)};GazeCloudAPI.OnCamDenied=()=>{calResolve&&calResolve(false)};GazeCloudAPI.OnError=()=>{calResolve&&calResolve(false)};try{GazeCloudAPI.UseClickRecalibration=false}catch(e){}return true}
+function calibrate(){pp.style.display='none';$('#curtain').style.display='block';phase='cal';return new Promise(res=>{calResolve=v=>{calResolve=null;pp.style.display='block';res(v)};GazeCloudAPI.StartEyeTracking()})}
+const median=a=>{a=a.slice().sort((p,q)=>p-q);const n=a.length;return n%2?a[n>>1]:(a[n/2-1]+a[n/2])/2};
+async function fixatePoints(pts){
+  phase='val';tgt.style.display='block';const out=[];
+  for(const[px,py]of pts){if(aborted)break;const X=px*innerWidth,Y=py*innerHeight;tgt.style.left=X+'px';tgt.style.top=Y+'px';tgt.classList.remove('shrink');void tgt.offsetWidth;tgt.classList.add('shrink');
+    await wait(800);gazeBuf=[];await wait(1000);
+    const g=gazeBuf.slice(),v=g.filter(p=>p.ok);if(v.length<5){out.push({X,Y,lost:1,n:g.length,valid:v.length});continue}
+    let s=0;for(let i=1;i<v.length;i++)s+=(v[i].x-v[i-1].x)**2+(v[i].y-v[i-1].y)**2;
+    out.push({X,Y,mx:median(v.map(p=>p.x)),my:median(v.map(p=>p.y)),s2s:Math.sqrt(s/(v.length-1)),n:g.length,valid:v.length})}
+  tgt.style.display='none';phase='idle';return out;
+}
+// accuracy = leave-one-out after bias removal; precision = RMS-S2S; loss = invalid share
+function quality(res){
+  const ok=res.filter(r=>!r.lost),tot=res.reduce((a,r)=>a+r.n,0),val=res.reduce((a,r)=>a+r.valid,0);
+  if(ok.length<3)return{accDeg:99,accRawDeg:99,precDeg:99,loss:100,bias:{x:0,y:0},n:ok.length};
+  const ex=ok.map(r=>r.mx-r.X),ey=ok.map(r=>r.my-r.Y),n=ok.length,bx=ex.reduce((a,b)=>a+b)/n,by=ey.reduce((a,b)=>a+b)/n;
+  let loo=0,raw=0;ok.forEach((r,i)=>{const lbx=(bx*n-ex[i])/(n-1),lby=(by*n-ey[i])/(n-1);loo+=Math.hypot(ex[i]-lbx,ey[i]-lby);raw+=Math.hypot(ex[i],ey[i])});
+  return{accDeg:+(loo/n/PPD).toFixed(3),accRawDeg:+(raw/n/PPD).toFixed(3),precDeg:+(median(ok.map(r=>r.s2s))/PPD).toFixed(3),loss:tot?+(100*(1-val/tot)).toFixed(1):100,bias:{x:bx,y:by},n};
+}
+const P9=[[.5,.5],[.1,.1],[.5,.1],[.9,.1],[.1,.5],[.9,.5],[.1,.9],[.5,.9],[.9,.9]],P5=[[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8]];
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pp.style.display==='block'&&confirm('참여를 중단할까요? 데이터는 저장되지 않습니다.'))aborted=true});
+
+async function participantMode(code){
+  document.title='참여';$('#auth').classList.add('hide');$('#app').classList.add('hide');
+  $('#curtain').style.display='block';pp.style.display='block';
+  let st=null;
+  while(!st){
+    if(!code){await screenCard('<h3>연구 참여</h3><p>연구자에게 받은 참여 코드를 입력하세요.</p><input type="text" id="cIn" placeholder="참여 코드">',[{t:'확인',v:1,pri:1,check:()=>{code=($('#cIn').value||'').trim();return!!code}}])}
+    const{data,error}=await sb.rpc('gaze_get_study',{p_code:code});
+    if(error||!data){await screenCard('<h3>참여할 수 없어요</h3><p>코드가 올바르지 않거나 참여가 마감된 연구입니다.</p>',[{t:'다시 입력',v:1,pri:1}]);code='';continue}
+    st=data}
+  const S0={...DEFSET,...(st.settings||{})};
+  if(innerWidth<900||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){await screenCard('<h3>PC에서 참여해 주세요</h3><p>이 연구는 웹캠이 있는 <b>노트북이나 데스크톱 PC</b>의 Chrome·Edge 브라우저에서만 정확하게 진행됩니다. 휴대폰·태블릿에서는 참여할 수 없어요.</p><p>PC에서 같은 링크를 열어 주세요.</p>',[]);return}
+  if(!st.stimuli.length){await screenCard('<h3>준비 중인 연구입니다</h3><p>잠시 후 다시 시도해 주세요.</p>',[]);return}
+  await runParticipant(code,st,S0);
+}
+async function runParticipant(code,st,SET){
+  aborted=false;offset={x:0,y:0};prog(0);
+  const end=(msg)=>{phase='idle';try{GazeCloudAPI.StopEyeTracking()}catch(e){}hideMsg();cross.style.display='none';tgt.style.display='none';$('#lost').style.display='none';prog(0);ppStage.style.display='none';pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});screenCard(msg||'<h3>종료되었습니다</h3><p>창을 닫으셔도 됩니다.</p>',[])};
+  // 1 cover
+  await screenCard(`<h3>${esc(st.cover_title)}</h3><p>${esc(st.cover_text)}</p><div class="box">진행 순서: 참여 동의 → 화면 크기 맞추기 → 점 집중 과제 → 이미지·영상 보기 → 마무리 안내<br>노트북이나 데스크톱 PC(웹캠 포함)로 참여해 주세요.</div>`,[{t:'다음',v:1,pri:1}]);
+  // 2 consent (purpose partly withheld; data collected fully disclosed)
+  const ok=await screenCard(`<h3>연구 참여 동의</h3><p>아래 내용을 읽고 동의하시면 참여가 시작됩니다.</p>
+    <label><input type="checkbox" class="cs"> 본 연구에 자발적으로 참여하며, 언제든 불이익 없이 중단할 수 있음을 이해합니다. (ESC 키로 중단)</label>
+    <label><input type="checkbox" class="cs"> 과제 중 컴퓨터 카메라를 통해 <b>얼굴 및 눈의 움직임 등 시각 반응 정보</b>가 실시간으로 처리될 수 있고, 이를 위해 카메라 영상이 외부 분석 서버로 전송될 수 있음에 동의합니다. 연구 데이터로는 화면 좌표와 시간 정보만 저장되며 얼굴 영상은 저장되지 않습니다.</label>
+    <label><input type="checkbox" class="cs"> 연구의 구체적인 목적 일부는 과제가 끝난 뒤 안내되며, 그때 내 데이터를 삭제할 수 있음을 이해합니다.</label>
+    <p style="margin-top:12px;margin-bottom:4px">참가자 번호 (연구자에게 받은 번호, 실명 대신 사용)</p><input type="text" id="ppPid" placeholder="예: P012" maxlength="40">
+    <p class="small" style="color:#999;margin-top:10px">문의: ${esc(st.contact)}</p>`,
+    [{t:'참여하지 않음',v:0},{t:'동의하고 시작',v:1,pri:1,check:()=>{const all=[...ppCard.querySelectorAll('.cs')].every(c=>c.checked),pid=$('#ppPid').value.trim();if(!all){toast('모든 항목에 동의해야 참여할 수 있어요');return false}if(!pid){toast('참가자 번호를 입력해 주세요');return false}return true}}]);
+  if(!ok)return end('<h3>참여하지 않으셨습니다</h3><p>창을 닫으셔도 됩니다.</p>');
+  const pid=$('#ppPid').value.trim();
+  // 3 screen-size via card (virtual chinrest, Li et al. 2020)
+  let cardPx=Math.round(85.6*96/25.4);
+  await screenCard(`<h3>화면 크기 맞추기</h3><p>신용카드·체크카드·신분증처럼 <b>표준 카드</b>를 화면에 대고, 아래 사각형의 가로 길이가 카드와 똑같아지도록 슬라이더를 움직여 주세요.</p>
+    <div class="cc" id="cc"></div><input type="range" id="ccR" min="150" max="700" value="${cardPx}" style="width:100%;height:auto;padding:0;accent-color:#fff">`,
+    [{t:'맞췄어요',v:1,pri:1}].map(b=>b)).then(()=>{});
+  // (listener attached after render)
+  return runAfterCard();
+  async function runAfterCard(){}
+}
+</script>
+<script>
+// card step needs live slider binding; re-implement runParticipant flow cleanly here
+runParticipant=async function(code,st,SET){
+  aborted=false;offset={x:0,y:0};prog(0);
+  const end=msg=>{phase='idle';try{GazeCloudAPI.StopEyeTracking()}catch(e){}hideMsg();cross.style.display='none';tgt.style.display='none';$('#lost').style.display='none';prog(0);ppStage.style.display='none';pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});screenCard(msg||'<h3>종료되었습니다</h3><p>창을 닫으셔도 됩니다.</p>',[])};
+  await screenCard(`<h3>${esc(st.cover_title)}</h3><p>${esc(st.cover_text)}</p><div class="box">진행 순서: 참여 동의 → 화면 크기 맞추기 → 점 집중 과제 → 이미지·영상 보기 → 마무리 안내<br>노트북이나 데스크톱 PC(웹캠 포함)로 참여해 주세요.</div>`,[{t:'다음',v:1,pri:1}]);
+  const ok=await screenCard(`<h3>연구 참여 동의</h3><p>아래 내용을 읽고 동의하시면 참여가 시작됩니다.</p>
+    <label><input type="checkbox" class="cs"> 본 연구에 자발적으로 참여하며, 언제든 불이익 없이 중단할 수 있음을 이해합니다. (ESC 키로 중단)</label>
+    <label><input type="checkbox" class="cs"> 과제 중 컴퓨터 카메라를 통해 <b>얼굴 및 눈의 움직임 등 시각 반응 정보</b>가 실시간으로 처리될 수 있고, 이를 위해 카메라 영상이 외부 분석 서버로 전송될 수 있음에 동의합니다. 연구 데이터로는 화면 좌표와 시간 정보만 저장되며 얼굴 영상은 저장되지 않습니다.</label>
+    <label><input type="checkbox" class="cs"> 연구의 구체적인 목적 일부는 과제가 끝난 뒤 안내되며, 그때 내 데이터를 삭제할 수 있음을 이해합니다.</label>
+    <p style="margin-top:12px;margin-bottom:4px">참가자 번호 (연구자에게 받은 번호, 실명 대신 사용)</p><input type="text" id="ppPid" placeholder="예: P012" maxlength="40">
+    <p class="small" style="color:#999;margin-top:10px">문의: ${esc(st.contact)}</p>`,
+    [{t:'참여하지 않음',v:0},{t:'동의하고 시작',v:1,pri:1,check:()=>{const all=[...ppCard.querySelectorAll('.cs')].every(c=>c.checked),pid=$('#ppPid').value.trim();if(!all){toast('모든 항목에 동의해야 참여할 수 있어요');return false}if(!pid){toast('참가자 번호를 입력해 주세요');return false}return true}}]);
+  if(!ok)return end('<h3>참여하지 않으셨습니다</h3><p>창을 닫으셔도 됩니다.</p>');
+  const pid=$('#ppPid').value.trim();
+  // screen calibration with a standard ID-1 card (85.60 × 53.98 mm)
+  const cardP=screenCard(`<h3>화면 크기 맞추기</h3><p>신용카드·체크카드·신분증 같은 <b>표준 카드</b>를 화면에 대고, 아래 사각형의 가로 길이가 카드와 똑같아지도록 슬라이더를 움직여 주세요.</p><div class="cc" id="cc"></div><input type="range" id="ccR" min="150" max="800" value="${Math.round(85.6*96/25.4*devicePixelRatio/devicePixelRatio)}" style="width:100%;height:auto;padding:0;accent-color:#fff">`,[{t:'맞췄어요',v:1,pri:1}]);
+  const ccSet=()=>{const w=+$('#ccR').value;Object.assign($('#cc').style,{width:w+'px',height:w*53.98/85.6+'px'})};$('#ccR').oninput=ccSet;ccSet();
+  await cardP;const pxPerMm=+$('#ccR').value/85.6;PPD=ppdOf(pxPerMm,SET.distCm);
+  // preload stimuli (signed URLs → blobs) so playback timing is not network-bound
+  showMsg('자료를 준비하고 있어요','잠시만 기다려 주세요');hideCard();
+  const stims=[];
+  for(const s of st.stimuli){try{const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(s.storage_path,3600);if(error)throw error;const b=await (await fetch(data.signedUrl)).blob();stims.push({...s,type:s.kind,url:URL.createObjectURL(b)})}catch(e){console.warn(e)}}
+  hideMsg();if(!stims.length)return end('<h3>자료를 불러오지 못했어요</h3><p>인터넷 연결을 확인하고 다시 시도해 주세요.</p>');
+  const envItems=[
+    '조용한 곳에서 <b>혼자</b> 참여하고 있어요. 카메라에 다른 사람 얼굴이 보이지 않아요.',
+    '노트북은 무릎이 아니라 <b>책상 위</b>에 두었고, 의자는 바퀴가 굴러가지 않게 고정했어요.',
+    '<b>얼굴 정면이 밝아요.</b> 뒤쪽에 창문이나 밝은 조명(역광)이 없어요. 천장 조명을 켜 두었어요.',
+    `화면에서 약 <b>${SET.distCm}cm</b>(팔을 뻗었을 때 손목 정도) 떨어져 앉았고, 카메라가 눈높이 근처에 있어요.`,
+    '카메라 렌즈가 가려지지 않았고, 모자는 벗고 앞머리가 눈을 가리지 않아요. 반사가 심한 안경은 벗었어요 (렌즈는 괜찮아요).',
+    '다른 프로그램·탭과 <b>알림을 껐고</b>, 휴대폰은 무음으로 해서 치워 두었어요.',
+    '브라우저 확대/축소는 <b>100%</b>예요 (Ctrl+0 또는 ⌘+0을 눌러 주세요). 화면 밝기는 충분히 밝아요.'];
+  await screenCard(`<h3>참여 환경 확인</h3><p>결과의 정확도에 아주 중요해요. 각 항목을 확인하고 체크해 주세요.</p>${envItems.map(t=>`<label><input type="checkbox" class="env"> <span>${t}</span></label>`).join('')}
+    <div class="box"><b>과제 중 약속</b><br>· 고개는 최대한 움직이지 말고 <b>눈으로만</b> 봐 주세요. 턱을 괴거나 몸을 기울이지 마세요.<br>· 화면을 클릭하거나 키보드를 누르지 마세요 (중단할 때만 ESC).<br>· 창 크기를 바꾸거나 다른 창으로 이동하지 마세요.<br>· 다음 화면에서 카메라 권한을 묻는 창이 나오면 <b>허용</b>을 눌러 주세요. 화면에 나오는 점을 따라 보는 준비 과정(약 1분)이 이어지고, 화면이 전체 화면으로 바뀝니다.</div>`,
+    [{t:'모두 확인했어요',v:1,pri:1,check:()=>{const all=[...ppCard.querySelectorAll('.env')].every(c=>c.checked);if(!all)toast('모든 항목을 확인해 주세요');return all}}]);
+  if(Math.abs((window.outerWidth||innerWidth)/innerWidth*devicePixelRatio-devicePixelRatio)>0.15)toast('브라우저 확대 비율이 100%가 아닐 수 있어요 (Ctrl+0)');
+  hideCard();
+  if(!wireApi())return end('<h3>필요한 구성요소를 불러오지 못했어요</h3><p>인터넷 연결을 확인하고 새로고침해 주세요.</p>');
+  try{await document.documentElement.requestFullscreen()}catch(e){}
+  PPD=ppdOf(pxPerMm,SET.distCm);
+  const S={pid,geom:{w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
+  let q=null;
+  for(let a=0;a<=SET.maxRecal&&!aborted;a++){
+    if(a>0){try{GazeCloudAPI.StopEyeTracking()}catch(e){}showMsg('조금만 더 준비할게요','자세를 편하게 고정하고 다시 점을 따라 봐 주세요');await wait(2200);hideMsg()}
+    const c=await calibrate();S.calibrations++;
+    if(!c)return end('<h3>카메라를 사용할 수 없어요</h3><p>브라우저에서 카메라 권한을 허용한 뒤 새로고침해 주세요.</p>');
+    showMsg('점 집중 과제','빨간 점이 나타나면 작아질 때까지 그 점의 가운데를 바라봐 주세요');await wait(2300);hideMsg();
+    const r=await fixatePoints(P9);q=quality(r);S.events.push({type:'validation',attempt:a,...q,points:r.map(p=>({X:Math.round(p.X),Y:Math.round(p.Y),mx:p.mx&&Math.round(p.mx),my:p.my&&Math.round(p.my),lost:p.lost||0}))});
+    if(q.accDeg<=SET.accMax&&q.loss<=SET.lossMax)break;
+  }
+  if(aborted)return end();
+  S.quality=q;offset={...q.bias};
+  const order=stims.slice().sort(()=>Math.random()-.5);pp.classList.add('dark');
+  showMsg('이제 이미지와 영상이 나옵니다','각 화면 전에 나오는 + 표시를 바라봐 주세요. 그 다음엔 자유롭게 보시면 됩니다.');await wait(3000);hideMsg();
+  for(let i=0;i<order.length&&!aborted;i++){prog(i/order.length);await driftCheck(S,i);if(aborted)break;S.trials.push(await present(order[i],i))}
+  phase='idle';prog(1);try{GazeCloudAPI.StopEyeTracking()}catch(e){}
+  if(aborted)return end();
+  pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  const keep=await screenCard(`<h3>과제가 끝났습니다</h3><p>${esc(st.debrief)}</p><p class="small" style="color:#999">문의: ${esc(st.contact)}</p>`,[{t:'내 데이터 삭제',v:0},{t:'데이터 사용에 동의',v:1,pri:1}]);
+  if(!keep)return end('<h3>삭제되었습니다</h3><p>이번 참여 데이터는 저장되지 않았습니다. 참여해 주셔서 감사합니다.</p>');
+  showMsg('저장 중…','');hideCard();
+  let err=null;for(let t=0;t<3;t++){const{error}=await sb.rpc('gaze_submit_session',{p_code:code,p:{...S,consent:true}});err=error;if(!error)break;await wait(1500)}
+  hideMsg();
+  if(err){dl('response_'+pid+'.json',new Blob([JSON.stringify({code,...S})],{type:'application/json'}));return end('<h3>저장에 실패했어요</h3><p>응답 파일이 다운로드되었습니다. 연구자에게 이 파일을 보내 주세요.</p>')}
+  end('<h3>감사합니다</h3><p>참여가 모두 끝났습니다. 창을 닫으셔도 됩니다.</p>');
+};
+async function driftCheck(S,i){
+  cross.style.display='block';phase='drift';await wait(700);gazeBuf=[];await wait(700);phase='idle';cross.style.display='none';
+  const v=gazeBuf.filter(p=>p.ok);if(v.length<5){S.events.push({type:'drift',trial:i,lost:1});return}
+  const dx=median(v.map(p=>p.x))-innerWidth/2,dy=median(v.map(p=>p.y))-innerHeight/2,errDeg=Math.hypot(dx-offset.x,dy-offset.y)/PPD;
+  if(errDeg>3*1.5){const r=await fixatePoints(P5),q=quality(r);S.events.push({type:'revalidation',trial:i,driftDeg:+errDeg.toFixed(2),accDeg:q.accDeg,n:q.n});if(q.n>=3)offset={...q.bias}}
+  else{offset={x:(offset.x+dx)/2,y:(offset.y+dy)/2};S.events.push({type:'drift',trial:i,driftDeg:+errDeg.toFixed(2)})}
+}
+async function present(stim,i){
+  const m=await loadMediaUrl(stim.type,stim.url),el=m.el;ppStage.innerHTML='';ppStage.appendChild(el);ppStage.style.display='block';hideCard();
+  trialBuf=[];phase='trial';const t0=performance.now();let tOf;
+  if(stim.type==='video'){el.muted=false;el.currentTime=0;try{await el.play()}catch(e){el.muted=true;await el.play()}
+    tOf=ts=>el.currentTime-(performance.now()-ts)/1000;
+    // map sample timestamps to video clock at capture time
+    const buf=trialBuf;const orig=onGaze;
+    await new Promise(r=>{el.onended=r;const chk=()=>aborted?r():setTimeout(chk,200);chk()})}
+  else{tOf=ts=>(ts-t0)/1000;await new Promise(r=>{const e=t0+stim.dur*1000,chk=()=>(aborted||performance.now()>=e)?r():setTimeout(chk,50);chk()})}
+  phase='idle';const R=contentRect(el,stim.w,stim.h);
+  const vt=stim.type==='video'?(el.currentTime):null,tEnd=performance.now();
+  const samples=trialBuf.map(p=>{const t=stim.type==='video'?Math.max(0,vt-(tEnd-p.ts)/1000):(p.ts-t0)/1000;return p.ok?{t:+t.toFixed(3),ok:1,x:+((p.x-R.x)/R.w).toFixed(4),y:+((p.y-R.y)/R.h).toFixed(4)}:{t:+t.toFixed(3),ok:0}});
+  if(stim.type==='video')el.pause();ppStage.style.display='none';ppStage.innerHTML='';trialBuf=null;
+  return{stimId:stim.id,order:i,rect:{w:Math.round(R.w),h:Math.round(R.h)},samples};
+}
+
+/* =================== boot =================== */
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.has('s')){participantMode((q.get('s')||'').trim());return}
+  const{data}=await sb.auth.getSession();enterResearcher(data.session);
+  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')enterResearcher(session)});
+})();
+</script>
+</body>
+</html>

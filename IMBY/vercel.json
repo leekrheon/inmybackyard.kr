@@ -1,5 +1,6 @@
 {
-  "rewrites": [{ "source": "/((?!media/|assets/|favicon.svg|og-image.jpg).*)", "destination": "/index.html" }],
+  "redirects": [{ "source": "/lab", "destination": "/lab/", "permanent": true }],
+  "rewrites": [{ "source": "/((?!lab/|lab$|media/|assets/|favicon.svg|og-image.jpg).*)", "destination": "/index.html" }],
   "headers": [
     { "source": "/media/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
