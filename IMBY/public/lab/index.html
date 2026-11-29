@@ -349,6 +349,10 @@ body h1,body h2{color:var(--text2)}
   <p class="sub">모든 참가자는 기본적으로 분석에 포함되고, 품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙어요. 행을 누르면 상세 정보와 그 참가자의 시선 재생을 볼 수 있어요.</p>
   <div class="card tbl mt"><table id="pTable"></table></div>
   <p class="legendline" id="issueLegend"></p>
+  <h2>보상 · 결과 안내 연락처 <span class="muted small" style="font-weight:400" id="ctCount"></span></h2>
+  <p class="muted small" style="margin:-4px 0 10px">참가자가 마지막에 선택으로 남긴 연락처예요. 개인정보 보호를 위해 시선 데이터와 연결하지 않고 따로 보관해요. 발송을 마치면 지워 주세요.</p>
+  <div class="row"><button class="btn sm" id="ctShow">번호 전체 보기</button><button class="btn sm" id="ctCsv">CSV</button><div class="spacer"></div><button class="btn sm" id="ctPurgeSent">발송 완료 항목 삭제</button><button class="btn sm" id="ctPurgeExp">보관 기한 지난 항목 삭제</button></div>
+  <div class="card tbl mt"><table id="ctTable"></table></div>
   <div id="pDetail" class="hide">
     <h2 id="pdTitle" style="font-size:16px;margin-top:26px"></h2>
     <div class="kpis" id="pdKpi"></div>
@@ -417,6 +421,13 @@ body h1,body h2{color:var(--text2)}
     <label>포함 기준: 데이터 손실 ≤ (%)</label><input type="number" data-s="lossMax">
     <label>보정 불량 시 재보정 (0=안 함, 1=한 번)</label><input type="number" min="0" max="1" data-s="maxRecal"><div class="h">확인 단계 정확도가 max(4.5°, 기준×1.5)보다 나쁘거나 손실이 40%를 넘을 때만 한 번 다시 보정합니다. 그 사이 값은 진행하고 포함 기준으로 판정해요.</div>
   </div>
+  <h2>보상 · 결과 안내 연락처</h2>
+  <div class="form">
+    <label>연락처 받기</label><select data-s="rewardOn"><option value="1">받음 (마지막에 선택 항목으로 표시)</option><option value="0">받지 않음</option></select>
+    <label>수집 목적 문구</label><input data-st="rewardText"><div class="h">참가자 동의서의 "수집·이용 목적"에 들어가요. 예: 참여 보상(스타벅스 기프티콘) 발송</div>
+    <label>최대 보관 기간 (일)</label><input type="number" min="1" max="365" data-s="retentionDays"><div class="h">발송을 마치면 그 전에라도 지워야 해요. 기간이 지나면 연락처 목록에 표시돼요.</div>
+  </div>
+  <div class="row mt"><button class="btn" id="consentDoc">개인정보 동의서 보기 · 인쇄</button></div>
   <div class="row mt2"><button class="btn" id="delStudy">이 연구 삭제</button></div>
 </section>
 
@@ -494,6 +505,7 @@ body h1,body h2{color:var(--text2)}
         <li>목적은 숨겨도, 수집되는 정보(카메라를 통한 얼굴·눈 움직임 처리, 외부 서버 전송)는 동의서에 밝힙니다.</li>
       </ul>
     </li>
+    <li><b>보상 연락처</b>는 연구 동의와 별개의 선택 동의(수집 목적·항목·보유 기간·거부 권리 고지, 개인정보 보호법 제15·22조)로 받고, 시선 데이터와 연결하지 않고 따로 보관합니다. 목적 달성 후 지체 없이 파기해야 합니다(제21조).</li>
     <li>국내 연구는 <b>IRB 승인</b>이 필요합니다. 얼굴·생체 관련 정보는 개인정보보호법상 민감정보에 해당할 수 있습니다.</li>
   </ul>
 
@@ -560,7 +572,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const COLORS=['#4cb782','#5e6ad2','#f2c94c','#eb5757','#26b5ce','#f2994a','#bb87fc'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
-const DEFSET={imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85};
+const DEFSET={imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
 const DEFTXT={cover_text:'이 연구는 사람들이 화면 속 시각 정보(이미지와 영상)를 어떻게 인지하고 반응하는지 알아보는 연구입니다. 화면에 나오는 내용을 평소처럼 자연스럽게 봐 주시면 됩니다. 약 5–10분이 걸립니다.',
   debrief:'참여해 주셔서 감사합니다. 이 연구의 실제 목적은 광고를 볼 때 사람들의 시선이 화면의 어디에, 얼마나 오래 머무는지 측정하는 것이었습니다(시선 추적, eye tracking). 처음부터 목적을 자세히 알려드리면 평소와 다르게 화면을 보실 수 있어서, 참여 전에는 일반적인 인지 반응 연구로만 안내했습니다. 저장되는 정보는 화면 위 시선 좌표와 시간뿐이고, 얼굴 영상은 저장되지 않습니다. 목적을 알게 된 지금 데이터 사용에 동의하지 않으시면 아래에서 삭제를 고르실 수 있고, 불이익은 전혀 없습니다.'};
 
@@ -652,11 +664,14 @@ function shareLink(){return location.origin+location.pathname+'?s='+study.code}
 function renderSet(){
   $('#shareUrl').value=shareLink();$('#shareCode').textContent=study.code;$('#sActive').checked=study.active;
   $$('#setForm [data-k]').forEach(i=>{i.value=study[i.dataset.k]??'';i.onchange=()=>saveStudy({[i.dataset.k]:i.value})});
+  $$('#v-set [data-st]').forEach(i=>{i.value=study.settings[i.dataset.st]??'';i.onchange=()=>{study.settings[i.dataset.st]=i.value;saveStudy({settings:study.settings})}});
+  $$('#v-set .form:not(#setForm) [data-s]').forEach(i=>{i.value=study.settings[i.dataset.s];i.onchange=()=>{study.settings[i.dataset.s]=+i.value;saveStudy({settings:study.settings})}});
   $$('#setForm [data-s]').forEach(i=>{i.value=study.settings[i.dataset.s];i.onchange=()=>{study.settings[i.dataset.s]=+i.value;saveStudy({settings:study.settings})}});
 }
 async function saveStudy(patch){Object.assign(study,patch);const{error}=await sb.from('gaze_studies').update(patch).eq('id',study.id);if(error)return toast(error.message);if(patch.title){renderStudyList();$('#crumbStudy').textContent=study.title}toast('저장됨')}
 $('#sActive').onchange=e=>saveStudy({active:e.target.checked});
 $('#copyUrl').onclick=()=>{navigator.clipboard?.writeText(shareLink()).then(()=>toast('링크를 복사했어요'),()=>{$('#shareUrl').select();toast('Ctrl+C로 복사하세요')})};
+$('#consentDoc').onclick=()=>study&&openConsentDoc();
 $('#delStudy').onclick=()=>study&&deleteStudy(study);
 
 /* ---- stimuli ---- */
@@ -754,7 +769,7 @@ async function loadResults(){
   for(let i=0;i<ids.length;i+=50){const{data}=await sb.from('gaze_trials').select('*').in('session_id',ids.slice(i,i+50));trials=trials.concat(data||[])}
   SESS=ss.map(s=>({id:s.id,pid:s.participant_code,excluded:s.excluded,note:s.note,date:s.created_at,geom:s.geom,quality:s.quality,calibrations:s.calibrations,events:s.events,
     trials:trials.filter(t=>t.session_id===s.id).map(t=>({stimId:t.stimulus_id,order:t.ord,rect:t.rect,samples:t.samples}))}));
-  counts();renderResults();renderPeople();
+  counts();renderResults();renderPeople();loadContacts();
 }
 $('#reload').onclick=loadResults;$('#reload2').onclick=loadResults;
 function qualityOk(s){const q=s.quality||{},S=study.settings;return q.accDeg<=S.accMax&&q.loss<=S.lossMax}
@@ -967,6 +982,37 @@ $('#pdExport').onclick=async()=>{
   }catch(e){toast('저장 실패: '+e.message)}finally{btn.textContent='재생 영상 저장';btn.disabled=false}
 };
 addEventListener('resize',()=>{if($('#v-ppl').classList.contains('on'))drawReplay()});
+
+/* ---- researcher: reward contacts (separate from gaze data) ---- */
+let CONTACTS=[],SHOW_FULL=false;
+const maskPhone=p=>p?(SHOW_FULL?p.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'):p.replace(/^(\d{3})\d{3,4}(\d{4})$/,'$1-****-$2')):'—';
+async function loadContacts(){if(!study)return;const{data,error}=await sb.from('gaze_contacts').select('*').eq('study_id',study.id).order('consented_at');if(error){$('#ctTable').innerHTML=`<tr><td class="muted">${esc(error.message)}</td></tr>`;return}CONTACTS=data||[];renderContacts()}
+function renderContacts(){
+  const today=new Date().toISOString().slice(0,10),exp=CONTACTS.filter(c=>c.delete_after<=today).length;
+  $('#ctCount').textContent=`${CONTACTS.length}건${exp?` · 보관 기한 지난 항목 ${exp}건`:''}`;
+  $('#ctTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>보상</th><th>결과 안내</th><th>동의 일시</th><th>삭제 예정</th><th>발송 완료</th><th></th></tr>'+
+    (CONTACTS.map(c=>`<tr><td class="mono">${maskPhone(c.phone)}</td><td>${c.instagram?'@'+esc(c.instagram):'—'}</td><td>${c.wants_reward?'받음':'—'}</td><td>${c.wants_result?'받음':'—'}</td><td class="muted">${new Date(c.consented_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="${c.delete_after<=today?'':'muted'}">${c.delete_after}</td><td><input type="checkbox" class="ck" data-sent="${c.id}" ${c.sent?'checked':''}></td><td><button class="btn sm" data-cdel="${c.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">아직 남겨진 연락처가 없어요</td></tr>');
+  $$('[data-sent]').forEach(b=>b.onchange=async()=>{const{error}=await sb.from('gaze_contacts').update({sent:b.checked}).eq('id',b.dataset.sent);if(error)toast(error.message)});
+  $$('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 연락처를 영구 삭제할까요?'))return;await delContacts([b.dataset.cdel])});
+}
+async function delContacts(ids){if(!ids.length)return;const{error}=await sb.from('gaze_contacts').delete().in('id',ids);if(error)return toast(error.message);toast(`${ids.length}건 삭제했어요`);loadContacts()}
+$('#ctShow').onclick=()=>{SHOW_FULL=!SHOW_FULL;$('#ctShow').textContent=SHOW_FULL?'번호 가리기':'번호 전체 보기';renderContacts()};
+$('#ctCsv').onclick=()=>{const L=['phone,instagram,wants_reward,wants_result,consented_at,delete_after,sent'];CONTACTS.forEach(c=>L.push([c.phone||'',c.instagram||'',c.wants_reward?1:0,c.wants_result?1:0,c.consented_at,c.delete_after,c.sent?1:0].join(',')));dl(study.title+'_contacts.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
+$('#ctPurgeExp').onclick=()=>{const today=new Date().toISOString().slice(0,10),ids=CONTACTS.filter(c=>c.delete_after<=today).map(c=>c.id);if(!ids.length)return toast('보관 기한 지난 항목이 없어요');if(confirm(`보관 기한이 지난 ${ids.length}건을 영구 삭제할까요?`))delContacts(ids)};
+$('#ctPurgeSent').onclick=()=>{const ids=CONTACTS.filter(c=>c.sent).map(c=>c.id);if(!ids.length)return toast('발송 완료로 표시된 항목이 없어요');if(confirm(`발송 완료된 ${ids.length}건을 영구 삭제할까요? (목적 달성 후 파기)`))delContacts(ids)};
+// printable consent form for IRB / records
+function openConsentDoc(){
+  const S={...DEFSET,...study.settings},items=consentItems(study,S),w=window.open('','_blank');if(!w)return toast('팝업이 차단되어 있어요');
+  w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>개인정보 수집·이용 동의서</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"><style>body{font:14px/1.75 "Pretendard Variable",Pretendard,sans-serif;color:#111;max-width:720px;margin:40px auto;padding:0 24px}h1{font-size:20px;margin:24px 0 6px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccc;padding:10px 12px;text-align:left;vertical-align:top}th{width:130px;background:#f5f5f6;font-weight:600}.logo{height:22px;filter:brightness(0)}.muted{color:#666;font-size:12.5px}.sign{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.sign div{border-bottom:1px solid #999;padding:22px 0 4px}@media print{button{display:none}}</style></head><body>
+  <img class="logo" src="${location.origin+location.pathname.replace(/[^/]*$/,'')}logo.svg" alt="Logical Creative Laboratory"><h1>개인정보 수집·이용 동의서 (선택)</h1>
+  <p class="muted">연구명: ${esc(study.cover_title||study.title)} · 버전 ${CONSENT_VER}</p>
+  <p>본 동의는 연구 참여 동의와 별개의 <b>선택</b> 동의입니다. 동의하지 않아도 연구 참여에는 영향이 없습니다.</p>
+  <table>${items.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}<tr><th>정보주체의 권리</th><td>언제든지 열람·정정·삭제·처리정지를 요청할 수 있으며, 요청 시 지체 없이 조치합니다.</td></tr></table>
+  <p style="margin-top:18px">위 내용을 확인하였으며, 개인정보 수집·이용에 동의합니다. &nbsp; □ 동의함 &nbsp; □ 동의하지 않음</p>
+  <div class="sign"><div>날짜:</div><div>성명(또는 참가자 번호):</div></div>
+  <p class="muted" style="margin-top:24px">온라인 참여 시에는 참가자 화면의 동의 체크로 갈음하며, 동의 시각과 동의서 버전이 함께 기록됩니다. 근거: 개인정보 보호법 제15조(수집·이용), 제21조(파기), 제22조(동의를 받는 방법).</p>
+  <button onclick="print()" style="margin-top:20px;padding:8px 16px">인쇄 / PDF 저장</button></body></html>`);w.document.close();
+}
 
 /* =================== REPORT =================== */
 const T95=[0,12.71,4.30,3.18,2.78,2.57,2.45,2.36,2.31,2.26,2.23,2.20,2.18,2.16,2.14,2.13,2.12,2.11,2.10,2.09,2.09,2.08,2.07,2.07,2.06,2.06,2.06,2.05,2.05,2.05,2.04];
@@ -1296,6 +1342,11 @@ runParticipant=async function(code,st,SET){
   for(let a=0;a<=maxRecal&&!aborted;a++){
     if(a>0){try{GazeCloudAPI.StopEyeTracking()}catch(e){}
       await screenCard(`<h3>준비 과정을 한 번만 다시 할게요</h3><div><span class="ppcode">${lastWhy[0]}</span><span style="color:#cfcfd2">${ISSUE_TXT[lastWhy[0]]} · ${lastWhy[1]}</span></div>`+'<p>방금 과정에서 얼굴이 잘 인식되지 않았어요. 아래를 확인하고 한 번 더 진행해 주세요.</p><ul><li>얼굴 정면이 밝은지, 뒤에 창문·조명이 없는지</li><li>고개를 움직이지 않고 <b>눈으로만</b> 점을 따라가는지</li><li>화면과의 거리가 너무 가깝거나 멀지 않은지</li></ul>',[{t:'다시 진행',v:1,pri:1}]);hideCard()}
+    if(a===0){await screenCard(`<h3>준비 과정 안내 (약 1–2분)</h3><p>정확한 측정을 위해 화면을 보는 방법을 맞추는 과정이에요. 세 단계로 진행돼요.</p>
+      <div class="box"><b>1. 얼굴 위치 맞추기</b><br>다음 화면에 카메라 영상이 나와요. 얼굴이 가운데 오도록 자세를 잡으면 얼굴 테두리 색이 바뀌고 <b>Start Gaze Calibration</b>(시선 보정 시작) 버튼이 켜져요. 그 버튼을 눌러 주세요. 오른쪽 위 <b>KR</b> 버튼을 누르면 안내를 한국어로 볼 수 있어요.</div>
+      <div class="box"><b>2. 점 따라 보기</b><br>화면에 나타나는 점을 <b>눈으로</b> 따라가 주세요. 중간에 고개를 살짝 움직이라는 안내가 나오면 그 안내만 따라 주세요.</div>
+      <div class="box"><b>3. 마지막 확인 — 빨간 점</b><br>빨간 점이 9곳에 하나씩 나타나요. 점이 <b>작아질 때까지 점의 가운데</b>를 바라봐 주세요.</div>
+      <p class="small" style="color:#999">과제 중에는 고개를 움직이지 말고 눈으로만 봐 주세요.</p>`,[{t:'시작할게요',v:1,pri:1}]);hideCard();await wait(250)}
     const c=await calibrate();S.calibrations++;
     if(!c)return end('<h3>카메라를 사용할 수 없어요</h3><p>브라우저에서 카메라 권한을 허용한 뒤 새로고침해 주세요.</p>');
     showMsg('마지막 확인 (약 15초)','이어서 나오는 빨간 점을 하나씩, 작아질 때까지 바라봐 주세요');await wait(2300);hideMsg();
@@ -1318,14 +1369,46 @@ runParticipant=async function(code,st,SET){
   pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   pstep(8);
   const keep=await screenCard(`<h3>과제가 끝났습니다</h3><p>${esc(st.debrief)}</p><p class="small" style="color:#999">문의: ${esc(st.contact)}</p>`,[{t:'내 데이터 삭제',v:0},{t:'데이터 사용에 동의',v:1,pri:1}]);
-  if(!keep)return end('<h3>삭제되었습니다</h3><p>이번 참여 데이터는 저장되지 않았습니다. 참여해 주셔서 감사합니다.</p>');
+  if(!keep){await contactStep(code,st,SET);return end('<h3>삭제되었습니다</h3><p>이번 참여 데이터는 저장되지 않았습니다. 참여해 주셔서 감사합니다.</p>');}
   showMsg('저장 중…','');hideCard();
   S.events=S.events.concat(ISSUE_LOG);
   let err=null;for(let t=0;t<3;t++){const{error}=await sb.rpc('gaze_submit_session',{p_code:code,p:{...S,consent:true}});err=error;if(!error)break;await wait(1500)}
   hideMsg();
-  if(err){dl('response_'+pid+'.json',new Blob([JSON.stringify({code,...S})],{type:'application/json'}));return end('<h3>저장에 실패했어요</h3><p>응답 파일이 다운로드되었습니다. 연구자에게 이 파일을 보내 주세요.</p>')}
+  if(err){await contactStep(code,st,SET);dl('response_'+pid+'.json',new Blob([JSON.stringify({code,...S})],{type:'application/json'}));return end('<h3>저장에 실패했어요</h3><p>응답 파일이 다운로드되었습니다. 연구자에게 이 파일을 보내 주세요.</p>')}
+  await contactStep(code,st,SET);
   end('<h3>감사합니다</h3><p>참여가 모두 끝났습니다. 창을 닫으셔도 됩니다.</p>');
 };
+/* ---- optional reward/result contact (separate PIPA consent; stored apart from gaze data) ---- */
+const CONSENT_VER='2026-11-30';
+function consentItems(st,SET){const days=+SET.retentionDays||90,until=new Date(Date.now()+days*864e5).toLocaleDateString('ko-KR');return[
+  ['수집·이용 목적',`${esc(SET.rewardText||'참여 보상(기프티콘 등) 발송')} 및 (원하는 경우) 연구 결과 요약 안내`],
+  ['수집 항목','휴대전화 번호 또는 인스타그램 아이디 (둘 중 하나 이상)'],
+  ['보유·이용 기간',`목적 달성(보상·안내 발송) 후 지체 없이 파기하며, 늦어도 수집일로부터 ${days}일(${until}경) 이내에 파기합니다.`],
+  ['분리 보관','연락처는 시선 응답 데이터와 <b>연결하지 않고 따로</b> 보관되어, 응답 내용으로 개인을 알아볼 수 없습니다.'],
+  ['제3자 제공','제3자에게 제공하지 않습니다. 다만 기프티콘 발송을 위해 발송 서비스에 번호가 입력될 수 있습니다.'],
+  ['동의 거부 권리','동의하지 않을 수 있으며, 거부해도 연구 참여에는 아무 영향이 없습니다. 다만 보상·결과 안내를 받기 어려울 수 있습니다.'],
+  ['문의',esc(st.contact||'')]]}
+async function contactStep(code,st,SET){
+  if(+SET.rewardOn===0)return;
+  const items=consentItems(st,SET);
+  const r=await screenCard(`<h3>보상 · 결과 안내 받기 <span style="font-size:14px;color:#999;font-weight:500">(선택)</span></h3>
+    <p>참여 보상이나 연구 결과 안내를 받으시려면 연락처를 남겨 주세요. 남기지 않아도 참여는 이미 완료되었습니다.</p>
+    <div class="box" style="font-size:13px;line-height:1.7"><b>개인정보 수집·이용 동의</b>${items.map(([k,v])=>`<div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-top:6px"><span style="color:#999">${k}</span><span>${v}</span></div>`).join('')}</div>
+    <p style="margin:12px 0 4px">휴대전화 번호</p><input type="text" id="ctPhone" inputmode="tel" placeholder="010-1234-5678" maxlength="13">
+    <p style="margin:10px 0 4px">인스타그램 아이디</p><input type="text" id="ctIg" placeholder="@아이디" maxlength="31" autocapitalize="off">
+    <label style="margin-top:12px"><input type="checkbox" id="ctReward" checked> 참여 보상을 받을게요</label>
+    <label><input type="checkbox" id="ctResult"> 연구 결과 요약도 받아볼게요</label>
+    <label><input type="checkbox" id="ctAgree"> 위 개인정보 수집·이용에 동의합니다. <span style="color:#999">(필수)</span></label>`,
+    [{t:'건너뛰기',v:0},{t:'제출',v:1,pri:1,check:async()=>{
+      const ph=$('#ctPhone').value.replace(/[^0-9]/g,''),ig=$('#ctIg').value.trim().replace(/^@/,'');
+      if(!ph&&!ig){toast('휴대전화 번호나 인스타그램 아이디 중 하나를 입력해 주세요');return false}
+      if(ph&&!/^01[016789]\d{7,8}$/.test(ph)){toast('휴대전화 번호 형식을 확인해 주세요');return false}
+      if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig)){toast('인스타그램 아이디는 영문·숫자·.·_ 만 쓸 수 있어요');return false}
+      if(!$('#ctAgree').checked){toast('개인정보 수집·이용에 동의해야 제출할 수 있어요');return false}
+      const{error}=await sb.rpc('gaze_submit_contact',{p_code:code,p:{phone:ph||null,instagram:ig||null,reward:$('#ctReward').checked,result:$('#ctResult').checked,consent:true,version:CONSENT_VER}});
+      if(error){toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요');return false}return true}}]);
+  if(r)toast('연락처를 받았어요. 감사합니다');
+}
 async function ensureCamera(){
   pstep(5);
   if(!navigator.mediaDevices?.getUserMedia){await screenCard('<h3>카메라를 사용할 수 없는 브라우저예요</h3><p>PC의 Chrome 또는 Edge 최신 버전으로 같은 링크를 열어 주세요.</p>',[]);return false}
