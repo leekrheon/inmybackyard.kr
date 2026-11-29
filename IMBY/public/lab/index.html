@@ -816,7 +816,7 @@ async function screenCard(html,btns,onRender){
   ppStage.style.display='none';
   if(ppCard.style.display==='block'&&!ppCard.classList.contains('out')){ppCard.classList.add('out');await wait(200)}
   const w=PSTEP?PSTEP/PSTEPS.length*100:0;
-  const stp=PSTEP?`<div class="ppstep"><span><b>${PSTEP}</b> / ${PSTEPS.length} · ${PSTEPS[PSTEP-1]}</span><span class="bar"><i style="width:${PSTEP_W}%"></i></span></div>`:'';
+  const stp=PSTEP?`<div class="ppstep"><span class="bar"><i style="width:${PSTEP_W}%"></i></span></div>`:'';
   ppCard.innerHTML=stp+html+`<div class="acts">${btns.map((b,i)=>`<button class="btn ${b.pri?'pri':''}" data-i="${i}">${b.t}</button>`).join('')}</div>`;
   ppCard.classList.remove('out');ppCard.classList.add('pre');ppCard.style.display='block';void ppCard.offsetWidth;ppCard.classList.remove('pre');
   requestAnimationFrame(()=>{const bar=ppCard.querySelector('.ppstep .bar i');if(bar)bar.style.width=w+'%'});PSTEP_W=w;
