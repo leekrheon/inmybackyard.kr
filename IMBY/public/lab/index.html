@@ -180,6 +180,7 @@ body h1,body h2{color:var(--text2)}
 #headWarn{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(24,24,26,.94);border:1px solid #3a3a3e;color:#f2f2f3;padding:9px 16px;border-radius:999px;font:500 13.5px "Pretendard Variable",Pretendard,sans-serif;z-index:121;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 .studySel{min-width:180px;max-width:280px;font-size:12.5px;background:var(--surface);border-color:var(--line2)}
 @media print{.studySel{display:none!important}}
+#repHot th,#repHot td{white-space:normal;padding:8px 6px}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -358,16 +359,25 @@ body h1,body h2{color:var(--text2)}
   <div class="card mt" style="padding:4px 8px;overflow:auto"><table id="repPart"></table></div>
   <h2>2. 자극물</h2>
   <div class="row"><select id="repStim" style="min-width:260px"></select><span class="muted small" id="repStimInfo"></span></div>
-  <h2>3. AOI 기술통계 (평균 ± 표준편차, 95% 신뢰구간)</h2>
+  <h2>3. 전체 시선 분석 <span class="muted small" style="font-weight:400">— 관심 영역 지정 없이 계산</span></h2>
+  <div class="kpis" id="repGlob"></div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr">
+    <div class="card"><b style="font-weight:500">집계 히트맵</b> <span class="muted small">— σ = 1°, 고정 시간 가중 · 번호 = 주목 지점</span><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div></div>
+    <div class="card" style="padding:4px 8px;overflow:auto"><div style="padding:10px 2px 0"><b style="font-weight:500">주목 지점 (상위 3)</b></div><table id="repHot"></table>
+      <p class="muted small" style="padding:6px 2px 8px">밀도 지도의 봉우리를 3° 이상 떨어진 것끼리 골랐어요. "2° 이내"는 그 지점 반경 2° 안에 고정이 있었던 참가자 비율이에요.</p></div>
+  </div>
+  <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">— 0.5초 구간마다 참가자들 시선 사이 평균 거리(°). 낮을수록 모두 같은 곳을 보고 있어요</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
+  <h2>4. 영역별 지표 (평균 ± 표준편차, 95% 신뢰구간)</h2>
+  <p class="muted small" id="aoiMode" style="margin:-4px 0 10px"></p>
   <div class="card" style="padding:4px 8px;overflow:auto"><table id="repAoi"></table></div>
   <p class="muted small mt">TTFF는 해당 AOI를 한 번이라도 본 참가자로만 계산합니다(n 표시). 방문 수 = AOI에 새로 들어온 횟수. 신뢰구간은 t-분포를 씁니다.</p>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
     <div class="card"><b style="font-weight:500">체류 시간 비율 (% of fixation time)</b><canvas class="chart" id="chDwell"></canvas></div>
     <div class="card"><b style="font-weight:500">첫 고정까지 시간 TTFF (초)</b><canvas class="chart" id="chTtff"></canvas></div>
-    <div class="card"><b style="font-weight:500">AOI를 본 참가자 비율 (%)</b><canvas class="chart" id="chHit"></canvas></div>
+    <div class="card"><b style="font-weight:500">영역을 본 참가자 비율 (%)</b><canvas class="chart" id="chHit"></canvas></div>
     <div class="card"><b style="font-weight:500">평균 고정 수</b><canvas class="chart" id="chFix"></canvas></div>
   </div>
-  <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 AOI 주시 비율</b> <span class="muted small">— 0.5초 구간마다 해당 AOI를 보고 있던 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
+  <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 영역 주시 비율</b> <span class="muted small">— 0.5초 구간마다 해당 영역을 보고 있던 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
   <div class="card mt"><b style="font-weight:500">고정 지속시간 분포</b> <span class="muted small">— 이 자극물의 모든 고정</span><canvas class="chart" id="chHist"></canvas></div>
 </section>
 
@@ -434,6 +444,7 @@ body h1,body h2{color:var(--text2)}
   <ul>
     <li><b>I-DT</b>(분산 기반) 알고리즘을 씁니다. 분산 = (maxX−minX)+(maxY−minY)입니다 (Salvucci &amp; Goldberg, 2000, ETRA, <b>원문 미확인</b>; Blignaut &amp; Beelders, 2009, JEMR 2(5)에서 확인). 실험실 장비 기준의 권장 임계값은 약 1°입니다. 웹캠은 노이즈가 크기 때문에 이 도구는 <b>max(1°, 2×정밀도), 최대 3°</b>로 넓혀 씁니다. 최소 지속시간은 100ms입니다 (흔히 쓰는 100–200ms 범위, Manor &amp; Gordon 2003 인용).</li>
     <li><b>히트맵</b>: 고정 위치마다 2차원 가우시안을 놓고 <b>고정 시간으로 가중</b>해 더합니다. 가우시안 폭은 <b>기본 σ = 1° 시각도</b>입니다. 중심와(약 2°)의 크기에 맞춘 것으로, 고정 지도 연구에서 널리 쓰는 값입니다 (Le Meur &amp; Baccino, 2013, BRM 45(1), <b>원문 미확인</b>). 픽셀 크기는 참가자가 측정한 화면 크기와 시청 거리로 환산합니다. 선택적으로 <b>σ = max(1°, 측정 정확도)</b>로 넓혀 웹캠 오차를 반영한 보수적인 지도를 볼 수 있지만, 정확도가 낮은 참가자일수록 과도하게 번지므로 기본값으로 쓰지 않습니다. 최대값으로 정규화하고, 10% 미만은 표시하지 않습니다. GazeRecorder의 GazePlayer도 웹페이지 녹화용 히트맵을 보여주지만 커널 크기가 공개되어 있지 않고 광고 영상 자극에는 쓸 수 없어서, 이 도구는 위 방식으로 직접 계산합니다.</li>
+    <li><b>관심 영역을 지정하지 않은 경우</b>: 화면을 3×3으로 나눈 자동 영역(grid AOI)으로 영역 지표를 계산하고, 영역과 무관한 지표도 함께 보고합니다. 참가자당 고정 수, 평균 고정 지속, 평균 도약 크기(연속 고정 사이 거리, °), 첫 고정 시작, 밀도 지도의 주목 지점(상위 3개, 반경 2°), 그리고 영상에서는 <b>시청자 간 시선 일치도</b>(0.5초 구간마다 참가자 시선 사이 평균 거리, °)입니다. 시선 일치도는 동영상 시청 연구의 attentional synchrony 개념을 따릅니다 (Smith &amp; Mital, 2013, J. Vis. 13(8):16; Dorr et al., 2010, J. Vis. 10(10):28, <b>원문 미확인</b>).</li>
     <li><b>AOI 지표 용어</b> (Holmqvist et al., 2011, <i>Eye Tracking: A Comprehensive Guide to Methods and Measures</i>, OUP, <b>원문 미확인</b>):
       <ul>
         <li>첫 고정까지 시간(TTFF / entry time)</li>
@@ -911,7 +922,7 @@ function stats(a){const v=a.filter(x=>x!=null&&isFinite(x)),n=v.length;if(!n)ret
 // per-participant AOI metrics (fixation-based; Holmqvist et al. 2011 terminology)
 function aoiMetrics(stim,sess,trial){
   const fix=fixations(trial,sess),tot=fix.reduce((p,f)=>p+f.d,0);
-  return stim.aois.map(a=>{const h=fix.map((f,i)=>({...f,i,in:inA(a,f.x,f.y)}));let visits=0,prev=false;h.forEach(f=>{if(f.in&&!prev)visits++;prev=f.in});
+  return effAois(stim).map(a=>{const h=fix.map((f,i)=>({...f,i,in:inA(a,f.x,f.y)}));let visits=0,prev=false;h.forEach(f=>{if(f.in&&!prev)visits++;prev=f.in});
     const hit=h.filter(f=>f.in),dw=hit.reduce((p,f)=>p+f.d,0);
     return{aoi:a.name,color:a.color,hit:hit.length>0,ttff:hit.length?hit[0].t:null,ffd:hit.length?hit[0].d:null,dwell:dw,dwellPct:tot?dw/tot*100:0,fixCount:hit.length,visits}})}
 function repRows(stim){const out=[];SESS.filter(passes).forEach(s=>s.trials.filter(t=>t.stimId===stim.id).forEach(t=>out.push({s,t,m:aoiMetrics(stim,s,t),fix:fixations(t,s)})));return out}
@@ -927,10 +938,12 @@ function renderReport(){
 function renderStimReport(){
   const stim=STIMS.find(s=>s.id===$('#repStim').value);if(!stim){$('#repAoi').innerHTML='<tr><td class="muted">자극물이 없어요</td></tr>';return}
   const R=repRows(stim);$('#repStimInfo').textContent=`${stim.type==='image'?'이미지':'영상'} · ${f2(+stim.dur,1)}초 · 분석 n=${R.length}`;
-  const S=stim.aois.map((a,i)=>{const col=k=>R.map(r=>r.m[i][k]);return{a,dwellPct:stats(col('dwellPct')),dwell:stats(col('dwell')),ttff:stats(col('ttff')),ffd:stats(col('ffd')),fix:stats(col('fixCount')),visits:stats(col('visits')),hit:R.length?R.filter(r=>r.m[i].hit).length/R.length*100:null}});
+  $('#aoiMode').textContent=stim.aois.length?`연구자가 지정한 관심 영역 ${stim.aois.length}개로 계산했어요.`:'관심 영역을 지정하지 않아 화면을 3×3으로 나눈 자동 영역(grid AOI)으로 계산했어요. "자극물 · AOI"에서 영역을 그리면 그 기준으로 바뀌어요.';
+  renderGlobal(stim,R);
+  const S=effAois(stim).map((a,i)=>{const col=k=>R.map(r=>r.m[i][k]);return{a,dwellPct:stats(col('dwellPct')),dwell:stats(col('dwell')),ttff:stats(col('ttff')),ffd:stats(col('ffd')),fix:stats(col('fixCount')),visits:stats(col('visits')),hit:R.length?R.filter(r=>r.m[i].hit).length/R.length*100:null}});
   const cell=s=>s.n?`${f2(s.m)} ± ${f2(s.sd)}<br><span class="muted small">[${f2(s.lo)}, ${f2(s.hi)}]</span>`:'—';
-  $('#repAoi').innerHTML='<tr><th>AOI</th><th>본 참가자 %</th><th>TTFF (s)</th><th>첫 고정 지속 (s)</th><th>체류 시간 (s)</th><th>체류 비율 (%)</th><th>고정 수</th><th>방문 수</th></tr>'+
-    (S.map(x=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.a.color};margin-right:8px"></span>${esc(x.a.name)}</td><td>${f2(x.hit,0)}%</td><td>${cell(x.ttff)}<br><span class="muted small">n=${x.ttff.n}</span></td><td>${cell(x.ffd)}</td><td>${cell(x.dwell)}</td><td>${cell(x.dwellPct)}</td><td>${cell(x.fix)}</td><td>${cell(x.visits)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">AOI를 먼저 지정하세요 ("자극물 · AOI")</td></tr>');
+  $('#repAoi').innerHTML='<tr><th>영역</th><th>본 참가자 %</th><th>TTFF (s)</th><th>첫 고정 지속 (s)</th><th>체류 시간 (s)</th><th>체류 비율 (%)</th><th>고정 수</th><th>방문 수</th></tr>'+
+    (S.map(x=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.a.color};margin-right:8px"></span>${esc(x.a.name)}</td><td>${f2(x.hit,0)}%</td><td>${cell(x.ttff)}<br><span class="muted small">n=${x.ttff.n}</span></td><td>${cell(x.ffd)}</td><td>${cell(x.dwell)}</td><td>${cell(x.dwellPct)}</td><td>${cell(x.fix)}</td><td>${cell(x.visits)}</td></tr>`).join('')||'');
   barCI('#chDwell',S.map(x=>({l:x.a.name,c:x.a.color,...x.dwellPct})),'%');
   barCI('#chTtff',S.map(x=>({l:x.a.name,c:x.a.color,...x.ttff})),'s');
   barCI('#chHit',S.map(x=>({l:x.a.name,c:x.a.color,n:1,m:x.hit||0})),'%');
@@ -939,6 +952,63 @@ function renderStimReport(){
   hist('#chHist',R.flatMap(r=>r.fix.map(f=>f.d*1000)));
   repCache={stim,R,S};
 }
+/* ---- AOI-free analysis: automatic grid AOIs, global metrics, hotspots, viewer synchrony ---- */
+const GRID_NAMES=['좌상','상단','우상','좌측','중앙','우측','좌하','하단','우하'];
+const GRID_COLORS=['#8fa3bf','#7fb4a8','#c4a882','#a99bc4','#e3e4e6','#c49b9b','#9bbfa0','#b8b0a0','#9fb2c9'];
+const GRID=GRID_NAMES.map((n,i)=>({name:n,x:(i%3)/3,y:Math.floor(i/3)/3,w:1/3,h:1/3,color:GRID_COLORS[i],auto:true}));
+// researcher-drawn AOIs when present; otherwise a 3×3 grid (grid-based AOIs, Holmqvist et al., 2011)
+const effAois=st=>st.aois&&st.aois.length?st.aois:GRID;
+const gridName=(x,y)=>GRID_NAMES[Math.min(2,Math.max(0,Math.floor(y*3)))*3+Math.min(2,Math.max(0,Math.floor(x*3)))];
+const degPerUnit=R=>{const v=R.map(r=>r.t.rect.w/(r.s.geom.ppd||40)).sort((a,b)=>a-b);return v.length?v[v.length>>1]:30}; // stimulus width in degrees
+function hotspots(stim,R){
+  if(!R.length)return[];const W=160,H=Math.max(16,Math.round(W*stim.h/stim.w));
+  const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),g=density(rows,W,H,null),mx=gmax(g);if(!mx)return[];
+  const cand=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const v=g[y*W+x];if(v<.2*mx)continue;let peak=true;for(let dy=-1;dy<=1&&peak;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&g[(y+dy)*W+x+dx]>v){peak=false;break}if(peak)cand.push({x:(x+.5)/W,y:(y+.5)/H,v})}
+  cand.sort((a,b)=>b.v-a.v);const dpu=degPerUnit(R),out=[];
+  for(const c of cand){if(out.some(o=>Math.hypot((o.x-c.x)*dpu,(o.y-c.y)*dpu*stim.h/stim.w)<3))continue;out.push(c);if(out.length===3)break}
+  return out.map(c=>{const near=f=>Math.hypot((f.x-c.x)*dpu,(f.y-c.y)*dpu*stim.h/stim.w)<=2;
+    const per=R.map(r=>{const h=r.fix.filter(near);return{hit:h.length>0,first:h.length?h[0].t:null,dwell:h.reduce((a,f)=>a+f.d,0)}});
+    const hits=per.filter(p=>p.hit);return{...c,rel:c.v/mx*100,pct:hits.length/R.length*100,first:hits.length?hits.reduce((a,p)=>a+p.first,0)/hits.length:null,dwell:per.reduce((a,p)=>a+p.dwell,0)/R.length,where:gridName(c.x,c.y)}});
+}
+function globalMetrics(R){
+  const dpu=degPerUnit(R),per=R.map(r=>{const f=r.fix;let amp=[];for(let i=1;i<f.length;i++)amp.push(Math.hypot((f[i].x-f[i-1].x)*r.t.rect.w,(f[i].y-f[i-1].y)*r.t.rect.h)/(r.s.geom.ppd||40));
+    return{n:f.length,dur:f.length?f.reduce((a,x)=>a+x.d,0)/f.length*1000:null,amp:amp.length?amp.reduce((a,b)=>a+b,0)/amp.length:null,first:f.length?f[0].t:null}});
+  return{n:stats(per.map(p=>p.n)),dur:stats(per.map(p=>p.dur)),amp:stats(per.map(p=>p.amp)),first:stats(per.map(p=>p.first)),dpu};
+}
+// attentional synchrony: mean pairwise distance between viewers' gaze per 0.5 s bin (Smith & Mital, 2013; Dorr et al., 2010)
+function syncData(stim,R,bin=.5){
+  const nb=Math.max(1,Math.ceil((+stim.dur||1)/bin)),dpu=degPerUnit(R),ar=stim.h/stim.w,out=[];
+  for(let b=0;b<nb;b++){const pts=[];R.forEach(r=>{const v=r.t.samples.filter(s=>s.ok&&s.t>=b*bin&&s.t<(b+1)*bin&&s.x>=0&&s.x<=1&&s.y>=0&&s.y<=1);if(v.length>=3)pts.push([median(v.map(s=>s.x)),median(v.map(s=>s.y))])});
+    let d=null;if(pts.length>=2){let s=0,k=0;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){s+=Math.hypot((pts[i][0]-pts[j][0])*dpu,(pts[i][1]-pts[j][1])*dpu*ar);k++}d=s/k}
+    out.push({t0:b*bin,t1:(b+1)*bin,n:pts.length,d})}
+  return out;
+}
+function lineSync(sel,stim,D){const{x,W,H}=cv2d(sel),L=40,B=22,vals=D.map(d=>d.d).filter(v=>v!=null);
+  if(!vals.length){x.fillStyle='#62666d';x.textAlign='center';x.fillText('참가자 2명 이상이 필요해요',W/2,H/2);return}
+  const max=Math.max(1,...vals)*1.15;axes(x,W,H,L,B,max,'°');x.strokeStyle='#e3e4e6';x.lineWidth=1.8;x.beginPath();let started=false;
+  D.forEach((d,i)=>{if(d.d==null){started=false;return}const X=L+(W-L)*(i+.5)/D.length,Y=H-B-(H-B-10)*d.d/max;started?x.lineTo(X,Y):x.moveTo(X,Y);started=true});x.stroke();
+  x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(+stim.dur,1)+'s',W,H-B+5)}
+async function drawRepHeat(stim,R){
+  const st=$('#repHeatStage');st.querySelectorAll('img,video').forEach(e=>e.remove());let m;
+  try{m=await loadMediaUrl(stim.type,await signedUrl(stim.storage_path))}catch(e){return}
+  const el=m.el;st.prepend(el);if(stim.type==='video'){el.muted=true;el.currentTime=Math.min(stim.dur/2,(m.dur||stim.dur)/2);await new Promise(r=>{el.onseeked=r;setTimeout(r,1500)})}else if(!el.complete)await new Promise(r=>{el.onload=r;el.onerror=r});
+  const cv=$('#repHeatCv'),b=st.getBoundingClientRect(),dpr=devicePixelRatio;cv.width=b.width*dpr;cv.height=b.height*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  const c=contentRect(el,stim.w,stim.h),ox=c.x-b.left,oy=c.y-b.top;if(!R.length)return;
+  const W=Math.round(Math.min(900,c.w*Math.min(2,dpr)/1.5)),Hh=Math.max(16,Math.round(W*stim.h/stim.w)),g=density(R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),W,Hh,null);
+  paintHeat(ctx,g,W,Hh,gmax(g),ox,oy,c.w,c.h);
+  (repHot||[]).forEach((h,i)=>{const X=ox+h.x*c.w,Y=oy+h.y*c.h;ctx.fillStyle='rgba(18,18,19,.85)';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.fill();ctx.strokeStyle='#f7f8f8';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#f7f8f8';ctx.font='600 11px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)});
+}
+let repHot=[];
+function renderGlobal(stim,R){
+  const G=globalMetrics(R),cellS=s=>s.n?`${f2(s.m)}<small> ± ${f2(s.sd)}</small>`:'—';
+  $('#repGlob').innerHTML=[['참가자당 고정 수',cellS(G.n)],['평균 고정 지속 (ms)',G.dur.n?`${f2(G.dur.m,0)}<small> ± ${f2(G.dur.sd,0)}</small>`:'—'],['평균 도약 크기 (°)',cellS(G.amp)],['첫 고정 시작 (s)',cellS(G.first)]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
+  repHot=hotspots(stim,R);
+  $('#repHot').innerHTML='<tr><th>#</th><th>위치 (가로·세로 %)</th><th>화면 구역</th><th>상대 밀도</th><th>2° 이내를 본 참가자</th><th>처음 도달 (s)</th><th>참가자당 체류 (s)</th></tr>'+
+    (repHot.map((h,i)=>`<tr><td>${i+1}</td><td>${f2(h.x*100,0)}% · ${f2(h.y*100,0)}%</td><td>${h.where}</td><td>${f2(h.rel,0)}%</td><td>${f2(h.pct,0)}%</td><td>${f2(h.first)}</td><td>${f2(h.dwell)}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">분석할 고정이 없어요</td></tr>');
+  drawRepHeat(stim,R);
+  const vid=stim.type==='video';$('#syncCard').classList.toggle('hide',!vid);if(vid)lineSync('#chSync',stim,syncData(stim,R));
+}
+
 let repCache=null;
 function cv2d(sel){const c=$(sel),r=c.getBoundingClientRect(),d=devicePixelRatio;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);x.font='11px Inter';return{x,W:r.width,H:r.height}}
 function axes(x,W,H,L,B,max,unit){x.strokeStyle='#2c2d30';x.fillStyle='#919294';x.textAlign='right';x.textBaseline='middle';for(let i=0;i<=4;i++){const y=H-B-(H-B-10)*i/4;x.beginPath();x.moveTo(L,y);x.lineTo(W,y);x.stroke();x.fillText((max*i/4).toFixed(max<5?1:0)+unit,L-6,y)}}
@@ -947,7 +1017,7 @@ function barCI(sel,d,unit){const{x,W,H}=cv2d(sel),L=44,B=22;if(!d.length){x.fill
   d.forEach((v,i)=>{const cx=L+bw*i+bw/2,sy=y=>H-B-(H-B-10)*Math.max(0,y)/max;x.fillStyle=v.c;x.globalAlpha=.85;if(v.n){x.fillRect(cx-bw*.3,sy(v.m),bw*.6,H-B-sy(v.m))}x.globalAlpha=1;
     if(v.n>1&&v.hi!=null){x.strokeStyle='#f7f8f8';x.lineWidth=1.2;x.beginPath();x.moveTo(cx,sy(v.lo));x.lineTo(cx,sy(v.hi));x.moveTo(cx-5,sy(v.lo));x.lineTo(cx+5,sy(v.lo));x.moveTo(cx-5,sy(v.hi));x.lineTo(cx+5,sy(v.hi));x.stroke()}
     x.fillStyle='#e3e4e6';x.textAlign='center';x.textBaseline='top';x.fillText(v.l.length>10?v.l.slice(0,9)+'…':v.l,cx,H-B+5)})}
-function tsData(stim,R,bin=.5){const nb=Math.max(1,Math.ceil(stim.dur/bin));return stim.aois.map(a=>{const arr=new Array(nb).fill(0);
+function tsData(stim,R,bin=.5){const nb=Math.max(1,Math.ceil(stim.dur/bin));return effAois(stim).map(a=>{const arr=new Array(nb).fill(0);
   R.forEach(r=>{const seen=new Set();r.t.samples.forEach(s=>{if(s.ok&&inA(a,s.x,s.y))seen.add(Math.min(nb-1,Math.floor(s.t/bin)))});seen.forEach(b=>arr[b]++)});return{a,p:arr.map(v=>R.length?v/R.length*100:0)}})}
 function lineTs(sel,stim,R){const{x,W,H}=cv2d(sel),L=40,B=22,D=tsData(stim,R);axes(x,W,H,L,B,100,'%');
   D.forEach(({a,p})=>{x.strokeStyle=a.color;x.lineWidth=1.8;x.beginPath();p.forEach((v,i)=>{const X=L+(W-L)*(i+.5)/p.length,Y=H-B-(H-B-10)*v/100;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
@@ -959,10 +1029,10 @@ const csvq=s=>`"${String(s??'').replace(/"/g,'""')}"`;
 $('#repLong').onclick=()=>{const L=['participant,stimulus,aoi,viewed,ttff_s,first_fix_dur_s,dwell_s,dwell_pct,fix_count,visits,acc_deg,prec_deg,loss_pct'];
   STIMS.forEach(st=>repRows(st).forEach(r=>r.m.forEach(m=>L.push([csvq(r.s.pid),csvq(st.name),csvq(m.aoi),m.hit?1:0,f2(m.ttff,3).replace('—',''),f2(m.ffd,3).replace('—',''),m.dwell.toFixed(3),m.dwellPct.toFixed(2),m.fixCount,m.visits,f2(r.s.quality.accDeg),f2(r.s.quality.precDeg),f2(r.s.quality.loss,1)].join(',')))));
   dl(study.title+'_aoi_long.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
-$('#repSum').onclick=()=>{const L=['stimulus,aoi,metric,n,mean,sd,ci95_low,ci95_high,median'];
-  STIMS.forEach(st=>{const R=repRows(st);st.aois.forEach((a,i)=>{[['viewed_pct',R.map(r=>r.m[i].hit?100:0)],['ttff_s',R.map(r=>r.m[i].ttff)],['first_fix_dur_s',R.map(r=>r.m[i].ffd)],['dwell_s',R.map(r=>r.m[i].dwell)],['dwell_pct',R.map(r=>r.m[i].dwellPct)],['fix_count',R.map(r=>r.m[i].fixCount)],['visits',R.map(r=>r.m[i].visits)]].forEach(([k,v])=>{const s=stats(v);L.push([csvq(st.name),csvq(a.name),k,s.n,f2(s.m,4),f2(s.sd,4),f2(s.lo,4),f2(s.hi,4),f2(s.med,4)].join(',').replace(/—/g,''))})})});
+$('#repSum').onclick=()=>{const L=['stimulus,aoi,metric,n,mean,sd,ci95_low,ci95_high,median'];STIMS.forEach(st=>{const R=repRows(st),G=globalMetrics(R);[['fix_count_per_participant',G.n],['mean_fix_dur_ms',G.dur],['mean_saccade_amp_deg',G.amp],['first_fix_onset_s',G.first]].forEach(([k,v])=>L.push([csvq(st.name),'(global)',k,v.n,f2(v.m,4),f2(v.sd,4),f2(v.lo,4),f2(v.hi,4),f2(v.med,4)].join(',').replace(/—/g,'')));hotspots(st,R).forEach((h,i)=>L.push([csvq(st.name),`(hotspot ${i+1} @ ${(h.x*100).toFixed(0)}%,${(h.y*100).toFixed(0)}%)`,'pct_participants_within_2deg',R.length,h.pct.toFixed(2),'','','',''].join(',')))});
+  STIMS.forEach(st=>{const R=repRows(st);effAois(st).forEach((a,i)=>{[['viewed_pct',R.map(r=>r.m[i].hit?100:0)],['ttff_s',R.map(r=>r.m[i].ttff)],['first_fix_dur_s',R.map(r=>r.m[i].ffd)],['dwell_s',R.map(r=>r.m[i].dwell)],['dwell_pct',R.map(r=>r.m[i].dwellPct)],['fix_count',R.map(r=>r.m[i].fixCount)],['visits',R.map(r=>r.m[i].visits)]].forEach(([k,v])=>{const s=stats(v);L.push([csvq(st.name),csvq(a.name),k,s.n,f2(s.m,4),f2(s.sd,4),f2(s.lo,4),f2(s.hi,4),f2(s.med,4)].join(',').replace(/—/g,''))})})});
   dl(study.title+'_summary.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
-$('#repTs').onclick=()=>{const L=['stimulus,aoi,bin_start_s,bin_end_s,pct_participants'];STIMS.filter(s=>s.type==='video').forEach(st=>{const R=repRows(st);tsData(st,R).forEach(({a,p})=>p.forEach((v,i)=>L.push([csvq(st.name),csvq(a.name),(i*.5).toFixed(1),((i+1)*.5).toFixed(1),v.toFixed(2)].join(','))))});
+$('#repTs').onclick=()=>{const L=['stimulus,aoi,bin_start_s,bin_end_s,pct_participants'];STIMS.filter(s=>s.type==='video').forEach(st=>syncData(st,repRows(st)).forEach(d=>L.push([csvq(st.name),'(viewer dispersion deg)',d.t0.toFixed(1),d.t1.toFixed(1),d.d==null?'':d.d.toFixed(3)].join(','))));STIMS.filter(s=>s.type==='video').forEach(st=>{const R=repRows(st);tsData(st,R).forEach(({a,p})=>p.forEach((v,i)=>L.push([csvq(st.name),csvq(a.name),(i*.5).toFixed(1),((i+1)*.5).toFixed(1),v.toFixed(2)].join(','))))});
   dl(study.title+'_timeseries.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
 addEventListener('resize',()=>{if($('#v-rep').classList.contains('on')&&repCache)renderStimReport()});
 
