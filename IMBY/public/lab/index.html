@@ -185,7 +185,7 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 <section class="view" id="v-stim">
   <h1>자극물 업로드 · 관심 영역</h1>
   <p class="sub">광고 이미지와 영상을 올리세요. 참가자마다 무작위 순서로 제시되고, 각 자극 앞에 중앙 고정점(드리프트 보정)이 나옵니다.</p>
-  <label class="drop" id="drop"><div><b>이미지 · 영상 파일을 끌어다 놓거나 클릭</b>jpg, png, webp, mp4, webm · 여러 개 가능 · 파일당 500MB 이하</div><input type="file" id="file" accept="image/*,video/*" multiple hidden></label>
+  <label class="drop" id="drop"><div><b>이미지 · 영상 파일을 끌어다 놓거나 클릭</b>jpg, png, webp, mp4, webm · 여러 개 가능 · 50MB가 넘는 영상은 자동으로 압축돼요</div><input type="file" id="file" accept="image/*,video/*" multiple hidden></label>
   <div class="stims" id="stimGrid"></div>
   <div id="aoiEd" class="hide">
     <h2 id="aoiTitle">AOI</h2>
@@ -478,19 +478,51 @@ const drop=$('#drop'),file=$('#file');
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files)};
 file.onchange=()=>{addFiles([...file.files]);file.value=''};
+const MAXB=48*1024*1024; // Supabase Free: 50MB per file
+// re-encode a video in the browser so it fits under the upload limit (real-time; keeps resolution, lowers bitrate)
+async function shrinkVideo(f,dur,onp){
+  const v=document.createElement('video');v.src=URL.createObjectURL(f);v.playsInline=true;v.volume=0.0001;v.preload='auto';
+  await new Promise((r,j)=>{v.onloadedmetadata=r;v.onerror=()=>j(new Error('영상을 열 수 없어요'))});
+  const stream=v.captureStream?v.captureStream():v.mozCaptureStream();
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+  const vbps=Math.max(400e3,Math.floor(MAXB*8*0.9/dur)-128e3);
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:vbps,audioBitsPerSecond:128e3}),chunks=[];
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const tick=setInterval(()=>onp(v.currentTime/dur),500);
+  rec.start(1000);await v.play();await new Promise(r=>v.onended=r);rec.stop();await new Promise(r=>rec.onstop=r);clearInterval(tick);
+  return new File([new Blob(chunks,{type:'video/webm'})],f.name.replace(/\.\w+$/,'')+'.webm',{type:'video/webm'});
+}
+async function shrinkImage(f){
+  const b=await createImageBitmap(f),sc=Math.min(1,3840/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*sc);c.height=Math.round(b.height*sc);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return new File([blob],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'});
+}
+const MB=b=>(b/1048576).toFixed(1)+'MB';
 async function addFiles(fl){
-  for(const f of fl){
-    const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind){toast(f.name+': 지원하지 않는 형식');continue}
-    toast(f.name+' 업로드 중…');
-    const local=URL.createObjectURL(f),m=await loadMediaUrl(kind,local);
-    if(m.err){toast(f.name+': 브라우저에서 열 수 없는 파일');continue}
+  let okN=0,fail=[];
+  for(let f of fl){
+    const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind){fail.push(f.name+': 지원하지 않는 형식');continue}
+    let m=await loadMediaUrl(kind,URL.createObjectURL(f));
+    if(m.err){fail.push(f.name+': 이 브라우저에서 재생할 수 없는 형식 (mp4/H.264 또는 webm 권장)');continue}
+    if(f.size>MAXB){
+      try{
+        if(kind==='video'){if(typeof MediaRecorder==='undefined')throw new Error('이 브라우저는 압축을 지원하지 않아요');
+          const orig=f.size;f=await shrinkVideo(f,m.dur,p=>toast(`${f.name} 용량 줄이는 중 ${Math.round(p*100)}% (원본 ${MB(orig)}, 영상 길이만큼 걸려요)`))}
+        else f=await shrinkImage(f);
+      }catch(e){fail.push(f.name+': 압축 실패 — '+e.message);continue}
+      if(f.size>MAXB){fail.push(f.name+`: 압축 후에도 ${MB(f.size)}로 50MB를 넘어요. 더 짧거나 낮은 해상도로 올려 주세요`);continue}
+      {const od=m.dur;m=await loadMediaUrl(kind,URL.createObjectURL(f));if(kind==='video'&&!(isFinite(m.dur)&&m.dur>0))m.dur=od;}
+    }
+    toast(`${f.name} 업로드 중… (${MB(f.size)})`);
     const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),path=`${study.id}/${crypto.randomUUID()}.${ext}`;
-    const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type,upsert:false});if(up.error){toast('업로드 실패: '+up.error.message);continue}
+    const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type,upsert:false});
+    if(up.error){fail.push(f.name+': 업로드 실패 — '+(up.error.statusCode=='413'||/exceed|large/i.test(up.error.message)?'파일이 50MB를 넘어요':up.error.message));continue}
     const row={study_id:study.id,name:f.name,kind,storage_path:path,w:m.w,h:m.h,dur:kind==='image'?study.settings.imgDur:m.dur,aois:[],sort:STIMS.length};
-    const{data,error}=await sb.from('gaze_stimuli').insert(row).select().single();if(error){toast(error.message);continue}
-    urlCache.set(path,local);STIMS.push({...data,type:kind});renderStims();counts();
+    const{data,error}=await sb.from('gaze_stimuli').insert(row).select().single();if(error){fail.push(f.name+': '+error.message);continue}
+    urlCache.set(path,URL.createObjectURL(f));STIMS.push({...data,type:kind});okN++;renderStims();counts();
   }
-  if(STIMS.length)openAoi(STIMS[STIMS.length-1]);toast('업로드 완료');
+  if(okN&&STIMS.length)openAoi(STIMS[STIMS.length-1]);
+  if(fail.length){alert('업로드되지 않은 파일이 있어요:\n\n'+fail.join('\n'));}
+  if(okN)toast(`${okN}개 업로드 완료`);
 }
 async function saveStim(s,patch){Object.assign(s,patch);const{error}=await sb.from('gaze_stimuli').update(patch).eq('id',s.id);if(error)toast(error.message)}
 async function renderStims(){
