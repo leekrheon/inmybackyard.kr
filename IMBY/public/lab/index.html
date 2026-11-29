@@ -199,6 +199,14 @@ body h1,body h2{color:var(--text2)}
 @keyframes slidein{from{transform:translateX(-20px);opacity:0}}
 #repHotBox.fadein{animation:hotIn .45s var(--ease)}
 @keyframes hotIn{from{opacity:.25;transform:translateY(4px)}}
+.body{display:flex;flex-direction:column}
+.body>.view.on{flex:1 0 auto}
+.labfoot{display:flex;justify-content:center;padding:28px 0 32px;margin-top:auto}
+.labfoot img{height:20px;width:auto;opacity:.35;transition:opacity .2s}
+.labfoot img:hover{opacity:.6}
+.pplogo{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);height:16px;width:auto;opacity:.3;pointer-events:none}
+#pp.dark .pplogo{display:none}
+@media print{.labfoot{display:none}}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -548,13 +556,14 @@ body h1,body h2{color:var(--text2)}
     APA Ethical Principles of Psychologists and Code of Conduct (2002, amended 2010, 2016)
   </p>
 </div></section>
+      <footer class="labfoot"><img src="logo.svg" alt="Logical Creative Laboratory"></footer>
     </div>
   </main>
 </div>
 
 <!-- participant layer -->
 <div id="curtain"></div>
-<div id="pp"><div id="ppStage"></div><div class="ppcard" id="ppCard" style="display:none"></div></div>
+<div id="pp"><img class="pplogo" src="logo.svg" alt="Logical Creative Laboratory"><div id="ppStage"></div><div class="ppcard" id="ppCard" style="display:none"></div></div>
 <div class="cross" id="cross"></div>
 <div class="target" id="target"></div>
 <div class="ppmsg" id="ppMsg"></div>
