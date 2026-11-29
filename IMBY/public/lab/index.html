@@ -121,8 +121,8 @@ body h1,body h2{color:var(--text2)}
 .ppstep .bar i{display:block;height:100%;background:#f7f8f8;border-radius:3px;transition:width .7s var(--ease)}
 .ppmsg.show{animation:ppin .4s var(--ease)}
 @keyframes ppin{from{opacity:0;transform:translate(-50%,calc(-50% + 10px))}}
-.ppcode{display:inline-block;font:600 12px ui-monospace,Consolas,monospace;padding:2px 8px;border-radius:6px;background:#2a1717;color:#ff9090;border:1px solid #4a2626;margin:0 8px 10px 0}
-.issue{display:inline-block;font:600 11px ui-monospace,Consolas,monospace;padding:1px 6px;border-radius:5px;background:#2a1717;color:#ff9090;margin:1px 4px 1px 0;cursor:help;white-space:nowrap}
+.ppcode{display:inline-flex;align-items:center;font:600 11.5px ui-monospace,Consolas,monospace;padding:3px 8px;border-radius:6px;background:#232325;color:#e3e4e6;border:1px solid #333336;margin:0 8px 10px 0}
+.issue{display:inline-flex;align-items:center;height:20px;font:600 10.5px ui-monospace,Consolas,monospace;padding:0 7px;border-radius:5px;background:var(--surface2);color:var(--text2);border:.5px solid var(--line2);margin:1px 4px 1px 0;cursor:help;white-space:nowrap;letter-spacing:.02em}
 #gcLang{position:fixed;top:14px;right:14px;z-index:100001;display:none;padding:3px;border-radius:999px;background:#1d1d1f;border:1px solid #2c2c2f;font:600 12px "Pretendard Variable",Pretendard,system-ui,sans-serif}
 #gcLang button{height:26px;padding:0 12px;border-radius:999px;color:#8b8b90}
 #gcLang button.on{background:#f7f8f8;color:#121213}
@@ -145,18 +145,26 @@ body h1,body h2{color:var(--text2)}
 #errid .buttonRecalibrate{margin-top:16px;height:40px;padding:0 20px;border-radius:10px;background:#f7f8f8;color:#121213;font-weight:600}
 .tbl{padding:2px 6px!important;overflow:auto}
 .prow{cursor:pointer;transition:background .15s}
+#pTable td:first-child,#pTable th:first-child{width:28px;padding-right:0}
+#pTable td{vertical-align:middle}
 .prow:hover td{background:var(--hover)}
 .prow.on td{background:var(--surface2)}
 .prow.off td{opacity:.5}
-.warn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#3a2e12;color:#f2c94c;font-size:11px;cursor:help}
-.legendline{color:var(--muted3);font-size:11.5px;margin-top:10px;line-height:2}
+.warn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--muted);vertical-align:-3px;cursor:help}
+.warn .ico,.ico{width:15px;height:15px;display:block}
+.legendline{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 18px;color:var(--muted);font-size:11.5px}
+.legendline>div{display:flex;align-items:center;gap:8px;min-width:0}
+.legendline>div span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legendline .lead{grid-column:1/-1;color:var(--muted3)}
 .ilog{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;padding:8px 0;border-bottom:.5px solid var(--line);font-size:12.5px}
 .ilog:last-child{border-bottom:0}.ilog small{grid-column:2;color:var(--muted);font-size:11.5px}
 .player{display:flex;align-items:center;gap:10px;margin-top:10px}
 .player input[type=range]{flex:1;padding:0;height:auto;accent-color:#f7f8f8}
 .player select{height:26px;font-size:12px}
 .mono{font-family:ui-monospace,Consolas,monospace}
-#headWarn{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(58,46,18,.95);color:#f2c94c;padding:8px 16px;border-radius:999px;font-size:13.5px;z-index:121;display:none;font-family:"Pretendard Variable",Pretendard,sans-serif}
+#headWarn{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(24,24,26,.94);border:1px solid #3a3a3e;color:#f2f2f3;padding:9px 16px;border-radius:999px;font:500 13.5px "Pretendard Variable",Pretendard,sans-serif;z-index:121;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.studySel{height:30px;min-width:180px;max-width:280px;font-size:12.5px;margin-left:6px;background:var(--surface);border-color:var(--line2)}
+@media print{.studySel{display:none!important}}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -219,7 +227,7 @@ body h1,body h2{color:var(--text2)}
 @keyframes shr{to{transform:scale(.5)}}
 .ppmsg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:105;font-size:16px;color:#ddd;display:none;width:min(560px,90vw)}
 .ppmsg b{display:block;font-size:22px;color:#fff;margin-bottom:6px}
-.lost{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(40,40,40,.92);color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;z-index:120;display:none}
+.lost{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(24,24,26,.94);border:1px solid #3a3a3e;color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;z-index:120;display:none}
 .ppprog{position:fixed;left:0;bottom:0;height:3px;background:#555;z-index:115;transition:width .4s}
 @media (max-width:860px){.side{display:none}.main{margin:0;border-radius:0}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.view{padding:20px 16px}.form{grid-template-columns:1fr}.form .h{grid-column:1}}
 </style>
@@ -286,13 +294,15 @@ body h1,body h2{color:var(--text2)}
 </section>
 
 <section class="view" id="v-res">
-  <div class="row"><h1 style="flex:1">결과 · 히트맵</h1><button class="btn" id="reload">새로고침</button><button class="btn" id="expCsv">고정 데이터 CSV</button><button class="btn" id="expJson">원자료 JSON</button></div>
+  <div class="row"><h1>결과 · 히트맵</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="reload">새로고침</button><button class="btn" id="expCsv">고정 데이터 CSV</button><button class="btn" id="expJson">원자료 JSON</button></div>
   <p class="sub">분석에 포함된 참가자의 고정(fixation)을 모아, 고정 시간으로 가중한 가우시안 밀도로 히트맵을 만듭니다. 가우시안 폭은 참가자별 측정 정확도(°)를 반영해요.</p>
   <h2>자극물별 분석</h2>
   <div class="row"><select id="resStim" style="min-width:240px"></select>
     <div class="tabs"><button class="tab on" data-m="heat">히트맵</button><button class="tab" data-m="plot">시선 플롯</button><button class="tab" data-m="none">원본</button></div>
-    <label class="row muted small" style="gap:6px"><input type="checkbox" id="inclBad" style="height:auto"> ⚠ 참가자 제외하고 보기</label>
+    <label class="row muted small" style="gap:6px"><input type="checkbox" id="inclBad" style="height:auto"> 주의 표시 참가자 제외하고 보기</label>
+    <select id="kernelSel" title="히트맵 커널 크기" style="height:30px;font-size:12.5px"><option value="fovea">커널 σ = 1° (표준)</option><option value="acc">커널 = 측정 정확도 반영</option></select>
     <div class="spacer"></div><button class="btn pri" id="expMedia">히트맵 내보내기</button></div>
+  <p class="muted small mt" id="kernelNote">각 고정 위치에 표준편차 1° 시각도의 가우시안을 고정 시간만큼 더한 밀도 지도예요(중심와 크기, 시선 연구 관행). 최대값으로 정규화하고 10% 미만은 표시하지 않아요.</p>
   <div class="kpis" id="kpis"></div>
   <div class="row mt"><div class="legend"><span>낮음</span><i></i><span>높음</span><span id="legNote"></span></div></div>
   <div class="stage mt" id="resStage"><canvas id="hm" style="pointer-events:none"></canvas></div>
@@ -301,8 +311,8 @@ body h1,body h2{color:var(--text2)}
 </section>
 
 <section class="view" id="v-ppl">
-  <div class="row"><h1 style="flex:1">참가자 · 재생</h1><button class="btn" id="reload2">새로고침</button></div>
-  <p class="sub">모든 참가자는 기본적으로 분석에 포함되고, 품질 기준 미달이나 이슈가 있으면 <span class="warn">⚠</span> 표시가 붙어요. 행을 누르면 상세 정보와 그 참가자의 시선 재생을 볼 수 있어요.</p>
+  <div class="row"><h1>참가자 · 재생</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="reload2">새로고침</button></div>
+  <p class="sub">모든 참가자는 기본적으로 분석에 포함되고, 품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙어요. 행을 누르면 상세 정보와 그 참가자의 시선 재생을 볼 수 있어요.</p>
   <div class="card tbl mt"><table id="pTable"></table></div>
   <p class="legendline" id="issueLegend"></p>
   <div id="pDetail" class="hide">
@@ -326,7 +336,7 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-rep">
   <div class="print-head"><img class="mlogo" src="logo.svg" alt=""><span id="printMeta"></span></div>
-  <div class="row"><h1 style="flex:1">데이터 리포트</h1><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" onclick="window.print()">PDF로 인쇄</button></div>
+  <div class="row"><h1>데이터 리포트</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" onclick="window.print()">PDF로 인쇄</button></div>
   <p class="sub">포함된 참가자로만 계산합니다. 아래 표에서 참가자를 빼거나 다시 넣으면 모든 표·그래프·CSV가 바로 다시 계산돼요.</p>
   <h2>1. 표본과 데이터 품질</h2>
   <div class="kpis" id="repKpi"></div>
@@ -408,7 +418,7 @@ body h1,body h2{color:var(--text2)}
   <h2>4. 고정(fixation) 검출과 히트맵</h2>
   <ul>
     <li><b>I-DT</b>(분산 기반) 알고리즘을 씁니다. 분산 = (maxX−minX)+(maxY−minY)입니다 (Salvucci &amp; Goldberg, 2000, ETRA, <b>원문 미확인</b>; Blignaut &amp; Beelders, 2009, JEMR 2(5)에서 확인). 실험실 장비 기준의 권장 임계값은 약 1°입니다. 웹캠은 노이즈가 크기 때문에 이 도구는 <b>max(1°, 2×정밀도), 최대 3°</b>로 넓혀 씁니다. 최소 지속시간은 100ms입니다 (흔히 쓰는 100–200ms 범위, Manor &amp; Gordon 2003 인용).</li>
-    <li><b>히트맵</b>: 고정 위치마다 2차원 가우시안을 놓고 <b>고정 시간으로 가중</b>해 더합니다. 실험실 연구에서는 σ를 보통 약 1°로 둡니다 (Le Meur &amp; Baccino, 2013, BRM 45(1), <b>원문 미확인</b>). 웹캠은 측정 오차가 크기 때문에 <b>σ = max(1°, 참가자별 측정 정확도)</b>를 씁니다. 측정 불확실성보다 정밀해 보이는 착시를 막기 위해서입니다. 최대값으로 정규화하고, 10% 미만은 표시하지 않습니다.</li>
+    <li><b>히트맵</b>: 고정 위치마다 2차원 가우시안을 놓고 <b>고정 시간으로 가중</b>해 더합니다. 가우시안 폭은 <b>기본 σ = 1° 시각도</b>입니다. 중심와(약 2°)의 크기에 맞춘 것으로, 고정 지도 연구에서 널리 쓰는 값입니다 (Le Meur &amp; Baccino, 2013, BRM 45(1), <b>원문 미확인</b>). 픽셀 크기는 참가자가 측정한 화면 크기와 시청 거리로 환산합니다. 선택적으로 <b>σ = max(1°, 측정 정확도)</b>로 넓혀 웹캠 오차를 반영한 보수적인 지도를 볼 수 있지만, 정확도가 낮은 참가자일수록 과도하게 번지므로 기본값으로 쓰지 않습니다. 최대값으로 정규화하고, 10% 미만은 표시하지 않습니다. GazeRecorder의 GazePlayer도 웹페이지 녹화용 히트맵을 보여주지만 커널 크기가 공개되어 있지 않고 광고 영상 자극에는 쓸 수 없어서, 이 도구는 위 방식으로 직접 계산합니다.</li>
     <li><b>AOI 지표 용어</b> (Holmqvist et al., 2011, <i>Eye Tracking: A Comprehensive Guide to Methods and Measures</i>, OUP, <b>원문 미확인</b>):
       <ul>
         <li>첫 고정까지 시간(TTFF / entry time)</li>
@@ -489,7 +499,7 @@ body h1,body h2{color:var(--text2)}
 <div class="cross" id="cross"></div>
 <div class="target" id="target"></div>
 <div class="ppmsg" id="ppMsg"></div>
-<div id="headWarn">고개가 처음 위치에서 벗어났어요 · 처음 자세로 돌아와 눈으로만 봐 주세요</div>
+<div id="headWarn"><svg class="ico" style="width:16px;height:16px" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg>고개가 처음 위치에서 벗어났어요 · 처음 자세로 돌아와 눈으로만 봐 주세요</div>
 <div class="lost" id="lost">화면을 정면으로 봐 주세요 · 얼굴이 카메라에 잘 보이도록 해 주세요</div>
 <div class="ppprog" id="ppProg" style="width:0"></div>
 <div id="gcLang" aria-label="language"><button data-l="en" class="on">EN</button><button data-l="ko">KR</button></div>
@@ -550,7 +560,8 @@ async function loadStudies(){
   if(!STUDIES.length){study=null;$('#studyNav').classList.add('hide');go('none');return}
   const keep=study&&STUDIES.find(s=>s.id===study.id);openStudy(keep||STUDIES[STUDIES.length-1]);
 }
-function renderStudyList(){$('#studyList').innerHTML='';STUDIES.forEach(s=>{const b=document.createElement('button');b.className='nav'+(study&&study.id===s.id?' on':'');b.innerHTML=`<span>${esc(s.title)}</span><small>${s.active?'':'중지'}</small>`;b.onclick=()=>openStudy(s);$('#studyList').appendChild(b)})}
+function fillStudySel(){$$('.studySel').forEach(sel=>{sel.innerHTML=STUDIES.map(x=>`<option value="${x.id}">${esc(x.title)}${x.active?'':' (중지)'}</option>`).join('');if(study)sel.value=study.id;sel.onchange=()=>{const v=$('.view.on')?.id?.slice(2);const t=STUDIES.find(x=>x.id===sel.value);if(t)openStudy(t).then(()=>go(v))}})}
+function renderStudyList(){fillStudySel();$('#studyList').innerHTML='';STUDIES.forEach(s=>{const b=document.createElement('button');b.className='nav'+(study&&study.id===s.id?' on':'');b.innerHTML=`<span>${esc(s.title)}</span><small>${s.active?'':'중지'}</small>`;b.onclick=()=>openStudy(s);$('#studyList').appendChild(b)})}
 async function createStudy(){
   const{data,error}=await sb.from('gaze_studies').insert({owner:user.id,title:'새 연구 '+(STUDIES.length+1),cover_text:DEFTXT.cover_text,debrief:DEFTXT.debrief,contact:user.email}).select().single();
   if(error)return toast(error.message);STUDIES.push(data);openStudy(data);go('set');toast('연구를 만들었어요');
@@ -699,7 +710,11 @@ function fixations(trial,sess){
     else i++}
   return out;
 }
-function dataFor(stim){const rows=[];SESS.forEach(s=>{if(!passes(s))return;s.trials.filter(t=>t.stimId===stim.id).forEach(t=>rows.push({s,t,fix:fixations(t,s),sigDeg:Math.max(1,s.quality?.accDeg||1)}))});return rows}
+let KERNEL='fovea';
+// Gaussian width of fixation maps. Default 1 deg of visual angle (≈ foveal radius; common practice in fixation-map
+// literature). 'acc' widens it to the participant's measured webcam accuracy (more conservative, blurrier).
+const sigOf=s=>KERNEL==='acc'?Math.max(1,s.quality?.accDeg||1):1;
+function dataFor(stim){const rows=[];SESS.forEach(s=>{if(!passes(s))return;s.trials.filter(t=>t.stimId===stim.id).forEach(t=>rows.push({s,t,fix:fixations(t,s),sigDeg:sigOf(s)}))});return rows}
 // fixation-duration-weighted Gaussian density (Le Meur & Baccino 2013); sigma = max(1°, accuracy)
 function density(rows,W,H,win){
   const g=new Float32Array(W*H);
@@ -718,12 +733,13 @@ function paintHeat(ctx,g,W,H,norm,dx,dy,dw,dh){
 const gmax=g=>{let m=0;for(let i=0;i<g.length;i++)if(g[i]>m)m=g[i];return m};
 const inA=(a,x,y)=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;
 // video normalisation reference = 90th percentile of frame maxima at given grid size
-const refCache={};function vidRefAt(W,H){const k=W+'x'+H+resStim.id+$('#inclBad').checked;if(refCache[k]!=null)return refCache[k];const ms=[];for(let i=0;i<30;i++){const T=resStim.dur*i/29;ms.push(gmax(density(rows,W,H,[T-.5,T+.5])))}ms.sort((a,b)=>a-b);return refCache[k]=ms[Math.floor(ms.length*.9)]||0}
+const refCache={};function vidRefAt(W,H){const k=W+'x'+H+resStim.id+$('#inclBad').checked+KERNEL;if(refCache[k]!=null)return refCache[k];const ms=[];for(let i=0;i<30;i++){const T=resStim.dur*i/29;ms.push(gmax(density(rows,W,H,[T-.5,T+.5])))}ms.sort((a,b)=>a-b);return refCache[k]=ms[Math.floor(ms.length*.9)]||0}
 
 let mode='heat',resMedia=null,resStim=null,rows=[];
 $$('.tab[data-m]').forEach(t=>t.onclick=()=>{$$('.tab[data-m]').forEach(x=>x.classList.toggle('on',x===t));mode=t.dataset.m;drawRes()});
 $('#inclBad').onchange=e=>{EXCL_WARN=e.target.checked;for(const k in refCache)delete refCache[k];selectStim()};
 $('#resStim').onchange=()=>selectStim();
+$('#kernelSel').onchange=e=>{KERNEL=e.target.value;$('#kernelNote').textContent=KERNEL==='acc'?'커널 폭을 참가자별 측정 정확도(최소 1°)로 넓혀요. 웹캠 오차만큼 번져 보이는 보수적인 지도예요. 기본 분석에는 σ = 1°를 권장해요.':'각 고정 위치에 표준편차 1° 시각도의 가우시안을 고정 시간만큼 더한 밀도 지도예요(중심와 크기, 시선 연구 관행). 최대값으로 정규화하고 10% 미만은 표시하지 않아요.';for(const k in refCache)delete refCache[k];selectStim()};
 function renderResults(){
   const sel=$('#resStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;
   for(const k in refCache)delete refCache[k];selectStim();
@@ -737,7 +753,7 @@ async function selectStim(){
   const tot=rows.reduce((a,r)=>a+r.t.samples.length,0),val=rows.reduce((a,r)=>a+r.t.samples.filter(s=>s.ok&&s.x>=0&&s.x<=1&&s.y>=0&&s.y<=1).length,0);
   const sig=rows.length?rows.reduce((a,r)=>a+r.sigDeg,0)/rows.length:0;
   $('#kpis').innerHTML=[['분석 참가자',nP+'명'],['총 고정 수',fx.length],['평균 고정 시간',fx.length?(fx.reduce((a,f)=>a+f.d,0)/fx.length*1000).toFixed(0)+'ms':'—'],['자극 안 유효 시선',tot?(val/tot*100).toFixed(0)+'%':'—']].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
-  $('#legNote').textContent=nP?`· 고정 시간 가중 · 커널 σ 평균 ${sig.toFixed(1)}° ${nP<10?'· 참가자가 적어 해석에 주의':''}`:'· 데이터 없음';
+  $('#legNote').textContent=nP?`· 고정 시간 가중 · 커널 σ ${KERNEL==='acc'?'평균 '+sig.toFixed(1):'1.0'}° ${nP<10?'· 참가자가 적어 해석에 주의':''}`:'· 데이터 없음';
   $('#aoiTable').innerHTML='<tr><th>영역</th><th>주시한 참가자 비율</th><th>첫 고정까지(TTFF)</th><th>평균 체류 시간</th><th>체류 비율</th><th>평균 고정 수</th></tr>'+
     (resStim.aois.map(a=>{const per=rows.map(r=>{const h=r.fix.filter(f=>inA(a,f.x,f.y)),all=r.fix.reduce((p,f)=>p+f.d,0),dw=h.reduce((p,f)=>p+f.d,0);return{hit:h.length>0,ttff:h.length?h[0].t:null,dwell:dw,share:all?dw/all:0,n:h.length}});
       const n=per.length||1,hits=per.filter(p=>p.hit),avg=f=>per.reduce((p,x)=>p+f(x),0)/n,e=!per.length;
@@ -787,22 +803,22 @@ $('#expMedia').onclick=async()=>{
 /* ---- participants: management + per-participant gaze replay ---- */
 let EXCL_WARN=false;
 function warnOf(s){const w=[];if(!qualityOk(s))w.push(`품질 기준 미달 (정확도 ${f2(s.quality?.accDeg)}°, 손실 ${f2(s.quality?.loss,0)}%)`);(s.events||[]).filter(e=>e.type==='issue').forEach(e=>w.push(`${e.code}: ${e.detail||ISSUE_TXT[e.code]||''}`));return w}
-const warnMark=s=>{const w=warnOf(s);return w.length?`<span class="warn" title="${esc(w.join('\n'))}">⚠</span>`:''};
+const warnMark=s=>{const w=warnOf(s);return w.length?`<span class="warn" title="${esc(w.join('\n'))}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span>`:''};
 let PSEL=null;
 function renderPeople(){
   $('#pTable').innerHTML='<tr><th></th><th>참가자</th><th>일시</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>이슈</th><th>분석</th></tr>'+
     (SESS.map(s=>{const q=s.quality||{};return`<tr class="prow${PSEL===s.id?' on':''}${s.excluded?' off':''}" data-pid="${s.id}"><td>${warnMark(s)}</td><td><b>${esc(s.pid)}</b></td><td class="muted">${new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${issueTags(s)}</td><td>${s.excluded?'<span class="tag bad">제외</span>':'<span class="tag ok">포함</span>'}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">아직 참가자 데이터가 없어요. "공유 · 설정"에서 링크를 보내세요.</td></tr>');
-  $('#issueLegend').innerHTML='<span class="warn">⚠</span> 품질 기준 미달 또는 이슈 발생 — 기본적으로 분석에 포함돼요 · '+Object.entries(ISSUE_TXT).map(([c,t])=>`<span class="issue">${c}</span>${t}`).join(' · ');
+  $('#issueLegend').innerHTML='<div class="lead"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시는 품질 기준 미달 또는 이슈 발생을 뜻해요. 기본적으로 분석에 포함되며, 코드에 마우스를 올리면 상세 수치가 보여요.</div>'+Object.entries(ISSUE_TXT).map(([c,t])=>`<div><span class="issue">${c}</span><span>${t}</span></div>`).join('');
   $$('.prow').forEach(r=>r.onclick=()=>openPerson(r.dataset.pid));
   if(PSEL&&SESS.some(s=>s.id===PSEL))openPerson(PSEL,true);else $('#pDetail').classList.add('hide');
 }
 function openPerson(id,keep){
   PSEL=id;const s=SESS.find(x=>x.id===id);$$('.prow').forEach(r=>r.classList.toggle('on',r.dataset.pid===id));$('#pDetail').classList.remove('hide');
-  const q=s.quality||{};$('#pdTitle').innerHTML=`${esc(s.pid)} ${warnMark(s)}`;
+  const q=s.quality||{};$('#pdTitle').innerHTML=`<span style="display:inline-flex;align-items:center;gap:8px">${esc(s.pid)} ${warnMark(s)}</span>`;
   $('#pdKpi').innerHTML=[['정확도 (교차검증)',f2(q.accDeg)+'°'],['정밀도 RMS-S2S',f2(q.precDeg)+'°'],['데이터 손실',f2(q.loss,0)+'%'],['보정 방식',q.model==='affine'?'배율+위치':'위치']].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
   const iss=(s.events||[]).filter(e=>e.type==='issue');
   $('#pdIssues').innerHTML=iss.length?iss.map(e=>`<div class="ilog"><span class="issue">${e.code}</span><span>${esc(ISSUE_TXT[e.code]||'')}</span><small>${esc(e.detail||'')}</small></div>`).join(''):'<p class="muted small">기록된 이슈가 없어요</p>';
-  if(!qualityOk(s))$('#pdIssues').insertAdjacentHTML('afterbegin',`<div class="ilog"><span class="warn">⚠</span><span>품질 기준 미달</span><small>기준: 정확도 ≤ ${study.settings.accMax}°, 손실 ≤ ${study.settings.lossMax}%</small></div>`);
+  if(!qualityOk(s))$('#pdIssues').insertAdjacentHTML('afterbegin',`<div class="ilog"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span><span>품질 기준 미달</span><small>기준: 정확도 ≤ ${study.settings.accMax}°, 손실 ≤ ${study.settings.lossMax}%</small></div>`);
   $('#pdNote').value=s.note||'';$('#pdNote').onchange=async()=>{s.note=$('#pdNote').value;const{error}=await sb.from('gaze_sessions').update({note:s.note}).eq('id',s.id);toast(error?error.message:'메모 저장됨')};
   $('#pdEx').textContent=s.excluded?'분석에 다시 포함':'분석에서 제외';$('#pdEx').onclick=async()=>{await setExcluded(s.id,!s.excluded);renderPeople()};
   $('#pdDel').onclick=async()=>{if(!confirm(`${s.pid} 의 데이터를 영구 삭제할까요? 되돌릴 수 없어요.`))return;const{error}=await sb.from('gaze_sessions').delete().eq('id',s.id);if(error)return toast(error.message);PSEL=null;loadResults()};
@@ -837,7 +853,7 @@ $$('.tab[data-o]').forEach(b=>b.onclick=()=>{$$('.tab[data-o]').forEach(x=>x.cla
 // draw this participant's gaze at time t into ctx over the content box (ox,oy,w,h)
 function paintReplay(ctx,ox,oy,w,h,t,mode,scale=1){
   const S=RP.trial.samples;
-  if(mode==='heat'){const W=Math.max(32,Math.round(Math.min(240,w/2))),H=Math.max(18,Math.round(W*h/w));const rows=[{s:RP.sess,t:RP.trial,fix:RP.fix.filter(f=>f.t<=t),sigDeg:Math.max(1,RP.sess.quality?.accDeg||1)}];const g=density(rows,W,H,null);paintHeat(ctx,g,W,H,gmax(g),ox,oy,w,h)}
+  if(mode==='heat'){const W=Math.max(32,Math.round(Math.min(240,w/2))),H=Math.max(18,Math.round(W*h/w));const rows=[{s:RP.sess,t:RP.trial,fix:RP.fix.filter(f=>f.t<=t),sigDeg:sigOf(RP.sess)}];const g=density(rows,W,H,null);paintHeat(ctx,g,W,H,gmax(g),ox,oy,w,h)}
   // fixations in the last 2 s (circle size = duration)
   RP.fix.filter(f=>f.t<=t&&f.t+f.d>=t-2).forEach(f=>{const a=Math.max(.15,1-(t-(f.t+f.d))/2);ctx.globalAlpha=.35*a;ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(ox+f.x*w,oy+f.y*h,(6+Math.sqrt(f.d)*18)*scale,0,7);ctx.fill()});ctx.globalAlpha=1;
   // trail of raw samples over the last 0.6 s
@@ -1016,7 +1032,7 @@ function headSample(g){
   if(!HEAD.base||!['trial','drift'].includes(phase)){$('#headWarn').style.display='none';return}
   const b=HEAD.base,dev=Math.max(Math.abs(cx-b.cx)/b.sz,Math.abs(cy-b.cy)/b.sz,Math.abs(sz-b.sz)/b.sz);
   if(dev>.25){HEAD.bad++;HEAD.maxDev=Math.max(HEAD.maxDev,dev)}else HEAD.bad=Math.max(0,HEAD.bad-2);
-  $('#headWarn').style.display=HEAD.bad>8?'block':'none';
+  $('#headWarn').style.display=HEAD.bad>8?'flex':'none';
 }
 function headSetBase(){const b=HEAD.buf;if(b.length<10)return;HEAD.base={cx:median(b.map(p=>p.cx)),cy:median(b.map(p=>p.cy)),sz:median(b.map(p=>p.sz))};HEAD.buf=[]}
 function headFlush(label){if(HEAD.maxDev>.25)logIssue('HEAD-MOVE',`${label}: 최대 ${Math.round(HEAD.maxDev*100)}% (얼굴 크기 대비)`);HEAD.maxDev=0;HEAD.bad=0;$('#headWarn').style.display='none'}
