@@ -197,6 +197,8 @@ body h1,body h2{color:var(--text2)}
   .app.menu-open .side{display:flex!important;position:fixed;left:0;top:0;bottom:0;z-index:60;width:260px;background:var(--bg);border-right:.5px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.5);animation:slidein .25s var(--ease)}
   .app.menu-open .scrim{display:block;position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.45)}}
 @keyframes slidein{from{transform:translateX(-20px);opacity:0}}
+#repHotBox.fadein{animation:hotIn .45s var(--ease)}
+@keyframes hotIn{from{opacity:.25;transform:translateY(4px)}}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -385,7 +387,7 @@ body h1,body h2{color:var(--text2)}
   <div class="kpis" id="repGlob"></div>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
     <div class="card"><div class="row" style="gap:8px"><b style="font-weight:500">집계 히트맵</b><span class="muted small" id="repHeatNote"></span><div class="spacer"></div><div class="tabs hide" id="repHeatTabs"><button class="tab on" data-rh="win">재생 시점별</button><button class="tab" data-rh="all">전체 누적</button></div></div><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div></div>
-    <div class="card" style="padding:4px 8px;overflow:auto"><div style="padding:10px 2px 0"><b style="font-weight:500">주목 지점 (상위 3)</b></div><table id="repHot"></table>
+    <div class="card" id="repHotBox" style="padding:4px 8px;overflow:auto"><div style="padding:10px 2px 0"><b style="font-weight:500" id="repHotTitle">주목 지점 (상위 3)</b></div><p class="muted small" id="repHotHint" style="padding:2px 2px 0"></p><table id="repHot"></table>
       <p class="muted small" style="padding:6px 2px 8px">밀도 지도의 봉우리를 3° 이상 떨어진 것끼리 골랐어요. "2° 이내"는 그 지점 반경 2° 안에 고정이 있었던 참가자 비율이에요.</p></div>
   </div>
   <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">— 0.5초 구간마다 참가자들 시선 사이 평균 거리(°). 낮을수록 모두 같은 곳을 보고 있어요</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
@@ -582,7 +584,8 @@ const ppdOf=(pxPerMm,distCm)=>2*distCm*10*Math.tan(Math.PI/360)*pxPerMm;
 function contentRect(el,w,h){const r=el.getBoundingClientRect(),s=Math.min(r.width/w,r.height/h),cw=w*s,ch=h*s;return{x:r.left+(r.width-cw)/2,y:r.top+(r.height-ch)/2,w:cw,h:ch}}
 function loadMediaUrl(kind,url){return new Promise(res=>{
   if(kind==='image'){const i=new Image();i.onload=()=>res({w:i.naturalWidth,h:i.naturalHeight,el:i});i.onerror=()=>res({w:16,h:9,el:i,err:1});i.src=url}
-  else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.onloadedmetadata=()=>res({w:v.videoWidth,h:v.videoHeight,dur:v.duration,el:v});v.onerror=()=>res({w:16,h:9,dur:0,el:v,err:1});v.src=url}})}
+  else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';let done=false;const fin=()=>{if(done)return;done=true;v.ondurationchange=null;res({w:v.videoWidth,h:v.videoHeight,dur:v.duration,el:v})};
+    v.onloadedmetadata=()=>{if(isFinite(v.duration)&&v.duration>0)return fin();const d0=v.duration;v.ondurationchange=()=>{if(isFinite(v.duration)&&v.duration>0&&v.duration!==d0){v.currentTime=0;v.onseeked=()=>{v.onseeked=null;fin()};setTimeout(fin,800)}};v.currentTime=1e7;setTimeout(()=>{if(!done){if(v.currentTime>0)v.currentTime=0;fin()}},2500)};v.onerror=()=>res({w:16,h:9,dur:0,el:v,err:1});v.src=url}})}
 
 /* =================== RESEARCHER =================== */
 let user=null,STUDIES=[],study=null,STIMS=[],SESS=[],urlCache=new Map(),signup=false;
@@ -1060,14 +1063,14 @@ const stimDur=st=>{let d=+st.dur||0;SESS.forEach(s=>s.trials.forEach(t=>{if(t.st
 const effAois=st=>st.aois&&st.aois.length?st.aois:GRID;
 const gridName=(x,y)=>GRID_NAMES[Math.min(2,Math.max(0,Math.floor(y*3)))*3+Math.min(2,Math.max(0,Math.floor(x*3)))];
 const degPerUnit=R=>{const v=R.map(r=>r.t.rect.w/(r.s.geom.ppd||40)).sort((a,b)=>a-b);return v.length?v[v.length>>1]:30}; // stimulus width in degrees
-function hotspots(stim,R){
+function hotspots(stim,R,win){
   if(!R.length)return[];const W=160,H=Math.max(16,Math.round(W*stim.h/stim.w));
-  const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),g=density(rows,W,H,null),mx=gmax(g);if(!mx)return[];
+  const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),g=density(rows,W,H,win||null),mx=gmax(g);if(!mx)return[];
   const cand=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const v=g[y*W+x];if(v<.2*mx)continue;let peak=true;for(let dy=-1;dy<=1&&peak;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&g[(y+dy)*W+x+dx]>v){peak=false;break}if(peak)cand.push({x:(x+.5)/W,y:(y+.5)/H,v})}
   cand.sort((a,b)=>b.v-a.v);const dpu=degPerUnit(R),out=[];
   for(const c of cand){if(out.some(o=>Math.hypot((o.x-c.x)*dpu,(o.y-c.y)*dpu*stim.h/stim.w)<3))continue;out.push(c);if(out.length===3)break}
   return out.map(c=>{const near=f=>Math.hypot((f.x-c.x)*dpu,(f.y-c.y)*dpu*stim.h/stim.w)<=2;
-    const per=R.map(r=>{const h=r.fix.filter(near);return{hit:h.length>0,first:h.length?h[0].t:null,dwell:h.reduce((a,f)=>a+f.d,0)}});
+    const per=R.map(r=>{const h=r.fix.filter(f=>near(f)&&(!win||(f.t+f.d>=win[0]&&f.t<=win[1])));return{hit:h.length>0,first:h.length?h[0].t:null,dwell:h.reduce((a,f)=>a+f.d,0)}});
     const hits=per.filter(p=>p.hit);return{...c,rel:c.v/mx*100,pct:hits.length/R.length*100,first:hits.length?hits.reduce((a,p)=>a+p.first,0)/hits.length:null,dwell:per.reduce((a,p)=>a+p.dwell,0)/R.length,where:gridName(c.x,c.y)}});
 }
 function globalMetrics(R){
@@ -1093,16 +1096,18 @@ function lineSync(sel,stim,D){const{x,W,H}=cv2d(sel),L=40,B=22,vals=D.map(d=>d.d
 let REPHM='win',repEl=null,repStim=null,repR=[],repRef={};
 async function drawRepHeat(stim,R){
   const st=$('#repHeatStage');st.querySelectorAll('img,video').forEach(e=>e.remove());let m;repEl=null;repStim=stim;repR=R;repRef={};
-  $('#repHeatTabs').classList.toggle('hide',stim.type!=='video');$('#repHeatNote').textContent=stim.type==='video'?(REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점'):'— σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';
+  MOMENT_HOT=null;$('#repHeatTabs').classList.toggle('hide',stim.type!=='video');$('#repHeatNote').textContent=stim.type==='video'?(REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점'):'— σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';
   try{m=await loadMediaUrl(stim.type,await signedUrl(stim.storage_path))}catch(e){return}
   const el=m.el;repEl=el;st.prepend(el);
   if(stim.type==='video'){el.muted=true;el.controls=true;el.playsInline=true;
     const loop=()=>{if(repEl!==el||!el.isConnected)return;paintRepHeat();el.requestVideoFrameCallback?el.requestVideoFrameCallback(loop):requestAnimationFrame(loop)};
-    el.onseeked=paintRepHeat;el.onloadeddata=()=>{paintRepHeat();loop()};if(el.readyState>=2){paintRepHeat();loop()}}
+    el.onseeked=()=>{if(el.paused&&el.currentTime>0)showMoment();paintRepHeat()};el.onpause=()=>{if(!el.ended)showMoment()};el.onplay=()=>{MOMENT_HOT=null;renderHotTable(repHot,null);paintRepHeat()};
+    el.onloadeddata=()=>{paintRepHeat();loop()};if(el.readyState>=2){paintRepHeat();loop()}}
   else{if(!el.complete)await new Promise(r=>{el.onload=r;el.onerror=r});paintRepHeat()}
 }
 function repVidRef(W,H){const k=W+'x'+H;if(repRef[k]!=null)return repRef[k];const rows=repR.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),D=stimDur(repStim),ms=[];
   for(let i=0;i<30;i++){const T=D*i/29;ms.push(gmax(density(rows,W,H,[T-.5,T+.5])))}ms.sort((a,b)=>a-b);return repRef[k]=ms[Math.floor(ms.length*.9)]||0}
+function showMoment(){if(!repEl||!repStim)return;const T=repEl.currentTime;MOMENT_HOT=hotspots(repStim,repR,[T-.5,T+.5]);renderHotTable(MOMENT_HOT,T);paintRepHeat()}
 function paintRepHeat(){
   const stim=repStim,el=repEl,R=repR;if(!stim||!el)return;
   const st=$('#repHeatStage'),cv=$('#repHeatCv'),b=st.getBoundingClientRect(),dpr=devicePixelRatio;cv.width=b.width*dpr;cv.height=b.height*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1110,17 +1115,24 @@ function paintRepHeat(){
   const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),vid=stim.type==='video',win=vid&&REPHM==='win'?[el.currentTime-.5,el.currentTime+.5]:null;
   const W=win?Math.round(Math.min(420,c.w*.6)):Math.round(Math.min(900,c.w*Math.min(2,dpr)/1.5)),Hh=Math.max(16,Math.round(W*stim.h/stim.w)),g=density(rows,W,Hh,win);
   paintHeat(ctx,g,W,Hh,win?Math.max(gmax(g),repVidRef(W,Hh)):gmax(g),ox,oy,c.w,c.h);
-  if(!win)(repHot||[]).forEach((h,i)=>{const X=ox+h.x*c.w,Y=oy+h.y*c.h;ctx.fillStyle='rgba(18,18,19,.85)';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.fill();ctx.strokeStyle='#f7f8f8';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#f7f8f8';ctx.font='600 11px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)});
+  const HL=win?MOMENT_HOT:repHot;if(!win||MOMENT_HOT)(HL||[]).forEach((h,i)=>{const X=ox+h.x*c.w,Y=oy+h.y*c.h;ctx.fillStyle='rgba(18,18,19,.85)';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.fill();ctx.strokeStyle='#f7f8f8';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#f7f8f8';ctx.font='600 11px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)});
 }
 $$('.tab[data-rh]').forEach(t=>t.onclick=()=>{$$('.tab[data-rh]').forEach(x=>x.classList.toggle('on',x===t));REPHM=t.dataset.rh;$('#repHeatNote').textContent=REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점';paintRepHeat()});
 addEventListener('resize',()=>{if($('#v-rep').classList.contains('on'))paintRepHeat()});
 let repHot=[];
+// hotspot table: overall, or — while the report video is paused — for the paused moment (±0.5 s)
+function renderHotTable(H,T){
+  const box=$('#repHotBox');box.classList.remove('fadein');void box.offsetWidth;box.classList.add('fadein');
+  $('#repHotTitle').textContent=T==null?'주목 지점 (상위 3)':`이 시점의 주목 지점 · ${T.toFixed(1)}초`;
+  $('#repHotHint').textContent=T==null?(repStim?.type==='video'?'영상을 일시정지하면 그 시점(±0.5초)의 주목 지점이 여기에 표시돼요.':''):'재생하면 영상 전체 기준으로 돌아가요.';
+  $('#repHot').innerHTML='<tr><th>#</th><th>위치 (가로·세로 %)</th><th>화면 구역</th><th>상대 밀도</th><th>2° 이내를 본 참가자</th>'+(T==null?'<th>처음 도달 (s)</th><th>참가자당 체류 (s)</th>':'')+'</tr>'+
+    (H.map((h,i)=>`<tr><td>${i+1}</td><td>${f2(h.x*100,0)}% · ${f2(h.y*100,0)}%</td><td>${h.where}</td><td>${f2(h.rel,0)}%</td><td>${f2(h.pct,0)}%</td>${T==null?`<td>${f2(h.first)}</td><td>${f2(h.dwell)}</td>`:''}</tr>`).join('')||`<tr><td colspan="7" class="muted">${T==null?'분석할 고정이 없어요':'이 시점에는 고정이 없어요'}</td></tr>`);
+}
+let MOMENT_HOT=null;
 function renderGlobal(stim,R){
   const G=globalMetrics(R),cellS=s=>s.n?`${f2(s.m)}<small> ± ${f2(s.sd)}</small>`:'—';
   $('#repGlob').innerHTML=[['참가자당 고정 수',cellS(G.n)],['평균 고정 지속 (ms)',G.dur.n?`${f2(G.dur.m,0)}<small> ± ${f2(G.dur.sd,0)}</small>`:'—'],['평균 도약 크기 (°)',cellS(G.amp)],['첫 고정 시작 (s)',cellS(G.first)]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
-  repHot=hotspots(stim,R);
-  $('#repHot').innerHTML='<tr><th>#</th><th>위치 (가로·세로 %)</th><th>화면 구역</th><th>상대 밀도</th><th>2° 이내를 본 참가자</th><th>처음 도달 (s)</th><th>참가자당 체류 (s)</th></tr>'+
-    (repHot.map((h,i)=>`<tr><td>${i+1}</td><td>${f2(h.x*100,0)}% · ${f2(h.y*100,0)}%</td><td>${h.where}</td><td>${f2(h.rel,0)}%</td><td>${f2(h.pct,0)}%</td><td>${f2(h.first)}</td><td>${f2(h.dwell)}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">분석할 고정이 없어요</td></tr>');
+  repHot=hotspots(stim,R);renderHotTable(repHot,null);
   drawRepHeat(stim,R);
   const vid=stim.type==='video';$('#syncCard').classList.toggle('hide',!vid);if(vid)lineSync('#chSync',stim,syncData(stim,R));
 }
