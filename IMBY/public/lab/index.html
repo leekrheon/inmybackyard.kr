@@ -98,6 +98,32 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 .doc{max-width:820px;color:var(--text2);line-height:1.75}
 .doc ul,.doc ol{margin:6px 0 6px 20px}
 .doc .ref{font-size:12px;color:var(--muted)}
+/* GazeCloudAPI.css injects a global reset (font:inherit, line-height:1, list-style:none). Re-assert ours. */
+html body{line-height:1.55}
+body h1{font-size:20px;font-weight:600;letter-spacing:-.2px}
+body h2{font-size:14px;font-weight:600}
+body .ppcard h3{font-size:21px;font-weight:700}
+body b,body strong{font-weight:600}
+body .doc ul,body .ppcard ul{list-style:disc}
+body .doc ol{list-style:decimal}
+body .doc ul ul{list-style:circle}
+/* GazeCloud start / waiting screens — design only, no behaviour or text changes */
+#GazeFlowContainer{background:#141414!important}
+#camid{top:7%!important;width:320px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:1.7;color:#cfcfd2}
+#showvideoid,#facemaskimgok,#facemaskimgno{border-radius:14px!important}
+#showinit{margin-top:16px;background:#1d1d1f;border:1px solid #2c2c2f;border-radius:14px;padding:16px 18px 10px;text-align:left!important}
+#showinit br{display:none}
+#showinit ul{margin:6px 0 0 18px!important;list-style:disc!important}
+#showinit li{padding:6px 0;border-bottom:1px solid #26262a}
+#showinit li:last-child{border-bottom:0}
+#camid .buttonCal{width:100%;margin:0 0 12px!important;padding:12px 20px!important;border-radius:10px!important;background:#f7f8f8!important;color:#121213!important;font:600 15px "Pretendard Variable",Pretendard,system-ui,sans-serif!important;display:flex!important;align-items:center;justify-content:center;gap:10px}
+#camid .buttonCal img{width:24px;height:24px;filter:invert(1)}
+#camid .buttonCal:disabled{background:#2a2a2d!important;color:#62666d!important;opacity:1!important;cursor:wait}
+#camid .buttonCal:disabled img{filter:none;opacity:.4}
+#corectpositionid{color:#eb5757!important;text-align:center;margin:-4px 0 8px!important}
+#loadid,#initializingid,#waitslotid,#infoWaitForCalibration,#errid,#demoid{background:#141414!important;opacity:.97!important;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+#loadid h1,#initializingid h1,#waitslotid h1,#infoWaitForCalibration h1,#errid h1,#demoid h1{font-size:20px;font-weight:600;margin-top:32vh;color:#f7f8f8!important}
+#errid .buttonRecalibrate{margin-top:16px;height:40px;padding:0 20px;border-radius:10px;background:#f7f8f8;color:#121213;font-weight:600}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 @media print{body{overflow:visible;background:#fff}.side,.top,.btn{display:none!important}.app,.main,.body{display:block;height:auto;overflow:visible;margin:0;border:0}.view{display:none!important}#v-rep{display:block!important}}
@@ -112,7 +138,7 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 .auth .btn{width:100%;height:38px;margin-top:14px}
 .auth .sw{margin-top:14px;text-align:center;color:var(--muted)}
 .auth .sw button{color:var(--text2);text-decoration:underline;text-underline-offset:2px}
-.err{color:var(--err);font-size:12px;margin-top:8px;min-height:16px}
+.aerr{color:var(--err);font-size:12px;margin-top:8px;min-height:16px}
 /* participant */
 #curtain{position:fixed;inset:0;background:#141414;z-index:90;display:none}
 #pp{position:fixed;inset:0;z-index:100;display:none;background:#141414;color:#eee;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
@@ -154,7 +180,7 @@ th{color:var(--muted);font-weight:500;font-size:12px}
   <input id="aEmail" type="email" placeholder="이메일" autocomplete="email">
   <input id="aPw" type="password" placeholder="비밀번호 (8자 이상)" autocomplete="current-password">
   <div id="signupOnly" class="hide"><input id="aName" placeholder="이름"><input id="aAff" placeholder="소속 (선택)"></div>
-  <div class="err" id="aErr"></div>
+  <div class="aerr" id="aErr"></div>
   <button class="btn pri" id="aGo">로그인</button>
   <div class="sw"><span id="swTxt">계정이 없나요?</span> <button id="aSw">회원가입</button></div>
   <div class="sw small" style="margin-top:18px">참가자이신가요? <button id="toJoin">참여 코드 입력</button></div>
@@ -855,6 +881,7 @@ runParticipant=async function(code,st,SET){
     [{t:'모두 확인했어요',v:1,pri:1,check:()=>{const all=[...ppCard.querySelectorAll('.env')].every(c=>c.checked);if(!all)toast('모든 항목을 확인해 주세요');return all}}]);
   if(Math.abs((window.outerWidth||innerWidth)/innerWidth*devicePixelRatio-devicePixelRatio)>0.15)toast('브라우저 확대 비율이 100%가 아닐 수 있어요 (Ctrl+0)');
   hideCard();
+  if(!(await ensureCamera()))return end('<h3>카메라 없이는 참여할 수 없어요</h3><p>참여해 주셔서 감사합니다. 창을 닫으셔도 됩니다.</p>');
   if(!wireApi())return end('<h3>필요한 구성요소를 불러오지 못했어요</h3><p>인터넷 연결을 확인하고 새로고침해 주세요.</p>');
   try{await document.documentElement.requestFullscreen()}catch(e){}
   PPD=ppdOf(pxPerMm,SET.distCm);
@@ -884,6 +911,25 @@ runParticipant=async function(code,st,SET){
   if(err){dl('response_'+pid+'.json',new Blob([JSON.stringify({code,...S})],{type:'application/json'}));return end('<h3>저장에 실패했어요</h3><p>응답 파일이 다운로드되었습니다. 연구자에게 이 파일을 보내 주세요.</p>')}
   end('<h3>감사합니다</h3><p>참여가 모두 끝났습니다. 창을 닫으셔도 됩니다.</p>');
 };
+async function ensureCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){await screenCard('<h3>카메라를 사용할 수 없는 브라우저예요</h3><p>PC의 Chrome 또는 Edge 최신 버전으로 같은 링크를 열어 주세요.</p>',[]);return false}
+  let st='prompt';try{st=(await navigator.permissions.query({name:'camera'})).state}catch(e){}
+  while(true){
+    if(st!=='granted'){
+      const go=await screenCard(st==='denied'
+        ?'<h3>카메라가 차단되어 있어요</h3><p>주소창 왼쪽의 <b>자물쇠(또는 설정) 아이콘</b>을 누르고 <b>카메라 → 허용</b>으로 바꾼 뒤, 아래 <b>다시 시도</b>를 눌러 주세요. 그래도 안 되면 페이지를 새로고침해 주세요.</p><div class="box">카메라 영상은 저장되지 않습니다.</div>'
+        :'<h3>카메라 연결</h3><p>다음 단계에서 화면 위쪽에 <b>카메라 사용 허용</b>을 묻는 창이 나타납니다. 반드시 <b>허용</b>을 눌러 주세요.</p><div class="box">허용 창이 보이지 않으면 주소창 왼쪽 아이콘을 눌러 카메라를 허용해 주세요. 카메라 영상은 저장되지 않습니다.</div>',
+        [{t:'참여 그만두기',v:0},{t:st==='denied'?'다시 시도':'카메라 켜기',v:1,pri:1}]);
+      if(!go)return false;
+    }
+    showMsg('카메라를 연결하고 있어요','화면 위쪽의 허용 창에서 <b>허용</b>을 눌러 주세요');hideCard();
+    try{const ms=await navigator.mediaDevices.getUserMedia({video:true});ms.getTracks().forEach(t=>t.stop());hideMsg();return true}
+    catch(e){hideMsg();
+      if(e.name==='NotFoundError'||e.name==='OverconstrainedError'){await screenCard('<h3>카메라를 찾을 수 없어요</h3><p>웹캠이 연결되어 있는지 확인한 뒤 새로고침해 주세요.</p>',[]);return false}
+      if(e.name==='NotReadableError'){await screenCard('<h3>카메라를 다른 프로그램이 쓰고 있어요</h3><p>Zoom·Teams·카메라 앱 등을 모두 닫고 아래 버튼을 눌러 주세요.</p>',[{t:'다시 시도',v:1,pri:1}]);st='prompt';continue}
+      st='denied'}
+  }
+}
 async function driftCheck(S,i){
   cross.style.display='block';phase='drift';await wait(700);gazeBuf=[];await wait(700);phase='idle';cross.style.display='none';
   const v=gazeBuf.filter(p=>p.ok);if(v.length<5){S.events.push({type:'drift',trial:i,lost:1});return}
