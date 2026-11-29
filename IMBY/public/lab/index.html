@@ -100,7 +100,22 @@ tr:last-child td{border-bottom:0}
 .doc ul,.doc ol{margin:6px 0 6px 20px}
 .doc .ref{font-size:12px;color:var(--muted)}
 /* GazeCloudAPI.css injects a global reset (font:inherit, line-height:1, list-style:none). Re-assert ours. */
-html body{line-height:1.55}
+html body{line-height:1.55;font-size:13px}
+html{font-size:16px}
+body h1,body h2,body h3{margin:0;line-height:1.35;-webkit-font-smoothing:antialiased}
+body .view h2{margin:26px 0 10px}
+body .ppcard h3{margin:0 0 10px;line-height:1.4}
+body ul,body ol{list-style-position:outside}
+/* one control height everywhere; everything in a row is vertically centred */
+.row{align-items:center}
+.view .btn,.view select,.view input[type=text],.view input[type=number],.view input[type=email],.view input:not([type]){height:32px;line-height:30px;box-sizing:border-box}
+.view .btn.sm{height:26px;line-height:24px}
+select{appearance:none;-webkit-appearance:none;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23919294' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.tabs{height:32px;align-items:center;box-sizing:border-box}
+.tab{height:26px;line-height:26px}
+.view>.row:first-child{min-height:32px;gap:10px}
+.view>.row:first-child h1{line-height:32px}
+.studySel{margin-left:4px!important}
 body h1{font-size:18px;font-weight:600;letter-spacing:-.2px}
 body h2{font-size:14px;font-weight:600}
 body .ppcard h3{font-size:21px;font-weight:700}
@@ -163,7 +178,7 @@ body h1,body h2{color:var(--text2)}
 .player select{height:26px;font-size:12px}
 .mono{font-family:ui-monospace,Consolas,monospace}
 #headWarn{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(24,24,26,.94);border:1px solid #3a3a3e;color:#f2f2f3;padding:9px 16px;border-radius:999px;font:500 13.5px "Pretendard Variable",Pretendard,sans-serif;z-index:121;box-shadow:0 6px 24px rgba(0,0,0,.4)}
-.studySel{height:30px;min-width:180px;max-width:280px;font-size:12.5px;margin-left:6px;background:var(--surface);border-color:var(--line2)}
+.studySel{min-width:180px;max-width:280px;font-size:12.5px;background:var(--surface);border-color:var(--line2)}
 @media print{.studySel{display:none!important}}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
@@ -300,7 +315,7 @@ body h1,body h2{color:var(--text2)}
   <div class="row"><select id="resStim" style="min-width:240px"></select>
     <div class="tabs"><button class="tab on" data-m="heat">히트맵</button><button class="tab" data-m="plot">시선 플롯</button><button class="tab" data-m="none">원본</button></div>
     <label class="row muted small" style="gap:6px"><input type="checkbox" id="inclBad" style="height:auto"> 주의 표시 참가자 제외하고 보기</label>
-    <select id="kernelSel" title="히트맵 커널 크기" style="height:30px;font-size:12.5px"><option value="fovea">커널 σ = 1° (표준)</option><option value="acc">커널 = 측정 정확도 반영</option></select>
+    <select id="kernelSel" title="히트맵 커널 크기" style="font-size:12.5px"><option value="fovea">커널 σ = 1° (표준)</option><option value="acc">커널 = 측정 정확도 반영</option></select>
     <div class="spacer"></div><button class="btn pri" id="expMedia">히트맵 내보내기</button></div>
   <p class="muted small mt" id="kernelNote">각 고정 위치에 표준편차 1° 시각도의 가우시안을 고정 시간만큼 더한 밀도 지도예요(중심와 크기, 시선 연구 관행). 최대값으로 정규화하고 10% 미만은 표시하지 않아요.</p>
   <div class="kpis" id="kpis"></div>
@@ -727,8 +742,10 @@ function density(rows,W,H,win){
 function jet(v){const s=[[0,[0,0,255]],[.25,[0,255,255]],[.5,[0,255,0]],[.75,[255,255,0]],[1,[255,0,0]]];for(let i=1;i<s.length;i++)if(v<=s[i][0]){const[a,ca]=s[i-1],[b,cb]=s[i],k=(v-a)/(b-a);return ca.map((x,j)=>x+(cb[j]-x)*k)}return[255,0,0]}
 function paintHeat(ctx,g,W,H,norm,dx,dy,dw,dh){
   const off=document.createElement('canvas');off.width=W;off.height=H;const o=off.getContext('2d'),id=o.createImageData(W,H),d=id.data;
-  for(let i=0;i<g.length;i++){const v=norm>0?g[i]/norm:0;if(v<.1)continue;const c=jet(Math.min(1,v));d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=Math.round(255*Math.min(.78,.3+.55*v))}
-  o.putImageData(id,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,dx,dy,dw,dh);
+  // values below 10% of max are hidden; alpha ramps in smoothly from 5% so the contour has no stair-step edge
+  for(let i=0;i<g.length;i++){const v=norm>0?Math.min(1,g[i]/norm):0;if(v<.05)continue;const c=jet(v);d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];
+    const a=v<.1?(v-.05)/.05*.3:.3+.48*Math.min(1,(v-.1)/.6);d[i*4+3]=Math.round(255*a)}
+  o.putImageData(id,0,0);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,dx,dy,dw,dh);ctx.restore();
 }
 const gmax=g=>{let m=0;for(let i=0;i<g.length;i++)if(g[i]>m)m=g[i];return m};
 const inA=(a,x,y)=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;
@@ -768,7 +785,7 @@ function drawRes(){
   resStim.aois.forEach(a=>{ctx.strokeStyle=a.color;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.strokeRect(ox+a.x*c.w,oy+a.y*c.h,a.w*c.w,a.h*c.h)});ctx.setLineDash([]);
   if(mode==='none'||!rows.length)return;
   const T=resStim.type==='video'?resMedia.currentTime:null,win=T==null?null:[T-.5,T+.5];
-  if(mode==='heat'){const W=Math.max(32,Math.round(Math.min(320,c.w/2))),H=Math.max(18,Math.round(W*resStim.h/resStim.w)),g=density(rows,W,H,win);
+  if(mode==='heat'){const W=Math.max(64,win?Math.round(Math.min(420,c.w*.6)):Math.round(Math.min(900,c.w*Math.min(2,devicePixelRatio)/1.5))),H=Math.max(18,Math.round(W*resStim.h/resStim.w)),g=density(rows,W,H,win);
     paintHeat(ctx,g,W,H,win?Math.max(gmax(g),vidRefAt(W,H)):gmax(g),ox,oy,c.w,c.h)}
   else{rows.forEach((r,ri)=>{const col=COLORS[ri%7],f=win?r.fix.filter(x=>x.t+x.d>=win[0]-1&&x.t<=win[1]):r.fix;
     ctx.strokeStyle=col;ctx.globalAlpha=.6;ctx.lineWidth=1.2;ctx.beginPath();f.forEach((p,i)=>{const X=ox+p.x*c.w,Y=oy+p.y*c.h;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();
@@ -786,12 +803,12 @@ $('#expMedia').onclick=async()=>{
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d'),nP=new Set(rows.map(r=>r.s.id)).size;
   const legend=()=>{const lw=Math.min(240,w*.3),x=w-lw-16,y=h-30,gr=ctx.createLinearGradient(x,0,x+lw,0);['#00f','#0ff','#0f0','#ff0','#f00'].forEach((c,i)=>gr.addColorStop(i/4,c));ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(x-10,y-22,lw+20,40);ctx.fillStyle=gr;ctx.fillRect(x,y,lw,8);ctx.fillStyle='#fff';ctx.font='12px Inter';ctx.fillText(`n=${nP} · fixation-duration weighted`,x,y-7)};
   try{
-    if(resStim.type==='image'){const GW=Math.min(480,w),GH=Math.round(GW*h/w);ctx.drawImage(el,0,0,w,h);const g=density(rows,GW,GH,null);paintHeat(ctx,g,GW,GH,gmax(g),0,0,w,h);legend();
+    if(resStim.type==='image'){const GW=Math.min(1280,w),GH=Math.round(GW*h/w);ctx.drawImage(el,0,0,w,h);const g=density(rows,GW,GH,null);paintHeat(ctx,g,GW,GH,gmax(g),0,0,w,h);legend();
       await new Promise(r=>cv.toBlob(b=>{dl(resStim.name.replace(/\.\w+$/,'')+'_heatmap.png',b);r()},'image/png'));return}
     if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 영상 녹화를 지원하지 않아요');
     const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
     const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:8e6}),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    const VW=240,VH=Math.round(VW*h/w),ref=vidRefAt(VW,VH);
+    const VW=Math.min(480,w),VH=Math.round(VW*h/w),ref=vidRefAt(VW,VH);
     const draw=()=>{const T=el.currentTime;ctx.drawImage(el,0,0,w,h);const g=density(rows,VW,VH,[T-.5,T+.5]);paintHeat(ctx,g,VW,VH,Math.max(gmax(g),ref),0,0,w,h);legend();
       btn.textContent=`만드는 중 ${Math.round(T/resStim.dur*100)}%`;if(!el.ended)(el.requestVideoFrameCallback?el.requestVideoFrameCallback(draw):requestAnimationFrame(draw))};
     rec.start(500);el.currentTime=0;await el.play();draw();await new Promise(r=>el.onended=r);await wait(250);rec.stop();await new Promise(r=>rec.onstop=r);
@@ -853,7 +870,7 @@ $$('.tab[data-o]').forEach(b=>b.onclick=()=>{$$('.tab[data-o]').forEach(x=>x.cla
 // draw this participant's gaze at time t into ctx over the content box (ox,oy,w,h)
 function paintReplay(ctx,ox,oy,w,h,t,mode,scale=1){
   const S=RP.trial.samples;
-  if(mode==='heat'){const W=Math.max(32,Math.round(Math.min(240,w/2))),H=Math.max(18,Math.round(W*h/w));const rows=[{s:RP.sess,t:RP.trial,fix:RP.fix.filter(f=>f.t<=t),sigDeg:sigOf(RP.sess)}];const g=density(rows,W,H,null);paintHeat(ctx,g,W,H,gmax(g),ox,oy,w,h)}
+  if(mode==='heat'){const W=Math.max(64,Math.round(Math.min(640,w*Math.min(2,devicePixelRatio)/1.5))),H=Math.max(18,Math.round(W*h/w));const rows=[{s:RP.sess,t:RP.trial,fix:RP.fix.filter(f=>f.t<=t),sigDeg:sigOf(RP.sess)}];const g=density(rows,W,H,null);paintHeat(ctx,g,W,H,gmax(g),ox,oy,w,h)}
   // fixations in the last 2 s (circle size = duration)
   RP.fix.filter(f=>f.t<=t&&f.t+f.d>=t-2).forEach(f=>{const a=Math.max(.15,1-(t-(f.t+f.d))/2);ctx.globalAlpha=.35*a;ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(ox+f.x*w,oy+f.y*h,(6+Math.sqrt(f.d)*18)*scale,0,7);ctx.fill()});ctx.globalAlpha=1;
   // trail of raw samples over the last 0.6 s
