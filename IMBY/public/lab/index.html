@@ -453,6 +453,7 @@ body h1,body h2{color:var(--text2)}
     <li><b>보정 모델 자동 선택</b>: 확인 점 9개로 <b>위치 보정(평균 쏠림 제거)</b>과 <b>배율+위치 보정(affine, 세로 범위가 눌리는 웹캠 특성 교정)</b>을 모두 맞춰 보고, leave-one-out 오차가 더 작은 쪽을 씁니다. 보고되는 정확도도 그 교차검증 값입니다.</li>
     <li><b>화면 중앙 제시</b>: 웹캠 정확도는 가장자리에서 떨어지므로 자극을 화면 중앙 85% 영역에 표시합니다 (Saxena et al., 2024; 설정에서 변경).</li>
     <li><b>계통 오차 보정</b>: 고정 위치를 알고 있는 점에서 참가자별 쏠림을 추정해 빼 줍니다 (Hornof &amp; Halverson, 2002, <i>Behavior Research Methods, Instruments, &amp; Computers</i> 34(4)).</li>
+    <li><b>추적 유효성 검사</b>: 확인 점에서 목표 위치와 측정 시선의 상관(r)을 가로·세로로 계산합니다. 가로 r &lt; 0.6 또는 세로 r &lt; 0.4이면 '정확도가 낮음'이 아니라 '추적 실패'(CAL-NOTRACK)로 판단하고, 재보정 후에도 실패하면 과제를 멈추고 데이터를 저장하지 않습니다(사후 설명은 제공).</li>
     <li><b>기준 미달 시 재보정</b>, 그리고 <b>자극마다 앞에서 중앙 고정점으로 드리프트 확인</b>을 합니다. 드리프트가 크면 5점 재검증을 합니다. 주기적인 재보정은 Kaduk et al. (2024)의 권고와 같은 방향입니다.</li>
     <li><b>중앙 시작 · 무작위 순서</b>: 중앙 응시 편향(Tatler, 2007, J. Vis. 7(14):4, <b>원문 미확인</b>)을 통제하고 순서 효과를 상쇄합니다.</li>
     <li><b>제외 기준</b>: 교차검증 정확도와 데이터 손실 기준을 넘는 참가자는 자동 제외합니다. 웹캠 연구는 <b>탈락률이 높습니다</b> (Saxena et al. 약 45%, Kaduk et al. 23명 중 4명). 목표 인원보다 <b>넉넉히 모집</b>하세요.</li>
@@ -894,7 +895,7 @@ function renderPeople(){
 function openPerson(id,keep){
   PSEL=id;const s=SESS.find(x=>x.id===id);$$('.prow').forEach(r=>r.classList.toggle('on',r.dataset.pid===id));$('#pDetail').classList.remove('hide');
   const q=s.quality||{};$('#pdTitle').innerHTML=`<span style="display:inline-flex;align-items:center;gap:8px">${esc(s.pid)} ${warnMark(s)}</span>`;
-  $('#pdKpi').innerHTML=[['정확도 (교차검증)',f2(q.accDeg)+'°'],['정밀도 RMS-S2S',f2(q.precDeg)+'°'],['데이터 손실',f2(q.loss,0)+'%'],['보정 방식',q.model==='affine'?'배율+위치':'위치']].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
+  $('#pdKpi').innerHTML=[['정확도 (교차검증)',f2(q.accDeg)+'°'],['정밀도 RMS-S2S',f2(q.precDeg)+'°'],['데이터 손실',f2(q.loss,0)+'%'],['보정 방식',q.model==='affine'?'배율+위치':'위치'],['추적 상관 (가로 / 세로)',q.rX!=null?`${q.rX} / ${q.rY}`:'—']].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
   const iss=(s.events||[]).filter(e=>e.type==='issue');
   $('#pdIssues').innerHTML=iss.length?iss.map(e=>`<div class="ilog"><span class="issue">${e.code}</span><span>${esc(ISSUE_TXT[e.code]||'')}</span><small>${esc(e.detail||'')}</small></div>`).join(''):'<p class="muted small">기록된 이슈가 없어요</p>';
   if(!qualityOk(s))$('#pdIssues').insertAdjacentHTML('afterbegin',`<div class="ilog"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span><span>품질 기준 미달</span><small>기준: 정확도 ≤ ${study.settings.accMax}°, 손실 ≤ ${study.settings.lossMax}%</small></div>`);
@@ -1109,7 +1110,7 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
 function logIssue(code,detail){ISSUE_LOG.push({type:'issue',code,detail,at:new Date().toISOString()})}
 /* KR/EN view for GazeCloud's English screens: original text is kept; the toggle swaps what is displayed */
@@ -1166,7 +1167,9 @@ function quality(res){
     if(affOk){const T=fitAffine(ok.filter((_,j)=>j!==i));if(!T)affOk=false;else{const[x,y]=applyT(T,r.mx,r.my);looA+=Math.hypot(x-r.X,y-r.Y)}}});
   const Tall=affOk?fitAffine(ok):null,useA=!!Tall&&looA<looB*0.95;
   const loo=useA?looA:looB;
-  return{accDeg:+(loo/n/PPD).toFixed(3),accRawDeg:+(raw/n/PPD).toFixed(3),accBiasDeg:+(looB/n/PPD).toFixed(3),accAffineDeg:affOk?+(looA/n/PPD).toFixed(3):null,
+  const corrR=(a,b)=>{const m=a.length,ma=a.reduce((x,y)=>x+y)/m,mb=b.reduce((x,y)=>x+y)/m;let c=0,va=0,vb=0;for(let i=0;i<m;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return va&&vb?c/Math.sqrt(va*vb):0};
+  const rX=+corrR(ok.map(r=>r.X),ok.map(r=>r.mx)).toFixed(2),rY=+corrR(ok.map(r=>r.Y),ok.map(r=>r.my)).toFixed(2),tracking=rX>=.6&&rY>=.4;
+  return{rX,rY,tracking,accDeg:+(loo/n/PPD).toFixed(3),accRawDeg:+(raw/n/PPD).toFixed(3),accBiasDeg:+(looB/n/PPD).toFixed(3),accAffineDeg:affOk?+(looA/n/PPD).toFixed(3):null,
     precDeg:+(median(ok.map(r=>r.s2s))/PPD).toFixed(3),loss:tot?+(100*(1-val/tot)).toFixed(1):100,bias:{x:bx,y:by},n,model:useA?'affine':'bias',T:useA?Tall:null};
 }
 function setCorr(q){CORR={model:q.model,bias:q.bias,T:q.T};DRIFT={x:0,y:0}}
@@ -1296,11 +1299,14 @@ runParticipant=async function(code,st,SET){
     if(!c)return end('<h3>카메라를 사용할 수 없어요</h3><p>브라우저에서 카메라 권한을 허용한 뒤 새로고침해 주세요.</p>');
     showMsg('마지막 확인 (약 15초)','이어서 나오는 빨간 점을 하나씩, 작아질 때까지 바라봐 주세요');await wait(2300);hideMsg();
     const r=await fixatePoints(P9);q=quality(r);S.events.push({type:'validation',attempt:a,...q,points:r.map(p=>({X:Math.round(p.X),Y:Math.round(p.Y),mx:p.mx&&Math.round(p.mx),my:p.my&&Math.round(p.my),lost:p.lost||0}))});
-    if(q.accDeg<=RECAL_DEG&&q.loss<=RECAL_LOSS)break;
-    lastWhy=q.n<3?['CAL-PTS',`유효 확인점 ${q.n}/9`]:q.loss>RECAL_LOSS?['CAL-LOSS',`손실 ${q.loss}% > ${RECAL_LOSS}%`]:['CAL-ACC',`오차 ${q.accDeg.toFixed(2)}° > ${RECAL_DEG.toFixed(1)}°`];
+    if(q.tracking!==false&&q.accDeg<=RECAL_DEG&&q.loss<=RECAL_LOSS)break;
+    lastWhy=q.n<3?['CAL-PTS',`유효 확인점 ${q.n}/9`]:q.tracking===false?['CAL-NOTRACK',`시선이 점을 따라가지 않음 (가로 r=${q.rX}, 세로 r=${q.rY})`]:q.loss>RECAL_LOSS?['CAL-LOSS',`손실 ${q.loss}% > ${RECAL_LOSS}%`]:['CAL-ACC',`오차 ${q.accDeg.toFixed(2)}° > ${RECAL_DEG.toFixed(1)}°`];
     logIssue(lastWhy[0],lastWhy[1]+(a<maxRecal?' → 재보정':' → 재보정 한도, 진행'));
   }
   if(aborted)return end();
+  if(q&&q.tracking===false){try{GazeCloudAPI.StopEyeTracking()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});pstep(8);
+    await screenCard(`<h3>이 기기에서는 측정이 어려워요</h3><div><span class="ppcode">CAL-NOTRACK</span><span style="color:#cfcfd2">시선이 점을 따라가지 않음</span></div><p>카메라로 시선을 측정하지 못해 과제를 여기서 마칩니다. 데이터는 저장되지 않아요. ${IS_TABLET?'노트북이나 데스크톱 PC로 다시 참여해 주시면 감사하겠습니다.':'조명이 밝은 곳에서 다시 시도해 주시면 감사하겠습니다.'}</p><div class="box">${esc(st.debrief)}</div><p class="small" style="color:#999">문의: ${esc(st.contact)}</p>`,[{t:'닫기',v:1,pri:1}]);
+    return end('<h3>참여해 주셔서 감사합니다</h3><p>창을 닫으셔도 됩니다.</p>')}
   S.quality=q;setCorr(q);headSetBase();S.geom.headPose=HEAD.avail;S.geom.stimScale=SET.stimScale;
   pstep(7);
   const order=stims.slice().sort(()=>Math.random()-.5);pp.classList.add('dark');
