@@ -763,14 +763,24 @@ function issueTags(s){const ev=(s.events||[]).filter(e=>e.type==='issue');if(!ev
 const statusTag=s=>s.excluded?'<span class="tag bad">제외(수동)</span>':qualityOk(s)?'<span class="tag ok">포함</span>':'<span class="tag bad">제외(품질)</span>';
 async function setExcluded(id,v){const s=SESS.find(x=>x.id===id);s.excluded=v;const{error}=await sb.from('gaze_sessions').update({excluded:v}).eq('id',id);if(error)toast(error.message);for(const k in refCache)delete refCache[k]}
 // I-DT (Salvucci & Goldberg 2000) on stimulus-normalized coords
+// Older sessions stored arrival time: samples come in bursts sharing one timestamp. Spread each burst evenly back
+// over the interval since the previous burst (they were captured during that interval at ~30 Hz).
+function deBurst(samples){
+  const S=samples.map(x=>({...x})),n=S.length;let i=0,prevT=null;
+  while(i<n){let j=i;while(j+1<n&&Math.abs(S[j+1].t-S[i].t)<.006)j++;const k=j-i+1,T=S[i].t;
+    if(k>1){const T0=prevT==null?Math.max(0,T-k/30):Math.max(prevT,T-Math.min(.5,k/20));for(let m=0;m<k;m++)S[i+m].t=+(T0+(T-T0)*(m+1)/k).toFixed(4)}
+    prevT=T;i=j+1}
+  return S;
+}
+const samplesOf=t=>t._fixed||(t._fixed=t.rect?.ts==='capture'?t.samples:deBurst(t.samples));
 function fixations(trial,sess){
   const ppd=sess.geom.ppd,W=trial.rect.w,H=trial.rect.h,prec=sess.quality?.precDeg||1,thr=Math.min(3,Math.max(1,2*prec))*ppd,MIN=.1;
-  const p=trial.samples.filter(s=>s.ok&&s.x>-.05&&s.x<1.05&&s.y>-.05&&s.y<1.05).map(s=>({t:s.t,x:s.x*W,y:s.y*H}));
+  const p=samplesOf(trial).filter(s=>s.ok&&s.x>-.05&&s.x<1.05&&s.y>-.05&&s.y<1.05).map(s=>({t:s.t,x:s.x*W,y:s.y*H}));
   const out=[];let i=0;
   const disp=(a,b)=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let k=a;k<=b;k++){x0=Math.min(x0,p[k].x);x1=Math.max(x1,p[k].x);y0=Math.min(y0,p[k].y);y1=Math.max(y1,p[k].y)}return(x1-x0)+(y1-y0)};
   while(i<p.length){let j=i;while(j+1<p.length&&p[j].t-p[i].t<MIN)j++;
     if(j>i&&p[j].t-p[i].t>=MIN*.8&&disp(i,j)<=thr){
-      while(j+1<p.length&&p[j+1].t-p[j].t<.2&&disp(i,j+1)<=thr)j++;
+      while(j+1<p.length&&p[j+1].t-p[j].t<.25&&disp(i,j+1)<=thr)j++;
       let sx=0,sy=0;for(let k=i;k<=j;k++){sx+=p[k].x;sy+=p[k].y}const n=j-i+1;
       out.push({t:p[i].t,d:(p[j].t-p[i].t)+(j+1<p.length?Math.min(.034,p[j+1].t-p[j].t):.033),x:sx/n/W,y:sy/n/H});i=j+1}
     else i++}
@@ -921,7 +931,7 @@ $('#pdSpeed').onchange=()=>{if(RP.stim?.type==='video')RP.el.playbackRate=+$('#p
 $$('.tab[data-o]').forEach(b=>b.onclick=()=>{$$('.tab[data-o]').forEach(x=>x.classList.toggle('on',x===b));RP.mode=b.dataset.o;drawReplay()});
 // draw this participant's gaze at time t into ctx over the content box (ox,oy,w,h)
 function paintReplay(ctx,ox,oy,w,h,t,mode,scale=1){
-  const S=RP.trial.samples;
+  const S=samplesOf(RP.trial);
   if(mode==='heat'){const W=Math.max(64,Math.round(Math.min(640,w*Math.min(2,devicePixelRatio)/1.5))),H=Math.max(18,Math.round(W*h/w));const rows=[{s:RP.sess,t:RP.trial,fix:RP.fix.filter(f=>f.t<=t),sigDeg:sigOf(RP.sess)}];const g=density(rows,W,H,null);paintHeat(ctx,g,W,H,gmax(g),ox,oy,w,h)}
   // fixations in the last 2 s (circle size = duration)
   RP.fix.filter(f=>f.t<=t&&f.t+f.d>=t-2).forEach(f=>{const a=Math.max(.15,1-(t-(f.t+f.d))/2);ctx.globalAlpha=.35*a;ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(ox+f.x*w,oy+f.y*h,(6+Math.sqrt(f.d)*18)*scale,0,7);ctx.fill()});ctx.globalAlpha=1;
@@ -1108,7 +1118,10 @@ document.querySelectorAll('#gcLang button').forEach(b=>b.onclick=()=>{gcLang=b.d
 
 const prog=p=>$('#ppProg').style.width=(p*100)+'%';
 function onGaze(g){
-  const ok=g.state===0,now=performance.now();
+  // GazeCloud results arrive in network bursts; g.time is the frame's capture time (epoch ms). Map it onto the
+  // page clock so samples keep their true spacing (~30 Hz) instead of piling up at arrival time.
+  const pnow=performance.now(),lag=(typeof g.time==='number'&&g.time>1e12)?Date.now()-g.time:0,now=pnow-(lag>0&&lag<2000?lag:0);
+  const ok=g.state===0;
   $('#lost').style.display=(!ok&&['trial','val','drift'].includes(phase))?'block':'none';
   if(!ok){if(phase==='val'||phase==='drift')gazeBuf.push({ok:0,ts:now});if(phase==='trial'&&trialBuf)trialBuf.push({ok:0,ts:now});return}
   headSample(g);
@@ -1341,10 +1354,11 @@ async function present(stim,i){
   phase='idle';const R=contentRect(el,stim.w,stim.h);
   {const n=trialBuf.length,bad=trialBuf.filter(p=>!p.ok).length;if(n&&bad/n>.3)logIssue('FACE-LOST',`자극 ${i+1}: ${Math.round(bad/n*100)}%`)}
   headFlush(`자극 ${i+1}`);
+  trialBuf.sort((a,b)=>a.ts-b.ts);
   const vt=stim.type==='video'?(el.currentTime):null,tEnd=performance.now();
   const samples=trialBuf.map(p=>{const t=stim.type==='video'?Math.max(0,vt-(tEnd-p.ts)/1000):(p.ts-t0)/1000;return p.ok?{t:+t.toFixed(3),ok:1,x:+((p.x-R.x)/R.w).toFixed(4),y:+((p.y-R.y)/R.h).toFixed(4)}:{t:+t.toFixed(3),ok:0}});
   if(stim.type==='video')el.pause();ppStage.style.display='none';ppStage.innerHTML='';trialBuf=null;
-  return{stimId:stim.id,order:i,rect:{w:Math.round(R.w),h:Math.round(R.h)},samples};
+  return{stimId:stim.id,order:i,rect:{w:Math.round(R.w),h:Math.round(R.h),ts:'capture'},samples};
 }
 
 /* =================== boot =================== */
