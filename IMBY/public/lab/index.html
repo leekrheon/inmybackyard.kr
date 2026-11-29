@@ -384,7 +384,7 @@ body h1,body h2{color:var(--text2)}
   <h2>3. 전체 시선 분석 <span class="muted small" style="font-weight:400">— 관심 영역 지정 없이 계산</span></h2>
   <div class="kpis" id="repGlob"></div>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
-    <div class="card"><b style="font-weight:500">집계 히트맵</b> <span class="muted small">— σ = 1°, 고정 시간 가중 · 번호 = 주목 지점</span><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div></div>
+    <div class="card"><div class="row" style="gap:8px"><b style="font-weight:500">집계 히트맵</b><span class="muted small" id="repHeatNote"></span><div class="spacer"></div><div class="tabs hide" id="repHeatTabs"><button class="tab on" data-rh="win">재생 시점별</button><button class="tab" data-rh="all">전체 누적</button></div></div><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div></div>
     <div class="card" style="padding:4px 8px;overflow:auto"><div style="padding:10px 2px 0"><b style="font-weight:500">주목 지점 (상위 3)</b></div><table id="repHot"></table>
       <p class="muted small" style="padding:6px 2px 8px">밀도 지도의 봉우리를 3° 이상 떨어진 것끼리 골랐어요. "2° 이내"는 그 지점 반경 2° 안에 고정이 있었던 참가자 비율이에요.</p></div>
   </div>
@@ -1088,16 +1088,32 @@ function lineSync(sel,stim,D){const{x,W,H}=cv2d(sel),L=40,B=22,vals=D.map(d=>d.d
   const max=Math.max(1,...vals)*1.15;axes(x,W,H,L,B,max,'°');x.strokeStyle='#e3e4e6';x.lineWidth=1.8;x.beginPath();let started=false;
   D.forEach((d,i)=>{if(d.d==null){started=false;return}const X=L+(W-L)*(i+.5)/D.length,Y=H-B-(H-B-10)*d.d/max;started?x.lineTo(X,Y):x.moveTo(X,Y);started=true});x.stroke();
   x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(stimDur(stim),1)+'s',W,H-B+5)}
+// Report heatmap. Images: one cumulative map. Videos: the video plays with a time-resolved map (fixations within
+// ±0.5 s of the current frame, same method as the results view); a toggle switches to the whole-video cumulative map.
+let REPHM='win',repEl=null,repStim=null,repR=[],repRef={};
 async function drawRepHeat(stim,R){
-  const st=$('#repHeatStage');st.querySelectorAll('img,video').forEach(e=>e.remove());let m;
+  const st=$('#repHeatStage');st.querySelectorAll('img,video').forEach(e=>e.remove());let m;repEl=null;repStim=stim;repR=R;repRef={};
+  $('#repHeatTabs').classList.toggle('hide',stim.type!=='video');$('#repHeatNote').textContent=stim.type==='video'?(REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점'):'— σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';
   try{m=await loadMediaUrl(stim.type,await signedUrl(stim.storage_path))}catch(e){return}
-  const el=m.el;st.prepend(el);if(stim.type==='video'){el.muted=true;el.currentTime=Math.min(stim.dur/2,(m.dur||stim.dur)/2);await new Promise(r=>{el.onseeked=r;setTimeout(r,1500)})}else if(!el.complete)await new Promise(r=>{el.onload=r;el.onerror=r});
-  const cv=$('#repHeatCv'),b=st.getBoundingClientRect(),dpr=devicePixelRatio;cv.width=b.width*dpr;cv.height=b.height*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  const c=contentRect(el,stim.w,stim.h),ox=c.x-b.left,oy=c.y-b.top;if(!R.length)return;
-  const W=Math.round(Math.min(900,c.w*Math.min(2,dpr)/1.5)),Hh=Math.max(16,Math.round(W*stim.h/stim.w)),g=density(R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),W,Hh,null);
-  paintHeat(ctx,g,W,Hh,gmax(g),ox,oy,c.w,c.h);
-  (repHot||[]).forEach((h,i)=>{const X=ox+h.x*c.w,Y=oy+h.y*c.h;ctx.fillStyle='rgba(18,18,19,.85)';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.fill();ctx.strokeStyle='#f7f8f8';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#f7f8f8';ctx.font='600 11px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)});
+  const el=m.el;repEl=el;st.prepend(el);
+  if(stim.type==='video'){el.muted=true;el.controls=true;el.playsInline=true;
+    const loop=()=>{if(repEl!==el||!el.isConnected)return;paintRepHeat();el.requestVideoFrameCallback?el.requestVideoFrameCallback(loop):requestAnimationFrame(loop)};
+    el.onseeked=paintRepHeat;el.onloadeddata=()=>{paintRepHeat();loop()};if(el.readyState>=2){paintRepHeat();loop()}}
+  else{if(!el.complete)await new Promise(r=>{el.onload=r;el.onerror=r});paintRepHeat()}
 }
+function repVidRef(W,H){const k=W+'x'+H;if(repRef[k]!=null)return repRef[k];const rows=repR.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),D=stimDur(repStim),ms=[];
+  for(let i=0;i<30;i++){const T=D*i/29;ms.push(gmax(density(rows,W,H,[T-.5,T+.5])))}ms.sort((a,b)=>a-b);return repRef[k]=ms[Math.floor(ms.length*.9)]||0}
+function paintRepHeat(){
+  const stim=repStim,el=repEl,R=repR;if(!stim||!el)return;
+  const st=$('#repHeatStage'),cv=$('#repHeatCv'),b=st.getBoundingClientRect(),dpr=devicePixelRatio;cv.width=b.width*dpr;cv.height=b.height*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  const c=contentRect(el,stim.w,stim.h),ox=c.x-b.left,oy=c.y-b.top;if(!R.length)return;
+  const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),vid=stim.type==='video',win=vid&&REPHM==='win'?[el.currentTime-.5,el.currentTime+.5]:null;
+  const W=win?Math.round(Math.min(420,c.w*.6)):Math.round(Math.min(900,c.w*Math.min(2,dpr)/1.5)),Hh=Math.max(16,Math.round(W*stim.h/stim.w)),g=density(rows,W,Hh,win);
+  paintHeat(ctx,g,W,Hh,win?Math.max(gmax(g),repVidRef(W,Hh)):gmax(g),ox,oy,c.w,c.h);
+  if(!win)(repHot||[]).forEach((h,i)=>{const X=ox+h.x*c.w,Y=oy+h.y*c.h;ctx.fillStyle='rgba(18,18,19,.85)';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.fill();ctx.strokeStyle='#f7f8f8';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#f7f8f8';ctx.font='600 11px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)});
+}
+$$('.tab[data-rh]').forEach(t=>t.onclick=()=>{$$('.tab[data-rh]').forEach(x=>x.classList.toggle('on',x===t));REPHM=t.dataset.rh;$('#repHeatNote').textContent=REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점';paintRepHeat()});
+addEventListener('resize',()=>{if($('#v-rep').classList.contains('on'))paintRepHeat()});
 let repHot=[];
 function renderGlobal(stim,R){
   const G=globalMetrics(R),cellS=s=>s.n?`${f2(s.m)}<small> ± ${f2(s.sd)}</small>`:'—';
