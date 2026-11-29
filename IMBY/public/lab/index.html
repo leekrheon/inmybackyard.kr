@@ -811,7 +811,7 @@ function paintHeat(ctx,g,W,H,norm,dx,dy,dw,dh){
 const gmax=g=>{let m=0;for(let i=0;i<g.length;i++)if(g[i]>m)m=g[i];return m};
 const inA=(a,x,y)=>x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;
 // video normalisation reference = 90th percentile of frame maxima at given grid size
-const refCache={};function vidRefAt(W,H){const k=W+'x'+H+resStim.id+$('#inclBad').checked+KERNEL;if(refCache[k]!=null)return refCache[k];const ms=[];for(let i=0;i<30;i++){const T=resStim.dur*i/29;ms.push(gmax(density(rows,W,H,[T-.5,T+.5])))}ms.sort((a,b)=>a-b);return refCache[k]=ms[Math.floor(ms.length*.9)]||0}
+const refCache={};function vidRefAt(W,H){const k=W+'x'+H+resStim.id+$('#inclBad').checked+KERNEL;if(refCache[k]!=null)return refCache[k];const ms=[];for(let i=0;i<30;i++){const T=stimDur(resStim)*i/29;ms.push(gmax(density(rows,W,H,[T-.5,T+.5])))}ms.sort((a,b)=>a-b);return refCache[k]=ms[Math.floor(ms.length*.9)]||0}
 
 let mode='heat',resMedia=null,resStim=null,rows=[];
 $$('.tab[data-m]').forEach(t=>t.onclick=()=>{$$('.tab[data-m]').forEach(x=>x.classList.toggle('on',x===t));mode=t.dataset.m;drawRes()});
@@ -872,7 +872,7 @@ $('#expMedia').onclick=async()=>{
     const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:8e6}),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
     const VW=Math.min(480,w),VH=Math.round(VW*h/w),ref=vidRefAt(VW,VH);
     const draw=()=>{const T=el.currentTime;ctx.drawImage(el,0,0,w,h);const g=density(rows,VW,VH,[T-.5,T+.5]);paintHeat(ctx,g,VW,VH,Math.max(gmax(g),ref),0,0,w,h);legend();
-      btn.textContent=`만드는 중 ${Math.round(T/resStim.dur*100)}%`;if(!el.ended)(el.requestVideoFrameCallback?el.requestVideoFrameCallback(draw):requestAnimationFrame(draw))};
+      btn.textContent=`만드는 중 ${Math.round(T/stimDur(resStim)*100)}%`;if(!el.ended)(el.requestVideoFrameCallback?el.requestVideoFrameCallback(draw):requestAnimationFrame(draw))};
     rec.start(500);el.currentTime=0;await el.play();draw();await new Promise(r=>el.onended=r);await wait(250);rec.stop();await new Promise(r=>rec.onstop=r);
     dl(resStim.name.replace(/\.\w+$/,'')+'_heatmap.webm',new Blob(chunks,{type:'video/webm'}));toast('저장했어요');
   }catch(e){toast('내보내기 실패: '+e.message)}
@@ -911,7 +911,7 @@ async function loadReplay(s,t){
   stopReplay();const st=$('#pdStage');st.querySelectorAll('img,video').forEach(e=>e.remove());RP.sess=s;RP.trial=t;
   RP.stim=t&&STIMS.find(x=>x.id===t.stimId);if(!RP.stim){drawReplayUI();return}
   RP.fix=fixations(t,s);let m;try{m=await loadMediaUrl(RP.stim.type,await signedUrl(RP.stim.storage_path))}catch(e){toast('자극물 파일을 불러오지 못했어요: '+e.message);return}RP.el=m.el;st.prepend(RP.el);
-  RP.dur=RP.stim.type==='video'?(+RP.stim.dur||m.dur||0):(+t.samples.at(-1)?.t||+RP.stim.dur||7);RP.t=0;
+  RP.dur=RP.stim.type==='video'?Math.max(isFinite(m.dur)?m.dur:0,+t.rect?.vdur||0,+t.samples.at(-1)?.t||0,+RP.stim.dur||0):(+t.samples.at(-1)?.t||+RP.stim.dur||7);RP.t=0;
   if(RP.stim.type==='video'){RP.el.muted=true;RP.el.onseeked=()=>{if(!RP.playing){RP.t=RP.el.currentTime;drawReplay()}};RP.el.onended=()=>{RP.playing=false;drawReplayUI()};RP.el.onloadeddata=drawReplay}
   else{if(RP.el.complete)drawReplay();else RP.el.onload=drawReplay}
   drawReplayUI();
@@ -1008,6 +1008,8 @@ const GRID_NAMES=['좌상','상단','우상','좌측','중앙','우측','좌하'
 const GRID_COLORS=['#8fa3bf','#7fb4a8','#c4a882','#a99bc4','#e3e4e6','#c49b9b','#9bbfa0','#b8b0a0','#9fb2c9'];
 const GRID=GRID_NAMES.map((n,i)=>({name:n,x:(i%3)/3,y:Math.floor(i/3)/3,w:1/3,h:1/3,color:GRID_COLORS[i],auto:true}));
 // researcher-drawn AOIs when present; otherwise a 3×3 grid (grid-based AOIs, Holmqvist et al., 2011)
+// effective duration = max(stored duration, actually played duration, last gaze sample time)
+const stimDur=st=>{let d=+st.dur||0;SESS.forEach(s=>s.trials.forEach(t=>{if(t.stimId!==st.id)return;d=Math.max(d,+t.rect?.vdur||0,+t.samples.at(-1)?.t||0)}));return d||1};
 const effAois=st=>st.aois&&st.aois.length?st.aois:GRID;
 const gridName=(x,y)=>GRID_NAMES[Math.min(2,Math.max(0,Math.floor(y*3)))*3+Math.min(2,Math.max(0,Math.floor(x*3)))];
 const degPerUnit=R=>{const v=R.map(r=>r.t.rect.w/(r.s.geom.ppd||40)).sort((a,b)=>a-b);return v.length?v[v.length>>1]:30}; // stimulus width in degrees
@@ -1028,7 +1030,7 @@ function globalMetrics(R){
 }
 // attentional synchrony: mean pairwise distance between viewers' gaze per 0.5 s bin (Smith & Mital, 2013; Dorr et al., 2010)
 function syncData(stim,R,bin=.5){
-  const nb=Math.max(1,Math.ceil((+stim.dur||1)/bin)),dpu=degPerUnit(R),ar=stim.h/stim.w,out=[];
+  const nb=Math.max(1,Math.ceil(stimDur(stim)/bin)),dpu=degPerUnit(R),ar=stim.h/stim.w,out=[];
   for(let b=0;b<nb;b++){const pts=[];R.forEach(r=>{const v=r.t.samples.filter(s=>s.ok&&s.t>=b*bin&&s.t<(b+1)*bin&&s.x>=0&&s.x<=1&&s.y>=0&&s.y<=1);if(v.length>=3)pts.push([median(v.map(s=>s.x)),median(v.map(s=>s.y))])});
     let d=null;if(pts.length>=2){let s=0,k=0;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){s+=Math.hypot((pts[i][0]-pts[j][0])*dpu,(pts[i][1]-pts[j][1])*dpu*ar);k++}d=s/k}
     out.push({t0:b*bin,t1:(b+1)*bin,n:pts.length,d})}
@@ -1038,7 +1040,7 @@ function lineSync(sel,stim,D){const{x,W,H}=cv2d(sel),L=40,B=22,vals=D.map(d=>d.d
   if(!vals.length){x.fillStyle='#62666d';x.textAlign='center';x.fillText('참가자 2명 이상이 필요해요',W/2,H/2);return}
   const max=Math.max(1,...vals)*1.15;axes(x,W,H,L,B,max,'°');x.strokeStyle='#e3e4e6';x.lineWidth=1.8;x.beginPath();let started=false;
   D.forEach((d,i)=>{if(d.d==null){started=false;return}const X=L+(W-L)*(i+.5)/D.length,Y=H-B-(H-B-10)*d.d/max;started?x.lineTo(X,Y):x.moveTo(X,Y);started=true});x.stroke();
-  x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(+stim.dur,1)+'s',W,H-B+5)}
+  x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(stimDur(stim),1)+'s',W,H-B+5)}
 async function drawRepHeat(stim,R){
   const st=$('#repHeatStage');st.querySelectorAll('img,video').forEach(e=>e.remove());let m;
   try{m=await loadMediaUrl(stim.type,await signedUrl(stim.storage_path))}catch(e){return}
@@ -1068,11 +1070,11 @@ function barCI(sel,d,unit){const{x,W,H}=cv2d(sel),L=44,B=22;if(!d.length){x.fill
   d.forEach((v,i)=>{const cx=L+bw*i+bw/2,sy=y=>H-B-(H-B-10)*Math.max(0,y)/max;x.fillStyle=v.c;x.globalAlpha=.85;if(v.n){x.fillRect(cx-bw*.3,sy(v.m),bw*.6,H-B-sy(v.m))}x.globalAlpha=1;
     if(v.n>1&&v.hi!=null){x.strokeStyle='#f7f8f8';x.lineWidth=1.2;x.beginPath();x.moveTo(cx,sy(v.lo));x.lineTo(cx,sy(v.hi));x.moveTo(cx-5,sy(v.lo));x.lineTo(cx+5,sy(v.lo));x.moveTo(cx-5,sy(v.hi));x.lineTo(cx+5,sy(v.hi));x.stroke()}
     x.fillStyle='#e3e4e6';x.textAlign='center';x.textBaseline='top';x.fillText(v.l.length>10?v.l.slice(0,9)+'…':v.l,cx,H-B+5)})}
-function tsData(stim,R,bin=.5){const nb=Math.max(1,Math.ceil(stim.dur/bin));return effAois(stim).map(a=>{const arr=new Array(nb).fill(0);
+function tsData(stim,R,bin=.5){const nb=Math.max(1,Math.ceil(stimDur(stim)/bin));return effAois(stim).map(a=>{const arr=new Array(nb).fill(0);
   R.forEach(r=>{const seen=new Set();r.t.samples.forEach(s=>{if(s.ok&&inA(a,s.x,s.y))seen.add(Math.min(nb-1,Math.floor(s.t/bin)))});seen.forEach(b=>arr[b]++)});return{a,p:arr.map(v=>R.length?v/R.length*100:0)}})}
 function lineTs(sel,stim,R){const{x,W,H}=cv2d(sel),L=40,B=22,D=tsData(stim,R);axes(x,W,H,L,B,100,'%');
   D.forEach(({a,p})=>{x.strokeStyle=a.color;x.lineWidth=1.8;x.beginPath();p.forEach((v,i)=>{const X=L+(W-L)*(i+.5)/p.length,Y=H-B-(H-B-10)*v/100;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
-  x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(+stim.dur,1)+'s',W,H-B+5);
+  x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(stimDur(stim),1)+'s',W,H-B+5);
   let lx=L+8;D.forEach(({a})=>{x.fillStyle=a.color;x.fillRect(lx,4,10,3);x.fillStyle='#e3e4e6';x.textAlign='left';x.textBaseline='middle';x.fillText(a.name,lx+14,6);lx+=x.measureText(a.name).width+34})}
 function hist(sel,v){const{x,W,H}=cv2d(sel),L=40,B=22,bins=new Array(20).fill(0),bw=50;v.forEach(d=>bins[Math.min(19,Math.floor(d/bw))]++);const max=Math.max(1,...bins);axes(x,W,H,L,B,max,'');
   const w=(W-L)/20;bins.forEach((c,i)=>{const h=(H-B-10)*c/max;x.fillStyle='#62666d';x.fillRect(L+i*w+1,H-B-h,w-2,h)});x.fillStyle='#919294';x.textAlign='center';x.textBaseline='top';[0,5,10,15,19].forEach(i=>x.fillText(i*bw+(i===19?'+':'')+'ms',L+i*w+w/2,H-B+5))}
@@ -1107,7 +1109,7 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
 function logIssue(code,detail){ISSUE_LOG.push({type:'issue',code,detail,at:new Date().toISOString()})}
 /* KR/EN view for GazeCloud's English screens: original text is kept; the toggle swaps what is displayed */
@@ -1117,17 +1119,20 @@ function gcApplyLang(){['GazeFlowContainer','camid','loadid','initializingid','w
 document.querySelectorAll('#gcLang button').forEach(b=>b.onclick=()=>{gcLang=b.dataset.l;document.querySelectorAll('#gcLang button').forEach(x=>x.classList.toggle('on',x===b));gcApplyLang()});
 
 const prog=p=>$('#ppProg').style.width=(p*100)+'%';
+// video time shown on screen at capture moment `ts` (page clock); null when no video is playing
+let CURVID=null;
+const vclock=ts=>CURVID&&!CURVID.paused?Math.max(0,CURVID.currentTime-(performance.now()-ts)/1000):null;
 function onGaze(g){
   // GazeCloud results arrive in network bursts; g.time is the frame's capture time (epoch ms). Map it onto the
   // page clock so samples keep their true spacing (~30 Hz) instead of piling up at arrival time.
   const pnow=performance.now(),lag=(typeof g.time==='number'&&g.time>1e12)?Date.now()-g.time:0,now=pnow-(lag>0&&lag<2000?lag:0);
   const ok=g.state===0;
   $('#lost').style.display=(!ok&&['trial','val','drift'].includes(phase))?'block':'none';
-  if(!ok){if(phase==='val'||phase==='drift')gazeBuf.push({ok:0,ts:now});if(phase==='trial'&&trialBuf)trialBuf.push({ok:0,ts:now});return}
+  if(!ok){if(phase==='val'||phase==='drift')gazeBuf.push({ok:0,ts:now});if(phase==='trial'&&trialBuf)trialBuf.push({ok:0,ts:now,v:vclock(now)});return}
   headSample(g);
   const rx=g.docX-scrollX,ry=g.docY-scrollY;
   if(phase==='val'||phase==='drift')gazeBuf.push({ok:1,x:rx,y:ry,ts:now});
-  if(phase==='trial'&&trialBuf){const[cx,cy]=corr(rx,ry);trialBuf.push({ok:1,x:cx-DRIFT.x,y:cy-DRIFT.y,ts:now})}
+  if(phase==='trial'&&trialBuf){const[cx,cy]=corr(rx,ry);trialBuf.push({ok:1,x:cx-DRIFT.x,y:cy-DRIFT.y,ts:now,v:vclock(now)})}
 }
 function wireApi(){if(typeof GazeCloudAPI==='undefined')return false;GazeCloudAPI.OnResult=onGaze;GazeCloudAPI.OnCalibrationComplete=()=>{calResolve&&calResolve(true)};GazeCloudAPI.OnCamDenied=()=>{calResolve&&calResolve(false)};GazeCloudAPI.OnError=e=>{logIssue('GC-ERROR',String(e||''));calResolve&&calResolve(false)};try{GazeCloudAPI.UseClickRecalibration=false}catch(e){}return true}
 function calibrate(){pp.style.display='none';$('#curtain').style.display='block';phase='cal';$('#gcLang').style.display='block';const li=setInterval(gcApplyLang,400);return new Promise(res=>{calResolve=v=>{calResolve=null;clearInterval(li);$('#gcLang').style.display='none';pp.style.display='block';res(v)};GazeCloudAPI.StartEyeTracking()})}
@@ -1344,21 +1349,30 @@ async function driftCheck(S,i){
 }
 async function present(stim,i){
   const m=await loadMediaUrl(stim.type,stim.url),el=m.el;ppStage.innerHTML='';const sc=Math.min(1,Math.max(.5,+SET_P.stimScale||.85));Object.assign(el.style,{inset:'auto',left:(1-sc)/2*100+'%',top:(1-sc)/2*100+'%',width:sc*100+'%',height:sc*100+'%'});ppStage.appendChild(el);ppStage.style.display='block';hideCard();
-  trialBuf=[];phase='trial';const t0=performance.now();let tOf;
+  let t0;
   if(stim.type==='video'){el.muted=false;el.currentTime=0;try{await el.play()}catch(e){el.muted=true;await el.play()}
-    tOf=ts=>el.currentTime-(performance.now()-ts)/1000;
-    // map sample timestamps to video clock at capture time
-    const buf=trialBuf;const orig=onGaze;
-    await new Promise(r=>{el.onended=r;const chk=()=>aborted?r():setTimeout(chk,200);chk()})}
-  else{tOf=ts=>(ts-t0)/1000;await new Promise(r=>{const e=t0+stim.dur*1000,chk=()=>(aborted||performance.now()>=e)?r():setTimeout(chk,50);chk()})}
+    // start recording only once frames are actually advancing, so no sample is stamped before playback begins
+    await new Promise(r=>{const lim=performance.now()+3000,f=()=>(el.currentTime>0||performance.now()>lim)?r():setTimeout(f,30);f()});
+    if(el.currentTime===0&&el.paused)logIssue('VIDEO-STALL',`자극 ${i+1}: 재생 시작 안 됨`);
+    CURVID=el;trialBuf=[];phase='trial';t0=performance.now();
+    // ends on 'ended', on abort, or as a safety net when the clock has run past the duration (+5 s)
+    const lenS=isFinite(el.duration)&&el.duration>0?el.duration:(+stim.dur||60);
+    await new Promise(r=>{el.onended=r;const chk=()=>(aborted||el.ended||performance.now()-t0>(lenS+5)*1000)?r():setTimeout(chk,200);chk()})}
+  else{trialBuf=[];phase='trial';t0=performance.now();await new Promise(r=>{const e=t0+stim.dur*1000,chk=()=>(aborted||performance.now()>=e)?r():setTimeout(chk,50);chk()})}
   phase='idle';const R=contentRect(el,stim.w,stim.h);
   {const n=trialBuf.length,bad=trialBuf.filter(p=>!p.ok).length;if(n&&bad/n>.3)logIssue('FACE-LOST',`자극 ${i+1}: ${Math.round(bad/n*100)}%`)}
   headFlush(`자극 ${i+1}`);
   trialBuf.sort((a,b)=>a.ts-b.ts);
-  const vt=stim.type==='video'?(el.currentTime):null,tEnd=performance.now();
-  const samples=trialBuf.map(p=>{const t=stim.type==='video'?Math.max(0,vt-(tEnd-p.ts)/1000):(p.ts-t0)/1000;return p.ok?{t:+t.toFixed(3),ok:1,x:+((p.x-R.x)/R.w).toFixed(4),y:+((p.y-R.y)/R.h).toFixed(4)}:{t:+t.toFixed(3),ok:0}});
+  const vdur=stim.type==='video'?el.duration:null;CURVID=null;
+  // video time = capture time + offset to the video clock. The offset is a running median of (video time − capture
+  // time) over ±7 samples: robust to coarse currentTime steps, still follows playback stalls; result kept monotonic.
+  const vb=trialBuf.filter(p=>stim.type!=='video'||p.v!=null);let lastT=0;
+  const tOf=stim.type==='video'?(()=>{const off=vb.map(p=>p.v-p.ts/1000),so=off.slice().sort((a,b)=>a-b),q=f=>so[Math.min(so.length-1,Math.floor(f*so.length))]||0,steady=so.length&&q(.9)-q(.1)<.15,g=median(off.length?off:[0]);
+    // steady playback: one offset keeps the true capture spacing; stalls: follow the local (running-median) offset
+    return k=>{const o=steady?g:median(off.slice(Math.max(0,k-7),k+8));const cap=isFinite(vdur)&&vdur>0?vdur:1e9,t=Math.min(cap,Math.max(0,vb[k].ts/1000+o));lastT=Math.max(lastT,t);return lastT}})():k=>(vb[k].ts-t0)/1000;
+  const samples=vb.map((p,k)=>{const t=tOf(k);return p.ok?{t:+t.toFixed(3),ok:1,x:+((p.x-R.x)/R.w).toFixed(4),y:+((p.y-R.y)/R.h).toFixed(4)}:{t:+t.toFixed(3),ok:0}});
   if(stim.type==='video')el.pause();ppStage.style.display='none';ppStage.innerHTML='';trialBuf=null;
-  return{stimId:stim.id,order:i,rect:{w:Math.round(R.w),h:Math.round(R.h),ts:'capture'},samples};
+  return{stimId:stim.id,order:i,rect:{w:Math.round(R.w),h:Math.round(R.h),ts:'capture',vdur:vdur&&isFinite(vdur)?+vdur.toFixed(3):undefined},samples};
 }
 
 /* =================== boot =================== */
