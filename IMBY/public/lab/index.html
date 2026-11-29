@@ -181,6 +181,14 @@ body h1,body h2{color:var(--text2)}
 .studySel{min-width:180px;max-width:280px;font-size:12.5px;background:var(--surface);border-color:var(--line2)}
 @media print{.studySel{display:none!important}}
 #repHot th,#repHot td{white-space:normal;padding:8px 6px}
+.snav{position:relative;cursor:pointer;outline:0}
+.snav:focus-visible{box-shadow:0 0 0 1px var(--line2)}
+.snav .sname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snav .sdel{display:none;width:22px;height:22px;margin-right:-4px;border-radius:6px;align-items:center;justify-content:center;color:var(--muted3);flex-shrink:0}
+.snav:hover .sdel,.snav.on .sdel{display:inline-flex}
+.snav .sdel:hover{background:var(--surface2);color:var(--text2)}
+.snav.editing .sdel,.snav.editing small{display:none}
+.srename{flex:1;min-width:0;height:24px!important;padding:0 6px!important;font-size:13px;border-radius:6px;background:var(--surface)!important;border:.5px solid var(--line2)!important}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -587,7 +595,27 @@ async function loadStudies(){
   const keep=study&&STUDIES.find(s=>s.id===study.id);openStudy(keep||STUDIES[STUDIES.length-1]);
 }
 function fillStudySel(){$$('.studySel').forEach(sel=>{sel.innerHTML=STUDIES.map(x=>`<option value="${x.id}">${esc(x.title)}${x.active?'':' (중지)'}</option>`).join('');if(study)sel.value=study.id;sel.onchange=()=>{const v=$('.view.on')?.id?.slice(2);const t=STUDIES.find(x=>x.id===sel.value);if(t)openStudy(t).then(()=>go(v))}})}
-function renderStudyList(){fillStudySel();$('#studyList').innerHTML='';STUDIES.forEach(s=>{const b=document.createElement('button');b.className='nav'+(study&&study.id===s.id?' on':'');b.innerHTML=`<span>${esc(s.title)}</span><small>${s.active?'':'중지'}</small>`;b.onclick=()=>openStudy(s);$('#studyList').appendChild(b)})}
+const ICO_X='<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+function renderStudyList(){fillStudySel();$('#studyList').innerHTML='';STUDIES.forEach(s=>{const b=document.createElement('div');b.className='nav snav'+(study&&study.id===s.id?' on':'');b.tabIndex=0;b.title='더블클릭해서 이름 바꾸기';
+  b.innerHTML=`<span class="sname">${esc(s.title)}</span><small>${s.active?'':'중지'}</small><button class="sdel" title="연구 삭제" aria-label="연구 삭제">${ICO_X}</button>`;
+  b.onclick=e=>{if(e.target.closest('.sdel')||b.classList.contains('editing'))return;if(!study||study.id!==s.id)openStudy(s)};
+  b.ondblclick=e=>{if(e.target.closest('.sdel'))return;renameStudyInline(b,s)};
+  b.onkeydown=e=>{if(e.key==='Enter'&&!b.classList.contains('editing'))openStudy(s);if(e.key==='F2')renameStudyInline(b,s)};
+  b.querySelector('.sdel').onclick=e=>{e.stopPropagation();deleteStudy(s)};
+  $('#studyList').appendChild(b)})}
+function renameStudyInline(b,s){
+  if(b.classList.contains('editing'))return;b.classList.add('editing');const span=b.querySelector('.sname');
+  const inp=document.createElement('input');inp.className='srename';inp.value=s.title;inp.maxLength=80;span.replaceWith(inp);inp.focus();inp.select();
+  let done=false;const finish=async save=>{if(done)return;done=true;const v=inp.value.trim();
+    if(save&&v&&v!==s.title){const{error}=await sb.from('gaze_studies').update({title:v}).eq('id',s.id);if(error){toast(error.message)}else{s.title=v;if(study&&study.id===s.id){study.title=v;$('#crumbStudy').textContent=v;const f=document.querySelector('#setForm [data-k="title"]');if(f)f.value=v}toast('이름을 바꿨어요')}}
+    renderStudyList()};
+  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false)};inp.onblur=()=>finish(true);inp.onclick=e=>e.stopPropagation();inp.ondblclick=e=>e.stopPropagation();
+}
+async function deleteStudy(s){
+  if(!confirm(`"${s.title}" 연구와 그 안의 모든 자극물·참가자 데이터를 영구 삭제합니다. 되돌릴 수 없어요. 계속할까요?`))return;
+  const{data:st}=await sb.from('gaze_stimuli').select('storage_path').eq('study_id',s.id);const paths=(st||[]).map(x=>x.storage_path);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
+  const{error}=await sb.from('gaze_studies').delete().eq('id',s.id);if(error)return toast(error.message);
+  if(study&&study.id===s.id)study=null;STUDIES=STUDIES.filter(x=>x.id!==s.id);await loadStudies();toast('삭제했어요')}
 async function createStudy(){
   const{data,error}=await sb.from('gaze_studies').insert({owner:user.id,title:'새 연구 '+(STUDIES.length+1),cover_text:DEFTXT.cover_text,debrief:DEFTXT.debrief,contact:user.email}).select().single();
   if(error)return toast(error.message);STUDIES.push(data);openStudy(data);go('set');toast('연구를 만들었어요');
@@ -615,9 +643,7 @@ function renderSet(){
 async function saveStudy(patch){Object.assign(study,patch);const{error}=await sb.from('gaze_studies').update(patch).eq('id',study.id);if(error)return toast(error.message);if(patch.title){renderStudyList();$('#crumbStudy').textContent=study.title}toast('저장됨')}
 $('#sActive').onchange=e=>saveStudy({active:e.target.checked});
 $('#copyUrl').onclick=()=>{navigator.clipboard?.writeText(shareLink()).then(()=>toast('링크를 복사했어요'),()=>{$('#shareUrl').select();toast('Ctrl+C로 복사하세요')})};
-$('#delStudy').onclick=async()=>{if(!confirm(`"${study.title}" 연구와 모든 자극물·참가자 데이터를 영구 삭제합니다. 되돌릴 수 없어요. 계속할까요?`))return;
-  const paths=STIMS.map(s=>s.storage_path);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
-  const{error}=await sb.from('gaze_studies').delete().eq('id',study.id);if(error)return toast(error.message);study=null;await loadStudies();toast('삭제했어요')};
+$('#delStudy').onclick=()=>study&&deleteStudy(study);
 
 /* ---- stimuli ---- */
 const drop=$('#drop'),file=$('#file');
