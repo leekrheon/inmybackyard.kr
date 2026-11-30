@@ -1605,11 +1605,16 @@ async function rewardStep(code,SET,sessionId){
   if((SET.rewardMode||'approve')==='off'||!sessionId)return;
   let r=null;try{const{data,error}=await sb.rpc('gaze_assign_reward',{p_code:code,p_session:sessionId});if(!error)r=data}catch(e){}
   if(!r||r.status==='none')return;
-  if(r.status==='granted'&&r.path){const c=await rewardImageCard(r.path,'참여 보상이 도착했어요 🎁'.replace(' 🎁',''));
+  // let the participant choose first; declining (before seeing the image) returns the gift card to the pool
+  const want=await screenCard(`<h3>참여 보상</h3><p>참여해 주셔서 감사합니다. 감사의 뜻으로 <b>기프티콘</b>을 준비했어요.</p><p>받으시겠어요? 받지 않으시면 이 기프티콘은 다른 참가자에게 전달돼요.</p>`,
+    [{t:'받지 않을게요',v:0},{t:'받을게요',v:1,pri:1}]);
+  if(!want){try{await sb.rpc('gaze_decline_reward',{p_token:r.token})}catch(e){}toast('알겠습니다. 다른 참가자에게 전달될게요');return}
+  if(r.status==='granted'){let c=null;try{const{data}=await sb.rpc('gaze_claim_reward',{p_token:r.token});if(data?.path)c=await rewardImageCard(data.path,'참여 보상')}catch(e){}
+    if(!c){await screenCard('<h3>보상을 불러오지 못했어요</h3><p>아래 수령 링크로 나중에 다시 열어 주세요.</p><div class="box" style="font-size:13px;word-break:break-all">'+claimUrl(r.token)+'</div>',[{t:'다음',v:1,pri:1}]);return}
     await screenCard(c.html+`<div class="box" style="font-size:13px">수령 링크 (다시 보기용): <span style="word-break:break-all;color:#cfcfd2">${claimUrl(r.token)}</span></div>`,
       [{t:'링크 복사',v:2,check:()=>{navigator.clipboard?.writeText(claimUrl(r.token));toast('링크를 복사했어요');return false}},{t:'이미지 저장',v:3,check:()=>{downloadReward(c.url);return false}},{t:'다음',v:1,pri:1}]);return}
   if(r.status==='pending'){
-    await screenCard(`<h3>참여 보상 안내</h3><p>참여 보상이 준비되어 있어요. <b>연구자 확인 후</b> 아래 수령 링크에서 받을 수 있어요.</p>
+    await screenCard(`<h3>참여 보상 안내</h3><p>기프티콘은 <b>연구자 확인 후</b> 아래 수령 링크에서 받을 수 있어요.</p>
       <div class="box" style="font-size:13.5px"><b>내 수령 링크</b><br><span style="word-break:break-all;color:#cfcfd2">${claimUrl(r.token)}</span></div>
       <p class="small" style="color:#999">이 링크를 꼭 저장해 두세요(복사하거나 화면을 캡처해 주세요). 링크를 아는 사람만 보상을 열 수 있어요.</p>`,
       [{t:'링크 복사',v:2,check:()=>{navigator.clipboard?.writeText(claimUrl(r.token));toast('링크를 복사했어요');return false}},{t:'다음',v:1,pri:1}]);
