@@ -949,6 +949,24 @@ async function shrinkVideo(f,dur,onp){
   rec.start(1000);await v.play();await new Promise(r=>v.onended=r);rec.stop();await new Promise(r=>rec.onstop=r);clearInterval(tick);
   const mp4=/^video\/mp4/.test(mime);return new File([new Blob(chunks,{type:mp4?'video/mp4':'video/webm'})],f.name.replace(/\.\w+$/,'')+(mp4?'.mp4':'.webm'),{type:mp4?'video/mp4':'video/webm'});
 }
+const H264_MIME=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1'];
+async function toH264(f,dur,onp){
+  if(typeof MediaRecorder==='undefined')throw new Error('이 브라우저는 영상 녹화를 지원하지 않는다');
+  const mime=H264_MIME.find(m=>MediaRecorder.isTypeSupported(m));if(!mime)throw new Error('이 브라우저는 H.264 녹화를 지원하지 않는다 (최신 Chrome·Edge·Safari 필요)');
+  if(!(await canDecode(URL.createObjectURL(f),f)))throw new Error('이 컴퓨터에서 원본 영상을 재생할 수 없어 변환할 수 없다');
+  const v=document.createElement('video');v.src=URL.createObjectURL(f);v.playsInline=true;v.volume=0.0001;v.preload='auto';
+  await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=()=>j(new Error('영상을 열 수 없다'))});
+  const stream=v.captureStream?v.captureStream():v.mozCaptureStream();
+  const vbps=Math.max(2e6,Math.min(10e6,Math.floor(MAXB*8*0.85/Math.max(1,dur))-192e3));
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:vbps,audioBitsPerSecond:192e3}),chunks=[];
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const tick=setInterval(()=>onp(Math.min(1,v.currentTime/dur)),500);
+  try{rec.start(1000);await v.play();await new Promise(r=>v.onended=r);rec.stop();await new Promise(r=>rec.onstop=r)}finally{clearInterval(tick);v.pause()}
+  const out=new File([new Blob(chunks,{type:'video/mp4'})],f.name.replace(/\.\w+$/,'')+'_h264.mp4',{type:'video/mp4'});
+  // verify: really H.264 and really paints frames
+  if((await videoCodec(out))!=='h264')throw new Error('변환 결과가 H.264가 아니다');
+  if(!(await canDecode(URL.createObjectURL(out),out)))throw new Error('변환 결과 재생 확인 실패');
+  return out}
 async function shrinkImage(f){
   const b=await createImageBitmap(f),sc=Math.min(1,3840/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*sc);c.height=Math.round(b.height*sc);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return new File([blob],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'});
@@ -969,7 +987,12 @@ async function addFiles(fl){
     if(kind==='image'&&/heic|heif|tiff?$/i.test(f.type+' '+f.name)){fail.push(f.name+': HEIC·TIFF 이미지는 Chrome·Edge에서 보이지 않는다. JPG나 PNG로 변환해 올려야 한다');continue}
     let m=await loadMediaUrl(kind,URL.createObjectURL(f));
     if(m.err){fail.push(f.name+': 이 브라우저에서 재생할 수 없는 형식 (mp4/H.264 또는 webm 권장)');continue}
-    if(kind==='video'){const cd=await videoCodec(f);if(cd==='hevc'||cd==='av1'){fail.push(f.name+': '+CODEC_MSG);continue}}
+    if(kind==='video'){const cd=await videoCodec(f);if(cd==='hevc'||cd==='av1'){
+      const name=f.name;
+      try{alert(`${name}\n\n${cd==='hevc'?'HEVC(H.265)':'AV1'} 영상이라 많은 참가자 환경에서 화면이 나오지 않는다. 모든 환경에서 재생되는 H.264로 자동 변환한다.\n\n영상 길이(약 ${Math.ceil(m.dur||0)}초)만큼 걸린다. 변환이 끝날 때까지 이 탭을 앞에 띄워 두어야 한다.`);
+        const od=m.dur;f=await toH264(f,m.dur,p=>toast(`${name} H.264로 변환 중 ${Math.round(p*100)}%`));m=await loadMediaUrl(kind,URL.createObjectURL(f));if(!(isFinite(m.dur)&&m.dur>0))m.dur=od;
+        if(m.err){throw new Error('변환 파일을 열 수 없다')}toast(`${name} 변환 완료 (${MB(f.size)})`)}
+      catch(e){fail.push(name+': 자동 변환 실패 ('+e.message+'). '+CODEC_MSG);continue}}}
     if(f.size>MAXB){
       try{
         if(kind==='video'){if(typeof MediaRecorder==='undefined')throw new Error('이 브라우저는 압축을 지원하지 않는다');
@@ -1017,8 +1040,11 @@ $('#repStimIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';i
   if(kind!==cur.type)return toast(cur.type==='video'?'영상 파일로만 교체할 수 있다':'이미지 파일로만 교체할 수 있다');
   if(kind==='image'&&/heic|heif|tiff?$/i.test(f.type+' '+f.name))return toast('HEIC·TIFF는 JPG나 PNG로 변환해 올려야 한다');
   if(f.size>MAXB)return toast('50MB 이하 파일만 교체할 수 있다');
-  if(kind==='video'){const cd=await videoCodec(f);if(cd==='hevc'||cd==='av1')return alert(CODEC_MSG)}
-  const m=await loadMediaUrl(kind,URL.createObjectURL(f));if(m.err)return toast('이 파일을 열 수 없다');
+  let m=await loadMediaUrl(kind,URL.createObjectURL(f));if(m.err)return toast('이 파일을 열 수 없다');
+  if(kind==='video'){const cd=await videoCodec(f);if(cd==='hevc'||cd==='av1'){const od=m.dur;
+    try{alert(`${cd==='hevc'?'HEVC(H.265)':'AV1'} 영상이라 H.264로 자동 변환한 뒤 교체한다. 영상 길이(약 ${Math.ceil(m.dur||0)}초)만큼 걸리니 이 탭을 앞에 띄워 두어야 한다.`);
+      f=await toH264(f,m.dur,p=>toast(`H.264로 변환 중 ${Math.round(p*100)}%`));m=await loadMediaUrl(kind,URL.createObjectURL(f));if(!(isFinite(m.dur)&&m.dur>0))m.dur=od}
+    catch(e){return alert('자동 변환 실패 ('+e.message+').\n\n'+CODEC_MSG)}}}
   if(Math.abs(m.w/m.h-cur.w/cur.h)>.02&&!confirm('화면 비율이 원래 파일과 다르다. AOI 위치가 어긋날 수 있다. 계속하시겠습니까?'))return;
   toast('교체 중…');const up=await sb.storage.from(BUCKET).upload(cur.storage_path,f,{contentType:f.type,upsert:true});if(up.error)return toast('교체 실패: '+up.error.message);
   const patch={w:m.w,h:m.h,name:f.name};if(kind==='video')patch.dur=m.dur;const{error}=await sb.from('gaze_stimuli').update(patch).eq('id',cur.id);if(error)return toast(error.message);
