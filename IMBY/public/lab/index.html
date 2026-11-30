@@ -244,6 +244,12 @@ body h1,body h2{color:var(--text2)}
 .lk7dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#f7f8f8;border:2px solid #121213}
 .lk7ax{display:flex;justify-content:space-between;font-size:11px;color:#8b8b90;margin-bottom:4px}
 @media print{.lk7bar{background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}.lk7ci{background:#999}.lk7dot{background:#111;border-color:#fff}}
+.fpage{margin-top:14px}
+.fphead{font-size:12.5px;font-weight:600;margin-bottom:6px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;max-width:760px}
+.fcell img{width:100%;max-height:230px;object-fit:contain;display:block;border-radius:4px;background:#000}
+.fcell span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+@media print{#fidx>p{display:none}.fpage{break-before:page;break-inside:avoid;margin:0}.fgrid{max-width:none;gap:4mm 5mm}.fcell img{max-height:52mm}.fcell span{color:#555!important}.fphead{color:#111}}
 .ctip{position:absolute;pointer-events:none;background:#0e0e0f;border:1px solid #2c2d30;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.55;color:#e3e4e6;white-space:nowrap;z-index:5;display:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .ctip .muted{color:#8b8b90}
 .cline{position:absolute;width:1px;background:#62666d;pointer-events:none;display:none}
@@ -427,7 +433,7 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-rep">
   <div class="print-head"><img class="mlogo" src="logo.svg" alt=""><span id="printMeta"></span></div>
-  <div class="row"><h1>데이터 리포트</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" onclick="window.print()">PDF로 인쇄</button></div>
+  <div class="row"><h1>데이터 리포트</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" id="repPrint">PDF로 인쇄</button></div>
   <p class="sub">포함된 참가자로만 계산해요. 아래 표에서 체크를 바꾸면 모든 결과가 다시 계산돼요.</p>
   <h2>1. 표본과 데이터 품질</h2>
   <div class="kpis" id="repKpi"></div>
@@ -456,6 +462,8 @@ body h1,body h2{color:var(--text2)}
   </div>
   <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 영역 주시 비율</b> <span class="muted small">— 0.5초마다 그 영역을 본 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
   <div class="card mt"><b style="font-weight:500">고정 지속시간 분포</b> <span class="muted small">— 이 자극물의 모든 고정</span><canvas class="chart" id="chHist"></canvas></div>
+  <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">6. 시간대별 프레임 인덱스 <span class="muted small" style="font-weight:400">— 0.5초 간격 · 각 시점 ±0.5초의 고정 · 페이지당 8장</span></h2><div class="spacer"></div><button class="btn sm" id="fidxBtn">프레임 인덱스 만들기</button></div>
+  <div id="fidx"><p class="muted small">버튼을 누르거나 PDF로 인쇄하면 만들어져요.</p></div>
 </section>
 
 <section class="view" id="v-set">
@@ -770,10 +778,10 @@ let WAIT=[];
 async function loadWaitlist(){const{data,error}=await sb.from('gaze_waitlist').select('*').order('consented_at',{ascending:false});if(error){$('#wlTable').innerHTML=`<tr><td class="muted">${esc(error.message)}</td></tr>`;return}WAIT=data||[];renderWaitlist()}
 function renderWaitlist(){const today=new Date().toISOString().slice(0,10);
   $('#wlCount').textContent=`${WAIT.length}명`;
-  $('#wlTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>신청한 연구</th><th>신청 일시</th><th>삭제 예정</th><th></th></tr>'+
-    (WAIT.map(w=>`<tr><td class="mono">${maskPhone(w.phone)}</td><td>${w.instagram?'@'+esc(w.instagram):'—'}</td><td>${esc(STUDIES.find(s=>s.id===w.source_study)?.title||'—')}</td><td class="muted">${new Date(w.consented_at).toLocaleDateString('ko-KR')}</td><td class="${w.delete_after<=today?'':'muted'}">${w.delete_after}</td><td><button class="btn sm" data-wdel="${w.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">아직 신청자가 없어요</td></tr>');
+  $('#wlTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>신청 경로</th><th>신청 당시 연구</th><th>신청 일시</th><th>삭제 예정</th><th></th></tr>'+
+    (WAIT.map(w=>`<tr><td class="mono">${maskPhone(w.phone)}</td><td>${w.instagram?'@'+esc(w.instagram):'—'}</td><td>${w.via==='closed'?'<span class="tag">마감 화면</span>':w.via==='after'?'<span class="tag ok">참여 후</span>':'—'}</td><td>${esc(STUDIES.find(s=>s.id===w.source_study)?.title||'—')}</td><td class="muted">${new Date(w.consented_at).toLocaleDateString('ko-KR')}</td><td class="${w.delete_after<=today?'':'muted'}">${w.delete_after}</td><td><button class="btn sm" data-wdel="${w.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">아직 신청자가 없어요</td></tr>');
   $$('[data-wdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 신청자 연락처를 영구 삭제할까요?'))return;const{error}=await sb.from('gaze_waitlist').delete().eq('id',b.dataset.wdel);if(error)return toast(error.message);loadWaitlist()})}
-$('#wlCsv').onclick=()=>{const L=['phone,instagram,source_study,consented_at,delete_after'];WAIT.forEach(w=>L.push([w.phone||'',w.instagram||'',csvq(STUDIES.find(s=>s.id===w.source_study)?.title||''),w.consented_at,w.delete_after].join(',')));dl('next_study_notify.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
+$('#wlCsv').onclick=()=>{const L=['phone,instagram,via,source_study,consented_at,delete_after'];WAIT.forEach(w=>L.push([w.phone||'',w.instagram||'',w.via||'',csvq(STUDIES.find(s=>s.id===w.source_study)?.title||''),w.consented_at,w.delete_after].join(',')));dl('next_study_notify.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
 $('#wlPurge').onclick=async()=>{const today=new Date().toISOString().slice(0,10),ids=WAIT.filter(w=>w.delete_after<=today).map(w=>w.id);if(!ids.length)return toast('보관 기한 지난 항목이 없어요');if(!confirm(`보관 기한이 지난 ${ids.length}건을 영구 삭제할까요?`))return;const{error}=await sb.from('gaze_waitlist').delete().in('id',ids);if(error)return toast(error.message);loadWaitlist()};
 
 /* ---- researcher: gift-card pool ---- */
@@ -1042,7 +1050,7 @@ function medSeries(stim,R){const Dur=stimDur(stim),out=[];const S=R.map(r=>sampl
   for(let T=0;T<=Dur+1e-6;T+=.1){const pts=[];S.forEach(v=>{const w=v.filter(s=>s.t>=T-.25&&s.t<T+.25);if(w.length>=3)pts.push([median(w.map(s=>s.x)),median(w.map(s=>s.y))])});
     out.push(pts.length>=2?{t:T,x:median(pts.map(p=>p[0])),y:median(pts.map(p=>p[1])),n:pts.length}:{t:T,n:pts.length})}
   return out}
-function drawMedian(ctx,T,ox,oy,c){if(!MEDSER||!$('#medOn').checked)return;const i=Math.min(MEDSER.length-1,Math.max(0,Math.round(T/.1))),trail=MEDSER.slice(Math.max(0,i-15),i+1);
+function drawMedian(ctx,T,ox,oy,c,force){if(!MEDSER||(!force&&!$('#medOn').checked))return;const i=Math.min(MEDSER.length-1,Math.max(0,Math.round(T/.1))),trail=MEDSER.slice(Math.max(0,i-15),i+1);
   ctx.lineWidth=2.5;ctx.strokeStyle='#ffffff';ctx.globalAlpha=.85;ctx.beginPath();let on=false;trail.forEach(m=>{if(m.x==null){on=false;return}const X=ox+m.x*c.w,Y=oy+m.y*c.h;on?ctx.lineTo(X,Y):ctx.moveTo(X,Y);on=true});ctx.stroke();ctx.globalAlpha=1;
   const m=MEDSER[i];if(m.x==null)return;const X=ox+m.x*c.w,Y=oy+m.y*c.h;
   ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(X,Y,8.5,0,7);ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(X,Y,8.5,0,7);ctx.stroke();
@@ -1287,8 +1295,44 @@ function lineSync(sel,stim,D){const{x,W,H}=cv2d(sel),L=40,B=22,vals=D.map(d=>d.d
 // Report heatmap. Images: one cumulative map. Videos: the video plays with a time-resolved map (fixations within
 // ±0.5 s of the current frame, same method as the results view); a toggle switches to the whole-video cumulative map.
 let REPHM='win',repEl=null,repStim=null,repR=[],repRef={};
+// Frame index for the PDF: every 0.5 s, one gaze-plot set and one heatmap set, 8 frames (2 x 4) per page.
+// Each frame shows the stimulus at time T with fixations from T±0.5 s (same window as the report heatmap).
+let FIDX_KEY=null;
+async function buildFrameIndex(){
+  const stim=repStim,R=repR,box=$('#fidx'),btn=$('#fidxBtn');if(!stim)return;
+  const key=stim.id+':'+R.map(r=>r.s.id).join(',');if(FIDX_KEY===key&&box.querySelector('.fpage'))return;
+  if(!R.length){box.innerHTML='<p class="muted small">포함된 참가자가 없어요.</p>';return}
+  btn.disabled=true;btn.textContent='만드는 중…';
+  try{
+    const blob=await (await fetch(await signedUrl(stim.storage_path))).blob(),url=URL.createObjectURL(blob),m=await loadMediaUrl(stim.type,url),el=m.el,vid=stim.type==='video';
+    const W=480,H=Math.round(W*stim.h/stim.w),GW=240,GH=Math.max(16,Math.round(GW*stim.h/stim.w)),ref=repVidRef(GW,GH),Dur=stimDur(stim);
+    const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),saveMed=MEDSER;MEDSER=R.length>=2?medSeries(stim,R):null;
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d'),heat=[],plot=[];
+    const seek=T=>new Promise(r=>{if(!vid)return r();const done=()=>{el.removeEventListener('seeked',done);r()};el.addEventListener('seeked',done);el.currentTime=Math.min(T,Math.max(0,(el.duration||Dur)-.05));setTimeout(done,1500)});
+    const stamp=T=>{const t=f2(T,1)+'s';ctx.font='600 13px Inter';const w=ctx.measureText(t).width+12;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(6,H-26,w,20);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,12,H-16)};
+    const times=[];for(let T=0;T<=Dur+1e-6;T+=.5)times.push(+T.toFixed(2));
+    for(let k=0;k<times.length;k++){const T=times[k];await seek(T);btn.textContent=`만드는 중 ${Math.round(k/times.length*100)}%`;
+      const win=[T-.5,T+.5];
+      ctx.drawImage(el,0,0,W,H);const g=density(rows,GW,GH,win);paintHeat(ctx,g,GW,GH,Math.max(gmax(g),ref),0,0,W,H);stamp(T);heat.push(cv.toDataURL('image/jpeg',.82));
+      ctx.drawImage(el,0,0,W,H);
+      R.forEach((r,ri)=>{const col=COLORS[ri%7],f=r.fix.filter(x=>x.t+x.d>=win[0]&&x.t<=win[1]);if(!f.length)return;
+        ctx.strokeStyle=col;ctx.globalAlpha=.7;ctx.lineWidth=1.2;ctx.beginPath();f.forEach((p,i)=>{const X=p.x*W,Y=p.y*H;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();
+        f.forEach(p=>{ctx.globalAlpha=.6;ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x*W,p.y*H,3+Math.sqrt(p.d)*9,0,7);ctx.fill()});ctx.globalAlpha=1});
+      drawMedian(ctx,T,0,0,{w:W,h:H},true);stamp(T);plot.push(cv.toDataURL('image/jpeg',.82))}
+    MEDSER=saveMed;URL.revokeObjectURL(url);
+    const pages=(arr,label)=>{let h='';for(let i=0;i<arr.length;i+=8){const t0=times[i],t1=times[Math.min(arr.length-1,i+7)];
+      h+=`<div class="fpage"><div class="fphead">${label} · ${Math.floor(i/8)+1}/${Math.ceil(arr.length/8)} <span class="muted" style="font-weight:400">(${f2(t0,1)}–${f2(t1,1)}초)</span></div><div class="fgrid">`+
+        arr.slice(i,i+8).map((u,j)=>`<div class="fcell"><img src="${u}" alt=""><span>${f2(times[i+j],1)}초 · 고정 ${f2(Math.max(0,times[i+j]-.5),1)}–${f2(times[i+j]+.5,1)}초</span></div>`).join('')+'</div></div>'}return h};
+    box.innerHTML=`<p class="muted small">${esc(stim.name)} · ${times.length}개 시점 · 참가자 ${new Set(R.map(r=>r.s.id)).size}명 · 시선 플롯의 색 = 참가자, 흰 원 = 전체 중앙값(Median)</p>`+pages(plot,'시선 플롯')+pages(heat,'히트맵');
+    FIDX_KEY=key;
+  }catch(e){box.innerHTML='<p class="muted small">프레임 인덱스를 만들지 못했어요. 새로고침 후 다시 시도해 주세요.</p>'}
+  finally{btn.disabled=false;btn.textContent='프레임 인덱스 다시 만들기'}
+}
+$('#fidxBtn').onclick=()=>{FIDX_KEY=null;buildFrameIndex()};
+$('#repPrint').onclick=async()=>{const b=$('#repPrint');b.disabled=true;b.textContent='준비 중…';try{await buildFrameIndex()}finally{b.disabled=false;b.textContent='PDF로 인쇄'}window.print()};
 async function drawRepHeat(stim,R){
   const st=$('#repHeatStage');st.querySelectorAll('img,video').forEach(e=>e.remove());let m;repEl=null;repStim=stim;repR=R;repRef={};
+  {const k=stim.id+':'+R.map(r=>r.s.id).join(',');if(k!==FIDX_KEY){FIDX_KEY=null;$('#fidx').innerHTML='<p class="muted small">버튼을 누르거나 PDF로 인쇄하면 만들어져요.</p>';$('#fidxBtn').textContent='프레임 인덱스 만들기'}}
   MOMENT_HOT=null;$('#repHeatTabs').classList.toggle('hide',stim.type!=='video');$('#repHeatNote').textContent=stim.type==='video'?(REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점'):'— σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';
   try{m=await loadMediaUrl(stim.type,await signedUrl(stim.storage_path))}catch(e){return}
   const el=m.el;repEl=el;st.prepend(el);
@@ -1683,7 +1727,7 @@ async function contactStep(code,st,SET){
       if(!$('#ctAgree').checked){toast('개인정보 수집·이용에 동의해야 제출할 수 있어요');return false}
       const{error}=await sb.rpc('gaze_submit_contact',{p_code:code,p:{phone:ph||null,instagram:ig||null,reward:false,result:true,consent:true,version:CONSENT_VER}});
       if(error){toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요');return false}
-      if($('#ctNext').checked)await sb.rpc('gaze_join_waitlist',{p_code:code,p:{phone:ph||null,instagram:ig||null,consent:true,version:WL_VER}});return true}}]);
+      if($('#ctNext').checked)await sb.rpc('gaze_join_waitlist',{p_code:code,p:{phone:ph||null,instagram:ig||null,consent:true,version:WL_VER,via:'after'}});return true}}]);
   if(r)toast('연락처를 받았어요. 감사합니다');
 }
 /* ---- next-study notification signup (participant side) ---- */
@@ -1705,7 +1749,7 @@ async function submitWaitlist(code){
   if(ph&&!/^01[016789]\d{7,8}$/.test(ph)){toast('휴대전화 번호 형식을 확인해 주세요');return false}
   if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig)){toast('인스타그램 아이디는 영문·숫자·.·_ 만 쓸 수 있어요');return false}
   if(!$('#wlAgree').checked){toast('개인정보 수집·이용에 동의해야 신청할 수 있어요');return false}
-  const{error}=await sb.rpc('gaze_join_waitlist',{p_code:code,p:{phone:ph||null,instagram:ig||null,consent:true,version:WL_VER}});
+  const{error}=await sb.rpc('gaze_join_waitlist',{p_code:code,p:{phone:ph||null,instagram:ig||null,consent:true,version:WL_VER,via:'closed'}});
   if(error){toast('신청하지 못했어요. 잠시 후 다시 시도해 주세요');return false}return true}
 async function closedScreen(code,st){
   PSTEP=0;
