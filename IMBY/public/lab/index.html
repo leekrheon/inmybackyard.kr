@@ -439,6 +439,7 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
         <div class="card mt"><label class="muted small">정답 브랜드명 (시청 후 회상 자동 채점용)</label><input id="stimBrand" placeholder="예: 스타벅스, Starbucks" style="width:100%;margin-top:6px"><p class="muted small" style="margin-top:6px">여러 표기는 쉼표로 구분한다. 참가자에게는 보이지 않는다.</p></div>
         <div class="card mt" id="imgDurCard"><label class="muted small">이 이미지 제시 시간(초)</label><input type="number" id="stimDur" min="2" max="60" step="1" style="width:100%;margin-top:6px"></div>
         <div class="card mt hide" id="demoWarn" style="font-size:12.5px;line-height:1.6;color:var(--text2)"></div>
+        <button class="btn mt" style="width:100%" id="repStimFile">영상·이미지 파일 교체 (자극물·AOI·데이터 유지)</button><input type="file" id="repStimIn" accept="image/*,video/*" hidden>
         <button class="btn mt" style="width:100%" id="delStim">이 자극물 삭제</button>
         <p class="muted small mt">웹캠 오차(2–4°)를 감안해 영역은 넉넉하게, 서로 간격을 두고 그린다.</p>
       </div>
@@ -881,7 +882,8 @@ $('#rwReload').onclick=loadRewards;
 const normTxt=t=>String(t||'').toLowerCase().replace(/[\s\-_.·,'"()（）]/g,'');
 // automatic recall scoring: any comma-separated alias of the correct brand found in the answer (or vice versa, min 2 chars)
 function recallHit(ans,brand){const a=normTxt(ans);if(!a||!brand)return null;return brand.split(',').map(normTxt).filter(b=>b.length>=2).some(b=>a.includes(b)||(a.length>=2&&b.includes(a)))}
-function surveyRows(stim){return SESS.filter(passes).flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey).map(t=>({s,t,v:t.survey})))}
+// responses where the participant said the ad did not display properly are left out of the summary
+function surveyRows(stim){return SESS.filter(passes).flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey&&(t.survey.vis||'ok')==='ok').map(t=>({s,t,v:t.survey})))}
 let SV_I=0,SV_STIM=null;
 function renderSurvey(stim){
   const R=surveyRows(stim),box=$('#repSurvey');if(!box)return;
@@ -950,12 +952,19 @@ async function shrinkImage(f){
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return new File([blob],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'});
 }
 const MB=b=>(b/1048576).toFixed(1)+'MB';
+// Read the sample-description fourcc of an mp4/mov. The researcher's browser may decode HEVC (e.g. Safari on Mac) while
+// many participants' browsers (Chrome/Edge on Windows, Firefox) cannot: they play the sound but show no picture.
+async function videoCodec(f){if(!/mp4|quicktime|m4v/i.test(f.type+f.name))return'other';
+  const buf=new Uint8Array(await f.arrayBuffer()),find=t=>{const a=t.charCodeAt(0),b=t.charCodeAt(1),c=t.charCodeAt(2),d=t.charCodeAt(3);for(let i=0;i<buf.length-4;i++)if(buf[i]===a&&buf[i+1]===b&&buf[i+2]===c&&buf[i+3]===d)return true;return false};
+  if(find('hvc1')||find('hev1'))return'hevc';if(find('av01'))return'av1';if(find('avc1')||find('avc3'))return'h264';return'unknown'}
+const CODEC_MSG='영상 코덱이 HEVC(H.265) 또는 AV1이다. 윈도우 Chrome·Edge 등 많은 참가자 환경에서 소리만 나오고 화면이 나오지 않는다. H.264(mp4)로 변환해 다시 올려야 한다. (예: ffmpeg -i 원본.mp4 -c:v libx264 -pix_fmt yuv420p -c:a aac 변환.mp4)';
 async function addFiles(fl){
   let okN=0,fail=[];
   for(let f of fl){
     const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind){fail.push(f.name+': 지원하지 않는 형식');continue}
     let m=await loadMediaUrl(kind,URL.createObjectURL(f));
     if(m.err){fail.push(f.name+': 이 브라우저에서 재생할 수 없는 형식 (mp4/H.264 또는 webm 권장)');continue}
+    if(kind==='video'){const cd=await videoCodec(f);if(cd==='hevc'||cd==='av1'){fail.push(f.name+': '+CODEC_MSG);continue}}
     if(f.size>MAXB){
       try{
         if(kind==='video'){if(typeof MediaRecorder==='undefined')throw new Error('이 브라우저는 압축을 지원하지 않는다');
@@ -998,6 +1007,16 @@ async function openAoi(s){$('#stimBrand').value=s.brand||'';
 }
 $('#aoiScrub').oninput=e=>{if(aoiMedia&&cur.type==='video')aoiMedia.currentTime=cur.dur*e.target.value/1000};
 $('#stimDur').onchange=e=>{saveStim(cur,{dur:Math.max(2,+e.target.value||7)});renderStims()};
+$('#repStimFile').onclick=()=>{if(cur)$('#repStimIn').click()};
+$('#repStimIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;const kind=f.type.startsWith('video/')?'video':f.type.startsWith('image/')?'image':null;
+  if(kind!==cur.type)return toast(cur.type==='video'?'영상 파일로만 교체할 수 있다':'이미지 파일로만 교체할 수 있다');
+  if(f.size>MAXB)return toast('50MB 이하 파일만 교체할 수 있다');
+  if(kind==='video'){const cd=await videoCodec(f);if(cd==='hevc'||cd==='av1')return alert(CODEC_MSG)}
+  const m=await loadMediaUrl(kind,URL.createObjectURL(f));if(m.err)return toast('이 파일을 열 수 없다');
+  if(Math.abs(m.w/m.h-cur.w/cur.h)>.02&&!confirm('화면 비율이 원래 파일과 다르다. AOI 위치가 어긋날 수 있다. 계속하시겠습니까?'))return;
+  toast('교체 중…');const up=await sb.storage.from(BUCKET).upload(cur.storage_path,f,{contentType:f.type,upsert:true});if(up.error)return toast('교체 실패: '+up.error.message);
+  const patch={w:m.w,h:m.h,name:f.name};if(kind==='video')patch.dur=m.dur;const{error}=await sb.from('gaze_stimuli').update(patch).eq('id',cur.id);if(error)return toast(error.message);
+  Object.assign(cur,patch);urlCache.delete(cur.storage_path);renderStims();openAoi(cur);toast('파일을 교체했다')};
 $('#delStim').onclick=async()=>{if(!cur||!confirm(cur.name+' 을(를) 영구 삭제하시겠습니까?'))return;await sb.storage.from(BUCKET).remove([cur.storage_path]);const{error}=await sb.from('gaze_stimuli').delete().eq('id',cur.id);if(error)return toast(error.message);STIMS=STIMS.filter(s=>s!==cur);cur=null;$('#aoiEd').classList.add('hide');renderStims();counts()};
 const layer=$('#aoiLayer');
 layer.onpointerdown=e=>{if(!cur)return;const c=contentRect(aoiMedia,cur.w,cur.h);drag={c,x0:(e.clientX-c.x)/c.w,y0:(e.clientY-c.y)/c.h,el:document.createElement('div')};drag.el.className='aoi';drag.el.style.borderColor=COLORS[cur.aois.length%7];layer.appendChild(drag.el);layer.setPointerCapture(e.pointerId)};
@@ -1536,7 +1555,7 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 직전 시선 위치 어긋남 → 처음부터 재보정','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'VIDEO-DECODE':'광고 영상 화면이 재생되지 않음 (코덱 미지원 등)','VIDEO-VIS':'참가자가 광고가 정상적으로 보이지 않았다고 응답','GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 직전 시선 위치 어긋남 → 처음부터 재보정','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
 function logIssue(code,detail){ISSUE_LOG.push({type:'issue',code,detail,at:new Date().toISOString()})}
 /* KR/EN view for GazeCloud's English screens: original text is kept; the toggle swaps what is displayed */
@@ -1704,7 +1723,10 @@ runParticipant=async function(code,st,SET){
   showMsg('자료를 준비하고 있어요','잠시만 기다려 주세요');hideCard();
   const stims=[];
   let SURLS={};try{const{data}=await sb.functions.invoke('gaze-sign',{body:{action:'stimuli',code}});SURLS=data?.urls||{}}catch(e){}
-  for(const s of st.stimuli){try{if(!SURLS[s.id])throw new Error('no url');const b=await (await fetch(SURLS[s.id])).blob();stims.push({...s,type:s.kind,url:URL.createObjectURL(b)})}catch(e){console.warn(e)}}
+  for(const s of st.stimuli){try{if(!SURLS[s.id])throw new Error('no url');const b=await (await fetch(SURLS[s.id])).blob();stims.push({...s,type:s.kind,url:URL.createObjectURL(b),blob:b})}catch(e){console.warn(e)}}
+  // preflight: every video must actually decode frames in this browser (HEVC/AV1 often plays sound only)
+  for(const s of stims.filter(x=>x.type==='video')){const ok=await canDecode(s.url,s.blob);if(!ok){hideMsg();logIssue('VIDEO-DECODE',`자극 사전 점검 실패 · ${navigator.userAgent.slice(0,80)}`);
+    await screenCard(`<h3>이 브라우저에서는 영상을 재생할 수 없어요</h3><div><span class="ppcode">VIDEO-DECODE</span><span style="color:#cfcfd2">영상 화면이 표시되지 않음</span></div><p>죄송합니다. 지금 사용 중인 브라우저에서 광고 영상이 화면에 나오지 않아 참여를 진행할 수 없어요. 데이터는 저장되지 않아요.</p><div class="box"><b>최신 Chrome</b> 또는 <b>Safari(Mac)</b>로 같은 링크를 다시 열어 주시면 감사하겠습니다.</div><p class="small" style="color:#999">문의: ${esc(st.contact)}</p>`,[]);return}}
   hideMsg();if(!stims.length)return end('<h3>자료를 불러오지 못했어요</h3><p>인터넷 연결을 확인하고 다시 시도해 주세요.</p>');
   pstep(4);
   await waitLandscape();
@@ -1727,7 +1749,7 @@ runParticipant=async function(code,st,SET){
   try{await document.documentElement.requestFullscreen()}catch(e){}
   PPD=ppdOf(pxPerMm,SET.distCm);
   SET_P=SET;
-  const S={pid,geom:{device:DEVICE,w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
+  const S={pid,geom:{ua:navigator.userAgent.slice(0,200),device:DEVICE,w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
   clearInterval(DEMO_WATCH);let demoHit=false;DEMO_WATCH=setInterval(()=>{const d=document.getElementById('demoid');if(!demoHit&&d&&getComputedStyle(d).display!=='none'){demoHit=true;logIssue('GC-DEMO',`${phase==='trial'?'광고 시청 중':phase==='val'||phase==='cal'?'준비 과정 중':'과제 중'} 추적 중단 (${S.trials.length+(phase==='trial'?1:0)}번째 자극)`)}},500);
   LASTWH=innerWidth+'x'+innerHeight;pstep(6);HEAD={base:null,buf:[],bad:0,maxDev:0,avail:false,warned:false};
   let q=null;
@@ -1919,6 +1941,12 @@ const likert=(name,lo,hi)=>`<div class="lk"><div class="lkrow">${[1,2,3,4,5,6,7]
 async function adSurvey(i,n){
   const t0=performance.now(),out={v:SURVEY_VER};
   pp.classList.remove('dark');
+  const VIS=[['ok','정상적으로 잘 보였어요'],['blank','화면이 파랗거나 검게 나오고 광고가 보이지 않았어요'],['audio','소리만 나오고 화면은 나오지 않았어요'],['partial','중간에 끊기거나 일부만 보였어요']];
+  await screenCard(`<h3>먼저 확인할게요</h3><p>방금 <b>광고 영상(또는 이미지)이 화면에 정상적으로 보였나요?</b></p>${VIS.map(([v,t])=>`<label><input type="radio" name="svVis" value="${v}"> ${t}</label>`).join('')}`,
+    [{t:'다음',v:1,pri:1,check:()=>{const c=ppCard.querySelector('input[name=svVis]:checked');if(!c){toast('하나를 골라 주세요');return false}out.vis=c.value;return true}}]);
+  if(out.vis!=='ok'){logIssue('VIDEO-VIS',`자극 ${i+1}: ${VIS.find(x=>x[0]===out.vis)?.[1]||out.vis}`);
+    await screenCard('<h3>알려 주셔서 감사합니다</h3><p>불편을 드려 죄송합니다. 광고가 제대로 보이지 않은 경우에는 이 광고에 대한 나머지 질문을 생략할게요. 알려 주신 내용은 연구자가 확인해 분석에서 따로 처리합니다.</p>',[{t:'다음',v:1,pri:1}]);
+    out.rtMs=Math.round(performance.now()-t0);hideCard();pp.classList.add('dark');await wait(250);return out}
   await screenCard(`<h3>방금 본 광고에 대한 질문 <span style="font-size:14px;color:#999;font-weight:500">${n>1?`(${i+1}/${n})`:''}</span></h3>
     <p><b>1.</b> 방금 본 광고는 어떤 브랜드(또는 제품)의 광고였나요?</p>
     <input type="text" id="svRecall" maxlength="60" placeholder="떠오르는 이름을 적어 주세요" autocomplete="off">
@@ -1959,6 +1987,21 @@ async function driftCheck(S,i,after){
   if(errDeg>3*1.5&&!after){logIssue('DRIFT',`${errDeg.toFixed(2)}° · 자극 ${i+1} → 처음부터 재보정`);return{bad:true,deg:errDeg}}
   DRIFT={x:(DRIFT.x+dx)/2,y:(DRIFT.y+dy)/2};return null;
 }
+// true when the browser really paints the video: (1) it declares support for the file's codec, and (2) sampled frames are
+// not a uniform colour. An unsupported HEVC file can still "play" with frames that are a solid blue/black picture.
+async function canDecode(url,blob){
+  if(blob){const cd=await videoCodec(new File([blob],'x.mp4',{type:blob.type||'video/mp4'}));const probe=document.createElement('video');
+    if(cd==='hevc'&&!probe.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"')&&!probe.canPlayType('video/mp4; codecs="hev1.1.6.L120.90"'))return false;
+    if(cd==='av1'&&!probe.canPlayType('video/mp4; codecs="av01.0.05M.08"'))return false}
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+  Object.assign(v.style,{position:'fixed',left:'-9999px',width:'160px',height:'90px'});document.body.appendChild(v);
+  const c=document.createElement('canvas');c.width=32;c.height=18;const x=c.getContext('2d',{willReadFrequently:true});
+  const spread=()=>{try{x.drawImage(v,0,0,32,18);const d=x.getImageData(0,0,32,18).data;let mn=[255,255,255],mx=[0,0,0];for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],d[i+k]);mx[k]=Math.max(mx[k],d[i+k])}return Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])}catch(e){return 255}};
+  try{await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=j;setTimeout(j,8000)});if(!v.videoWidth)return false;await v.play();
+    const dur=isFinite(v.duration)?v.duration:4,sp=[];
+    for(const t of [Math.min(1,dur*.2),Math.min(dur*.5,dur-.2)]){await new Promise(r=>{v.onseeked=r;v.currentTime=t;setTimeout(r,1500)});await new Promise(r=>v.requestVideoFrameCallback?v.requestVideoFrameCallback(()=>r()):setTimeout(r,120));sp.push(spread())}
+    const q=v.getVideoPlaybackQuality?.();return v.videoWidth>0&&(!q||q.totalVideoFrames>0)&&Math.max(...sp)>12}
+  catch(e){return false}finally{v.pause();v.remove()}}
 async function present(stim,i){
   const m=await loadMediaUrl(stim.type,stim.url),el=m.el;ppStage.innerHTML='';const sc=Math.min(1,Math.max(.5,+SET_P.stimScale||.85));Object.assign(el.style,{inset:'auto',left:(1-sc)/2*100+'%',top:(1-sc)/2*100+'%',width:sc*100+'%',height:sc*100+'%'});ppStage.appendChild(el);ppStage.style.display='block';hideCard();
   let t0;
@@ -1966,6 +2009,7 @@ async function present(stim,i){
     // start recording only once frames are actually advancing, so no sample is stamped before playback begins
     await new Promise(r=>{const lim=performance.now()+3000,f=()=>(el.currentTime>0||performance.now()>lim)?r():setTimeout(f,30);f()});
     if(el.currentTime===0&&el.paused)logIssue('VIDEO-STALL',`자극 ${i+1}: 재생 시작 안 됨`);
+    {const q=el.getVideoPlaybackQuality?.();if(!el.videoWidth||(q&&q.totalVideoFrames===0))logIssue('VIDEO-DECODE',`자극 ${i+1}: 화면이 그려지지 않음`)}
     CURVID=el;trialBuf=[];phase='trial';t0=performance.now();
     // ends on 'ended', on abort, or as a safety net when the clock has run past the duration (+5 s)
     const lenS=isFinite(el.duration)&&el.duration>0?el.duration:(+stim.dur||60);
