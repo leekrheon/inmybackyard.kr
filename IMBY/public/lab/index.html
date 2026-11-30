@@ -1236,7 +1236,10 @@ function lineSync(sel,stim,D){const{x,W,H}=cv2d(sel),L=40,B=22,vals=D.map(d=>d.d
   if(!vals.length){x.fillStyle='#62666d';x.textAlign='center';x.fillText('참가자 2명 이상이 필요해요',W/2,H/2);return}
   const max=Math.max(1,...vals)*1.15;axes(x,W,H,L,B,max,'°');x.strokeStyle='#e3e4e6';x.lineWidth=1.8;x.beginPath();let started=false;
   D.forEach((d,i)=>{if(d.d==null){started=false;return}const X=L+(W-L)*(i+.5)/D.length,Y=H-B-(H-B-10)*d.d/max;started?x.lineTo(X,Y):x.moveTo(X,Y);started=true});x.stroke();
-  x.fillStyle='#919294';x.textAlign='left';x.textBaseline='top';x.fillText('0s',L,H-B+5);x.textAlign='right';x.fillText(f2(stimDur(stim),1)+'s',W,H-B+5)}
+  // seconds axis: 1/2/5/10/15/30 s steps, roughly 8 labels
+  const Dur=stimDur(stim),step=[1,2,5,10,15,30,60].find(s=>Dur/s<=10)||60;x.fillStyle='#919294';x.textBaseline='top';x.strokeStyle='#2a2a2d';x.lineWidth=1;
+  for(let t=0;t<=Dur+1e-6;t+=step){const X=L+(W-L)*t/Dur;x.beginPath();x.moveTo(X,H-B);x.lineTo(X,H-B+3);x.stroke();if(Dur-t<step*.4&&t>0)continue;x.textAlign=t===0?'left':'center';x.fillText(t+'s',X,H-B+5)}
+  x.textAlign='right';x.fillText(f2(Dur,1)+'s',W,H-B+5)}
 // Report heatmap. Images: one cumulative map. Videos: the video plays with a time-resolved map (fixations within
 // ±0.5 s of the current frame, same method as the results view); a toggle switches to the whole-video cumulative map.
 let REPHM='win',repEl=null,repStim=null,repR=[],repRef={};
