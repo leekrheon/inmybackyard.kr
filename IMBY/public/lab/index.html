@@ -287,7 +287,7 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
 .segtop{margin-bottom:2mm}.segtop td{vertical-align:middle!important}.segth img{width:30mm;display:block;border-radius:2px}
 .segcap{font-size:8.3pt;line-height:1.45;margin-top:1.2mm}.segcap b{display:block;font-weight:600}.segcap span{display:block;color:#444}
 @media print{
-  @page{size:A4;margin:14mm 13mm 15mm;@bottom-left{content:"Logical Creative Laboratory · Eye-Tracking Report";font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}@bottom-right{content:counter(page) " / " counter(pages);font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}}
+  @page{size:A4;margin:14mm 13mm 15mm;@bottom-left{content:"약식 분석 보고서 (Preliminary) · 웹캠 기반 측정으로 정밀도에 한계가 있음 · Logical Creative Laboratory";font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}@bottom-right{content:counter(page) " / " counter(pages);font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}}
   html,body{overflow:visible!important;height:auto!important;background:#fff!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:9.5pt;letter-spacing:-.015em}
   #v-rep,#v-rep *{letter-spacing:-.015em}
   .side,.top,.btn,#auth,#pp,#curtain,.toast,#gcLang,.noprint,#repStim,#v-rep>.sub,#v-rep h1{display:none!important}
@@ -306,6 +306,8 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
   .pc-kicker{font-size:8.5pt;letter-spacing:.04em;color:#6b6b6b!important;text-transform:none}
   .pc-title{font-size:20pt;font-weight:700;margin:2mm 0 5mm;line-height:1.25}
   .pc-facts{display:grid;grid-template-columns:1fr;gap:1.6mm}
+  .pc-badge{display:inline-block;font-weight:600;font-size:8pt;padding:.4mm 2mm;margin-right:2.5mm;border:.6pt solid #555;border-radius:3px;color:#333!important}
+  .pc-note{margin-top:5mm;padding:3mm 3.5mm;background:#f4f4f4;border-radius:4px;font-size:8.6pt;line-height:1.6;color:#333!important}.pc-note b{display:block;margin-bottom:.8mm}
   .pc-facts div{display:grid;grid-template-columns:26mm 1fr;font-size:9pt}
   .pc-facts span{color:#6b6b6b!important}.pc-facts b{font-weight:500}
   /* section headings */
@@ -509,7 +511,7 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
 
 <section class="view" id="v-rep">
   <div class="print-head"><img class="mlogo" src="logo.svg" alt=""><span id="printMeta"></span></div>
-  <div class="print-cover"><div class="pc-kicker">Eye-Tracking Analysis Report · 시선 추적 분석 보고서</div><div class="pc-title" id="pcTitle"></div><div class="pc-facts" id="pcFacts"></div></div>
+  <div class="print-cover"><div class="pc-kicker"><span class="pc-badge">약식 · Preliminary</span>Preliminary Eye-Tracking Report · 약식 시선 추적 분석 보고서</div><div class="pc-title" id="pcTitle"></div><div class="pc-facts" id="pcFacts"></div><div class="pc-note"><b>약식 분석 보고서</b> 이 보고서는 연구실용 시선 추적 장비가 아니라 참가자 개인 웹캠으로 측정한 결과를 정리한 약식 보고서다. 측정 오차는 평균 약 2–3° 시각도(60cm 거리 기준 화면 위 약 2–3cm)로 전문 장비보다 정밀도가 낮고, 표본도 적다. 따라서 모든 수치는 개별 요소의 정밀한 위치가 아니라 화면 영역 단위의 주의 경향으로 해석해야 하며, 최종 의사결정에는 추가 검증이 필요하다.</div></div>
   <div class="row"><h1>데이터 리포트</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" id="repPrint">PDF로 인쇄</button></div>
   <p class="sub">포함된 참가자로만 계산한다. 아래 표에서 체크를 바꾸면 모든 결과가 다시 계산된다.</p>
   <h2>1. 표본과 데이터 품질</h2>
@@ -1388,7 +1390,7 @@ function aoiMetrics(stim,sess,trial){
 function repRows(stim){const out=[];SESS.filter(passes).forEach(s=>s.trials.filter(t=>t.stimId===stim.id).forEach(t=>out.push({s,t,m:aoiMetrics(stim,s,t),fix:fixations(t,s)})));return out}
 const f2=(x,d=2)=>x==null||!isFinite(x)?'—':x.toFixed(d);
 function renderReport(){
-  if(!study)return;$('#printMeta').innerHTML=`Logical Creative Laboratory<br>${esc(study.title)} · ${new Date().toLocaleDateString('ko-KR')}`;const inc=SESS.filter(passes),Q=k=>stats(inc.map(s=>s.quality?.[k]));
+  if(!study)return;$('#printMeta').innerHTML=`Logical Creative Laboratory · <b>약식 분석 보고서</b><br>${esc(study.title)} · ${new Date().toLocaleDateString('ko-KR')}`;const inc=SESS.filter(passes),Q=k=>stats(inc.map(s=>s.quality?.[k]));
   $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
   $('#repPart').innerHTML='<tr><th class="noprint">포함</th><th>성함</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr class="${s.excluded?'off':''}"><td class="noprint"><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${nameCell(s.pid)}${s.excluded?' <span class="tag">제외</span>':''}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
   $$('[data-inc]').forEach(c=>c.onchange=async()=>{await setExcluded(c.dataset.inc,!c.checked);renderReport()});
@@ -1556,7 +1558,7 @@ function buildPrintHeat(){const stim=repStim,R=repR;if(!stim)return Promise.reso
       const ranked=segs.filter(sg=>sg.sync!=null).slice().sort((a,b)=>a.sync-b.sync),rk=new Map(ranked.map((sg,i)=>[sg,i+1]));
       const lab=sg=>`${f2(sg.t0,1)}–${f2(sg.t1,1)}초`,top3=ranked.slice(0,3),low=ranked.at(-1);
       const thumb=sg=>`<img src="${sg.img}" alt="">`;
-      $('#repSegPrint').innerHTML=`<div class="seghead">어느 장면에서 집중도가 높았나 <span>영상을 ${f2(seg,1)}초 구간으로 나눠, 시청자 시선이 한곳에 모인 정도(시선 일치도, 낮을수록 집중)로 순위를 매겼다.</span></div>`+
+      $('#repSegPrint').innerHTML=`<div class="seghead">어느 장면에서 집중도가 높았나 <span>영상을 ${f2(seg,1)}초 구간으로 나눠, 시청자 시선이 한곳에 모인 정도(시선 일치도, 낮을수록 집중)로 순위를 매겼다. 약식 측정이므로 순위는 경향으로 본다.</span></div>`+
         (top3.length?`<div class="segsum"><b>요약</b> 가장 집중도가 높았던 장면은 <b>${lab(top3[0])}</b>로, 참가자 ${f2(top3[0].top?.pct||0,0)}%가 <b>${esc(top3[0].where||'같은 곳')}</b>${josa(top3[0].where||'같은 곳')} 봤다.${low&&low!==top3[0]?` 시선이 가장 흩어진 장면은 <b>${lab(low)}</b>(일치도 ${f2(low.sync,1)}°)이다.`:''}</div>
         <table class="segtop"><tr><th>순위</th><th>장면</th><th>구간</th><th>가장 많이 본 곳</th><th>본 참가자</th><th>시선 일치도</th><th>평균 고정</th></tr>${top3.map((sg,i)=>`<tr><td><b>${i+1}</b></td><td class="segth">${thumb(sg)}</td><td>${lab(sg)}</td><td>${esc(sg.where||'—')}</td><td>${sg.top?f2(sg.top.pct,0)+'%':'—'}</td><td>${f2(sg.sync,1)}°</td><td>${sg.fixMs?f2(sg.fixMs,0)+'ms':'—'}</td></tr>`).join('')}</table>`:'')+
         `<div class="seghead" style="margin-top:5mm">전체 구간 <span>각 장면은 구간 가운데 프레임 · 색 = 그 구간 고정 밀도(모든 구간 같은 척도) · 흰 점 = 가장 많이 본 곳</span></div><div class="seggrid">`+
