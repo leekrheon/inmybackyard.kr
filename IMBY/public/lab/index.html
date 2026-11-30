@@ -1302,7 +1302,7 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
 function logIssue(code,detail){ISSUE_LOG.push({type:'issue',code,detail,at:new Date().toISOString()})}
 /* KR/EN view for GazeCloud's English screens: original text is kept; the toggle swaps what is displayed */
@@ -1313,7 +1313,7 @@ document.querySelectorAll('#gcLang button').forEach(b=>b.onclick=()=>{gcLang=b.d
 
 const prog=p=>$('#ppProg').style.width=(p*100)+'%';
 // video time shown on screen at capture moment `ts` (page clock); null when no video is playing
-let CURVID=null;
+let CURVID=null,DEMO_WATCH=null;
 const vclock=ts=>CURVID&&!CURVID.paused?Math.max(0,CURVID.currentTime-(performance.now()-ts)/1000):null;
 function onGaze(g){
   // GazeCloud results arrive in network bursts; g.time is the frame's capture time (epoch ms). Map it onto the
@@ -1437,7 +1437,7 @@ async function runParticipant(code,st,SET){
 // card step needs live slider binding; re-implement runParticipant flow cleanly here
 runParticipant=async function(code,st,SET){
   aborted=false;offset={x:0,y:0};prog(0);
-  const end=msg=>{phase='idle';try{GazeCloudAPI.StopEyeTracking()}catch(e){}hideMsg();cross.style.display='none';tgt.style.display='none';$('#lost').style.display='none';prog(0);ppStage.style.display='none';pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});screenCard(msg||'<h3>종료되었습니다</h3><p>창을 닫으셔도 됩니다.</p>',[])};
+  const end=msg=>{phase='idle';clearInterval(DEMO_WATCH);try{GazeCloudAPI.StopEyeTracking()}catch(e){}hideMsg();cross.style.display='none';tgt.style.display='none';$('#lost').style.display='none';prog(0);ppStage.style.display='none';pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});screenCard(msg||'<h3>종료되었습니다</h3><p>창을 닫으셔도 됩니다.</p>',[])};
   ISSUE_LOG=[];pstep(1);
   await screenCard(`<h3>${esc(st.cover_title)}</h3><p>${esc(st.cover_text)}</p><div class="box">진행 순서: 참여 동의 → 화면 크기 맞추기 → 점 집중 과제 → 이미지·영상 보기 → 마무리 안내<br>노트북이나 데스크톱 PC(웹캠 포함)로 참여해 주세요.</div>`,[{t:'다음',v:1,pri:1}]);
   pstep(2);
@@ -1482,6 +1482,7 @@ runParticipant=async function(code,st,SET){
   PPD=ppdOf(pxPerMm,SET.distCm);
   SET_P=SET;
   const S={pid,geom:{device:DEVICE,w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
+  clearInterval(DEMO_WATCH);let demoHit=false;DEMO_WATCH=setInterval(()=>{const d=document.getElementById('demoid');if(!demoHit&&d&&getComputedStyle(d).display!=='none'){demoHit=true;logIssue('GC-DEMO',`${phase==='trial'?'광고 시청 중':phase==='val'||phase==='cal'?'준비 과정 중':'과제 중'} 추적 중단 (${S.trials.length+(phase==='trial'?1:0)}번째 자극)`)}},500);
   LASTWH=innerWidth+'x'+innerHeight;pstep(6);HEAD={base:null,buf:[],bad:0,maxDev:0,avail:false,warned:false};
   let q=null;
   // Recalibrate only when the check shows the calibration is clearly unusable (not merely above the inclusion
@@ -1512,7 +1513,10 @@ runParticipant=async function(code,st,SET){
   pstep(7);
   const order=stims.slice().sort(()=>Math.random()-.5);pp.classList.add('dark');
   showMsg('이제 이미지와 영상이 나옵니다','각 화면 전에 나오는 + 표시를 바라봐 주세요. 그 다음엔 자유롭게 보시면 됩니다.');await wait(3000);hideMsg();
-  for(let i=0;i<order.length&&!aborted;i++){prog(i/order.length);await driftCheck(S,i);if(aborted)break;S.trials.push(await present(order[i],i));if(aborted)break;if(+SET.surveyOn!==0)S.trials.at(-1).survey=await adSurvey(i,order.length)}
+  for(let i=0;i<order.length&&!aborted;i++){prog(i/order.length);await driftCheck(S,i);if(aborted)break;S.trials.push(await present(order[i],i));if(aborted)break;
+    // last ad done: stop tracking before the questions (no gaze needed there; also saves GazeCloud demo time)
+    if(i===order.length-1){try{GazeCloudAPI.StopEyeTracking()}catch(e){}clearInterval(DEMO_WATCH)}
+    if(+SET.surveyOn!==0)S.trials.at(-1).survey=await adSurvey(i,order.length)}
   phase='idle';prog(1);try{GazeCloudAPI.StopEyeTracking()}catch(e){}
   if(aborted)return end();
   pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
