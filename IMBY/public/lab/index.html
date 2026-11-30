@@ -1299,7 +1299,7 @@ function lineTs(sel,stim,R){const{x,W,H}=cv2d(sel),L=40,B=22,D=tsData(stim,R);ax
   let lx=L+8;D.forEach(({a})=>{x.fillStyle=a.color;x.fillRect(lx,4,10,3);x.fillStyle='#e3e4e6';x.textAlign='left';x.textBaseline='middle';x.fillText(a.name,lx+14,6);lx+=x.measureText(a.name).width+34})}
 function hist(sel,v){const{x,W,H}=cv2d(sel),L=40,B=22,bins=new Array(20).fill(0),bw=50;v.forEach(d=>bins[Math.min(19,Math.floor(d/bw))]++);const max=Math.max(1,...bins);axes(x,W,H,L,B,max,'');
   const w=(W-L)/20;bins.forEach((c,i)=>{const h=(H-B-10)*c/max;x.fillStyle='#62666d';x.fillRect(L+i*w+1,H-B-h,w-2,h)});x.fillStyle='#919294';x.textAlign='center';x.textBaseline='top';[0,5,10,15,19].forEach(i=>x.fillText(i*bw+(i===19?'+':'')+'ms',L+i*w+w/2,H-B+5))}
-const csvq=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+const csvq=s=>{let t=String(s??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return`"${t.replace(/"/g,'""')}"`};
 $('#repLong').onclick=()=>{const L=['participant,device,stimulus,aoi,viewed,ttff_s,first_fix_dur_s,dwell_s,dwell_pct,fix_count,visits,acc_deg,prec_deg,loss_pct'];
   STIMS.forEach(st=>repRows(st).forEach(r=>r.m.forEach(m=>L.push([csvq(r.s.pid),r.s.geom?.device||'desktop',csvq(st.name),csvq(m.aoi),m.hit?1:0,f2(m.ttff,3).replace('—',''),f2(m.ffd,3).replace('—',''),m.dwell.toFixed(3),m.dwellPct.toFixed(2),m.fixCount,m.visits,f2(r.s.quality.accDeg),f2(r.s.quality.precDeg),f2(r.s.quality.loss,1)].join(',')))));
   dl(study.title+'_aoi_long.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
@@ -1486,7 +1486,8 @@ runParticipant=async function(code,st,SET){
   // preload stimuli (signed URLs → blobs) so playback timing is not network-bound
   showMsg('자료를 준비하고 있어요','잠시만 기다려 주세요');hideCard();
   const stims=[];
-  for(const s of st.stimuli){try{const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(s.storage_path,3600);if(error)throw error;const b=await (await fetch(data.signedUrl)).blob();stims.push({...s,type:s.kind,url:URL.createObjectURL(b)})}catch(e){console.warn(e)}}
+  let SURLS={};try{const{data}=await sb.functions.invoke('gaze-sign',{body:{action:'stimuli',code}});SURLS=data?.urls||{}}catch(e){}
+  for(const s of st.stimuli){try{if(!SURLS[s.id])throw new Error('no url');const b=await (await fetch(SURLS[s.id])).blob();stims.push({...s,type:s.kind,url:URL.createObjectURL(b)})}catch(e){console.warn(e)}}
   hideMsg();if(!stims.length)return end('<h3>자료를 불러오지 못했어요</h3><p>인터넷 연결을 확인하고 다시 시도해 주세요.</p>');
   pstep(4);
   await waitLandscape();
@@ -1640,8 +1641,8 @@ async function closedScreen(code,st){
 /* ---- gift-card reward: assigned after a saved session; shown now (auto) or via personal claim link (approve) ---- */
 const RW_BUCKET='gaze-rewards';
 const claimUrl=tok=>location.origin+location.pathname+'?claim='+tok;
-async function rewardImageCard(path,title){
-  let url='';try{const{data}=await sb.storage.from(RW_BUCKET).createSignedUrl(path,3600);url=data?.signedUrl||''}catch(e){}
+async function claimViaServer(tok){try{const{data}=await sb.functions.invoke('gaze-sign',{body:{action:'claim',token:tok}});return data||{status:'invalid'}}catch(e){return{status:'invalid'}}}
+async function rewardImageCard(url,title){
   return {url,html:`<h3>${title}</h3><p>아래 이미지를 저장해 주세요. 이 화면을 닫아도 받은 수령 링크로 다시 볼 수 있어요.</p>
     <div style="text-align:center;margin:12px 0"><img src="${url}" alt="참여 보상" style="max-width:100%;max-height:46vh;border-radius:10px;border:1px solid #2c2c2f"></div>`}}
 async function downloadReward(url){try{const b=await (await fetch(url)).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='reward.'+((b.type.split('/')[1]||'png').replace('jpeg','jpg'));a.click()}catch(e){window.open(url,'_blank')}}
@@ -1653,7 +1654,7 @@ async function rewardStep(code,SET,sessionId){
   const want=await screenCard(`<h3>참여 보상</h3><p>참여해 주셔서 감사합니다. 감사의 뜻으로 <b>기프티콘</b>을 준비했어요.</p><p>받으시겠어요? 받지 않으시면 이 기프티콘은 다른 참가자에게 전달돼요.</p>`,
     [{t:'받지 않을게요',v:0},{t:'받을게요',v:1,pri:1}]);
   if(!want){try{await sb.rpc('gaze_decline_reward',{p_token:r.token})}catch(e){}toast('알겠습니다. 다른 참가자에게 전달될게요');return}
-  if(r.status==='granted'){let c=null;try{const{data}=await sb.rpc('gaze_claim_reward',{p_token:r.token});if(data?.path)c=await rewardImageCard(data.path,'참여 보상')}catch(e){}
+  if(r.status==='granted'){let c=null;try{const d=await claimViaServer(r.token);if(d?.url)c=await rewardImageCard(d.url,'참여 보상')}catch(e){}
     if(!c){await screenCard('<h3>보상을 불러오지 못했어요</h3><p>아래 수령 링크로 나중에 다시 열어 주세요.</p><div class="box" style="font-size:13px;word-break:break-all">'+claimUrl(r.token)+'</div>',[{t:'다음',v:1,pri:1}]);return}
     await screenCard(c.html+`<div class="box" style="font-size:13px">수령 링크 (다시 보기용): <span style="word-break:break-all;color:#cfcfd2">${claimUrl(r.token)}</span></div>`,
       [{t:'링크 복사',v:2,check:()=>{navigator.clipboard?.writeText(claimUrl(r.token));toast('링크를 복사했어요');return false}},{t:'이미지 저장',v:3,check:()=>{downloadReward(c.url);return false}},{t:'다음',v:1,pri:1}]);return}
@@ -1666,10 +1667,10 @@ async function rewardStep(code,SET,sessionId){
 }
 async function claimMode(tok){
   document.title='참여 보상';$('#auth').classList.add('hide');$('#app').classList.add('hide');$('#curtain').style.display='block';pp.style.display='block';$('#ppAbort').style.display='none';
-  let r=null;try{const{data}=await sb.rpc('gaze_claim_reward',{p_token:tok});r=data}catch(e){}
+  const r=await claimViaServer(tok);
   if(!r||r.status==='invalid'||r.status==='available')return screenCard('<h3>유효하지 않은 수령 링크예요</h3><p>링크가 잘못되었거나, 연구자 확인 결과 지급 대상이 아닌 것으로 처리되었어요. 문의가 있으시면 연구자에게 연락해 주세요.</p>',[]);
   if(r.status==='pending')return screenCard(`<h3>확인 중이에요</h3><p>연구자가 참여를 확인하면 이 링크에서 보상을 받을 수 있어요. 잠시 후 다시 열어 주세요.</p>${r.contact?`<p class="small" style="color:#999">문의: ${esc(r.contact)}</p>`:''}`,[{t:'새로고침',v:1,pri:1}]).then(()=>location.reload());
-  const c=await rewardImageCard(r.path,'참여 보상');
+  const c=await rewardImageCard(r.url,'참여 보상');
   return screenCard(c.html,[{t:'이미지 저장',v:1,pri:1,check:()=>{downloadReward(c.url);return false}}]);
 }
 /* ---- post-exposure questions, right after each ad (recall first, on its own screen, to avoid cueing) ---- */
