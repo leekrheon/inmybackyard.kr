@@ -345,6 +345,7 @@ body h1,body h2{color:var(--text2)}
         </div>
         <div class="card mt"><label class="muted small">정답 브랜드명 (시청 후 회상 자동 채점용)</label><input id="stimBrand" placeholder="예: 스타벅스, Starbucks" style="width:100%;margin-top:6px"><p class="muted small" style="margin-top:6px">여러 표기는 쉼표로 구분해요. 참가자에게는 보이지 않아요.</p></div>
         <div class="card mt" id="imgDurCard"><label class="muted small">이 이미지 제시 시간(초)</label><input type="number" id="stimDur" min="2" max="60" step="1" style="width:100%;margin-top:6px"></div>
+        <div class="card mt hide" id="demoWarn" style="font-size:12.5px;line-height:1.6;color:var(--text2)"></div>
         <button class="btn mt" style="width:100%" id="delStim">이 자극물 삭제</button>
         <p class="muted small mt">AOI는 웹캠 정확도(보통 2–4°)를 감안해 대상보다 넉넉하게 그리고, 영역끼리 간격을 두세요.</p>
       </div>
@@ -375,8 +376,8 @@ body h1,body h2{color:var(--text2)}
   <p class="sub">모든 참가자는 기본적으로 분석에 포함되고, 품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙어요. 행을 누르면 상세 정보와 그 참가자의 시선 재생을 볼 수 있어요.</p>
   <div class="card tbl mt"><table id="pTable"></table></div>
   <p class="legendline" id="issueLegend"></p>
-  <h2>보상 · 결과 안내 연락처 <span class="muted small" style="font-weight:400" id="ctCount"></span></h2>
-  <p class="muted small" style="margin:-4px 0 10px">참가자가 마지막에 선택으로 남긴 연락처예요. 개인정보 보호를 위해 시선 데이터와 연결하지 않고 따로 보관해요. 발송을 마치면 지워 주세요.</p>
+  <h2>연구 결과 안내 연락처 <span class="muted small" style="font-weight:400" id="ctCount"></span></h2>
+  <p class="muted small" style="margin:-4px 0 10px">연구 결과 요약을 받겠다고 참가자가 선택으로 남긴 연락처예요. 개인정보 보호를 위해 시선 데이터와 연결하지 않고 따로 보관해요. 결과 발송을 마치면 지워 주세요.</p>
   <div class="row"><button class="btn sm" id="ctShow">번호 전체 보기</button><button class="btn sm" id="ctCsv">CSV</button><div class="spacer"></div><button class="btn sm" id="ctPurgeSent">발송 완료 항목 삭제</button><button class="btn sm" id="ctPurgeExp">보관 기한 지난 항목 삭제</button></div>
   <div class="card tbl mt"><table id="ctTable"></table></div>
   <div id="pDetail" class="hide">
@@ -472,10 +473,10 @@ body h1,body h2{color:var(--text2)}
   <p class="muted small" style="margin:-4px 0 10px">마감된 연구 화면이나 참여 마지막 화면에서 신청한 사람들이에요. 내 모든 연구에서 모여요. 수집일로부터 1년이 지나거나 수신 거부를 요청하면 지워 주세요.</p>
   <div class="row"><button class="btn sm" id="wlCsv">CSV</button><div class="spacer"></div><button class="btn sm" id="wlPurge">보관 기한 지난 항목 삭제</button></div>
   <div class="card tbl mt"><table id="wlTable"></table></div>
-  <h2>보상 · 결과 안내 연락처</h2>
+  <h2>연구 결과 안내 연락처</h2>
   <div class="form">
-    <label>연락처 받기</label><select data-s="rewardOn"><option value="1">받음 (마지막에 선택 항목으로 표시)</option><option value="0">받지 않음</option></select>
-    <label>수집 목적 문구</label><input data-st="rewardText"><div class="h">참가자 동의서의 "수집·이용 목적"에 들어가요. 예: 참여 보상(스타벅스 기프티콘) 발송</div>
+    <label>연락처 받기</label><select data-s="rewardOn"><option value="1">받음 (연구 결과 안내용, 마지막에 선택 항목으로 표시)</option><option value="0">받지 않음</option></select>
+
     <label>최대 보관 기간 (일)</label><input type="number" min="1" max="365" data-s="retentionDays"><div class="h">발송을 마치면 그 전에라도 지워야 해요. 기간이 지나면 연락처 목록에 표시돼요.</div>
   </div>
   <div class="row mt"><button class="btn" id="consentDoc">개인정보 동의서 보기 · 인쇄</button></div>
@@ -861,6 +862,7 @@ async function openAoi(s){$('#stimBrand').value=s.brand||'';
   const m=await loadMediaUrl(s.type,await signedUrl(s.storage_path));aoiMedia=m.el;st.prepend(aoiMedia);
   if(s.type==='video'){aoiMedia.currentTime=Math.min(1,s.dur/2);$('#scrubWrap').classList.remove('hide');$('#imgDurCard').classList.add('hide')}
   else{$('#scrubWrap').classList.add('hide');$('#imgDurCard').classList.remove('hide');$('#stimDur').value=s.dur}
+  $('#demoWarn').classList.toggle('hide',!(+s.dur>38));$('#demoWarn').innerHTML=`<b>영상 길이 ${(+s.dur||0).toFixed(0)}초</b> — GazeCloud 데모 버전은 보정이 끝난 뒤 60초만 추적해요. 빨간 점 확인(약 20초)을 빼면 영상은 약 38초까지만 온전히 기록돼요. GazeRecorder에 사이트를 등록하면 이 제한이 없어져요.`;
   requestAnimationFrame(renderAois);
 }
 $('#aoiScrub').oninput=e=>{if(aoiMedia&&cur.type==='video')aoiMedia.currentTime=cur.dur*e.target.value/1000};
@@ -1111,8 +1113,8 @@ async function loadContacts(){if(!study)return;const{data,error}=await sb.from('
 function renderContacts(){
   const today=new Date().toISOString().slice(0,10),exp=CONTACTS.filter(c=>c.delete_after<=today).length;
   $('#ctCount').textContent=`${CONTACTS.length}건${exp?` · 보관 기한 지난 항목 ${exp}건`:''}`;
-  $('#ctTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>보상</th><th>결과 안내</th><th>동의 일시</th><th>삭제 예정</th><th>발송 완료</th><th></th></tr>'+
-    (CONTACTS.map(c=>`<tr><td class="mono">${maskPhone(c.phone)}</td><td>${c.instagram?'@'+esc(c.instagram):'—'}</td><td>${c.wants_reward?'받음':'—'}</td><td>${c.wants_result?'받음':'—'}</td><td class="muted">${new Date(c.consented_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="${c.delete_after<=today?'':'muted'}">${c.delete_after}</td><td><input type="checkbox" class="ck" data-sent="${c.id}" ${c.sent?'checked':''}></td><td><button class="btn sm" data-cdel="${c.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">아직 남겨진 연락처가 없어요</td></tr>');
+  $('#ctTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>결과 안내</th><th>동의 일시</th><th>삭제 예정</th><th>발송 완료</th><th></th></tr>'+
+    (CONTACTS.map(c=>`<tr><td class="mono">${maskPhone(c.phone)}</td><td>${c.instagram?'@'+esc(c.instagram):'—'}</td><td>${c.wants_result?'받음':'—'}</td><td class="muted">${new Date(c.consented_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="${c.delete_after<=today?'':'muted'}">${c.delete_after}</td><td><input type="checkbox" class="ck" data-sent="${c.id}" ${c.sent?'checked':''}></td><td><button class="btn sm" data-cdel="${c.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="muted">아직 남겨진 연락처가 없어요</td></tr>');
   $$('[data-sent]').forEach(b=>b.onchange=async()=>{const{error}=await sb.from('gaze_contacts').update({sent:b.checked}).eq('id',b.dataset.sent);if(error)toast(error.message)});
   $$('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 연락처를 영구 삭제할까요?'))return;await delContacts([b.dataset.cdel])});
 }
@@ -1302,7 +1304,7 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 전 시선 위치 어긋남 → 5점 재확인','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 직전 시선 위치 어긋남 → 처음부터 재보정','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
 function logIssue(code,detail){ISSUE_LOG.push({type:'issue',code,detail,at:new Date().toISOString()})}
 /* KR/EN view for GazeCloud's English screens: original text is kept; the toggle swaps what is displayed */
@@ -1488,35 +1490,53 @@ runParticipant=async function(code,st,SET){
   // Recalibrate only when the check shows the calibration is clearly unusable (not merely above the inclusion
   // threshold): webcam accuracy is typically 2–4°, so marginal sessions continue and are judged later by the
   // researcher's inclusion criteria. At most one extra calibration (SET.maxRecal caps it further).
-  let lastWhy=null;const RECAL_DEG=Math.max(4.5,SET.accMax*1.5),RECAL_LOSS=40,maxRecal=Math.min(1,SET.maxRecal);
-  for(let a=0;a<=maxRecal&&!aborted;a++){
-    if(a>0){try{GazeCloudAPI.StopEyeTracking()}catch(e){}
-      await screenCard(`<h3>준비 과정을 한 번만 다시 할게요</h3><div><span class="ppcode">${lastWhy[0]}</span><span style="color:#cfcfd2">${ISSUE_TXT[lastWhy[0]]} · ${lastWhy[1]}</span></div>`+'<p>방금 과정에서 얼굴이 잘 인식되지 않았어요. 아래를 확인하고 한 번 더 진행해 주세요.</p><ul><li>얼굴 정면이 밝은지, 뒤에 창문·조명이 없는지</li><li>고개를 움직이지 않고 <b>눈으로만</b> 점을 따라가는지</li><li>화면과의 거리가 너무 가깝거나 멀지 않은지</li></ul>',[{t:'다시 진행',v:1,pri:1}]);hideCard()}
-    if(a===0){await screenCard(`<h3>준비 과정 안내 (약 1–2분)</h3><p>정확한 측정을 위해 화면을 보는 방법을 맞추는 과정이에요. 세 단계로 진행돼요.</p>
+  const RECAL_DEG=Math.max(4.5,SET.accMax*1.5),RECAL_LOSS=40,maxRecal=Math.min(1,SET.maxRecal);
+  const FIX_TIPS='<ul><li>얼굴 정면이 밝은지, 뒤에 창문·조명이 없는지</li><li>고개와 몸을 <b>처음 자세 그대로 고정</b>하고 <b>눈으로만</b> 보는지</li><li>화면과의 거리가 너무 가깝거나 멀지 않은지</li></ul>';
+  // Every call starts a NEW GazeCloud session (fresh connection + calibration), then our 9-point check.
+  // GazeCloud's demo mode tracks only ~60 s after each calibration, so each ad gets its own fresh window.
+  async function setupTracking(intro){
+    let lastWhy=null;
+    for(let a=0;a<=maxRecal&&!aborted;a++){
+      try{GazeCloudAPI.StopEyeTracking()}catch(e){}
+      if(a>0){await screenCard(`<h3>죄송해요, 한 번만 처음부터 다시 맞출게요</h3><div><span class="ppcode">${lastWhy[0]}</span><span style="color:#cfcfd2">${ISSUE_TXT[lastWhy[0]]} · ${lastWhy[1]}</span></div><p>방금 과정에서 시선이 정확하게 측정되지 않았어요. 아래를 확인하고 처음부터 한 번 더 진행해 주세요.</p>${FIX_TIPS}`,[{t:'다시 진행',v:1,pri:1}]);hideCard()}
+      else if(intro==='first'){await screenCard(`<h3>준비 과정 안내 (약 1–2분)</h3><p>정확한 측정을 위해 화면을 보는 방법을 맞추는 과정이에요. 세 단계로 진행돼요.</p>
       <div class="box"><b>1. 얼굴 위치 맞추기</b><br>다음 화면에 카메라 영상이 나와요. 얼굴이 가운데 오도록 자세를 잡으면 얼굴 테두리 색이 바뀌고 <b>Start Gaze Calibration</b>(시선 보정 시작) 버튼이 켜져요. 그 버튼을 눌러 주세요. 오른쪽 위 <b>KR</b> 버튼을 누르면 안내를 한국어로 볼 수 있어요.</div>
       <div class="box"><b>2. 점 따라 보기</b><br>화면에 나타나는 점을 <b>눈으로</b> 따라가 주세요. 중간에 고개를 살짝 움직이라는 안내가 나오면 그 안내만 따라 주세요.</div>
       <div class="box"><b>3. 마지막 확인 — 빨간 점</b><br>빨간 점이 9곳에 하나씩 나타나요. 점이 <b>작아질 때까지 점의 가운데</b>를 바라봐 주세요.</div>
       <p class="small" style="color:#999">과제 중에는 고개를 움직이지 말고 눈으로만 봐 주세요.</p>`,[{t:'시작할게요',v:1,pri:1}]);hideCard();await wait(250)}
-    const c=await calibrate();S.calibrations++;
-    if(!c)return end('<h3>카메라를 사용할 수 없어요</h3><p>브라우저에서 카메라 권한을 허용한 뒤 새로고침해 주세요.</p>');
-    showMsg('마지막 확인 (약 15초)','이어서 나오는 빨간 점을 하나씩, 작아질 때까지 바라봐 주세요');await wait(2300);hideMsg();
-    const r=await fixatePoints(P9);q=quality(r);S.events.push({type:'validation',attempt:a,...q,points:r.map(p=>({X:Math.round(p.X),Y:Math.round(p.Y),mx:p.mx&&Math.round(p.mx),my:p.my&&Math.round(p.my),lost:p.lost||0}))});
-    if(q.tracking!==false&&q.accDeg<=RECAL_DEG&&q.loss<=RECAL_LOSS)break;
-    lastWhy=q.n<3?['CAL-PTS',`유효 확인점 ${q.n}/9`]:q.tracking===false?['CAL-NOTRACK',`시선이 점을 따라가지 않음 (가로 r=${q.rX}, 세로 r=${q.rY})`]:q.loss>RECAL_LOSS?['CAL-LOSS',`손실 ${q.loss}% > ${RECAL_LOSS}%`]:['CAL-ACC',`오차 ${q.accDeg.toFixed(2)}° > ${RECAL_DEG.toFixed(1)}°`];
-    logIssue(lastWhy[0],lastWhy[1]+(a<maxRecal?' → 재보정':' → 재보정 한도, 진행'));
+      else if(intro==='next'){pp.classList.remove('dark');await screenCard('<h3>다음 영상 전에 한 번 더 맞출게요</h3><p>정확한 측정을 위해 영상마다 준비 과정을 새로 진행해요. 처음과 같은 순서예요: 얼굴 위치 맞추기 → 점 따라 보기 → 빨간 점 확인.</p>',[{t:'시작할게요',v:1,pri:1}]);hideCard();await wait(250)}
+      else if(intro&&intro.code){pp.classList.remove('dark');await screenCard(`<h3>죄송해요, 처음부터 다시 맞출게요</h3><div><span class="ppcode">${intro.code}</span><span style="color:#cfcfd2">${ISSUE_TXT[intro.code]||''} · ${intro.detail||''}</span></div><p>영상을 보기 직전에 시선 위치가 처음과 많이 달라졌어요. 정확한 측정을 위해 준비 과정을 처음부터 한 번 더 진행할게요.</p>${FIX_TIPS}`,[{t:'다시 진행',v:1,pri:1}]);hideCard();await wait(250)}
+      const c=await calibrate();S.calibrations++;
+      if(!c){await end('<h3>카메라를 사용할 수 없어요</h3><p>브라우저에서 카메라 권한을 허용한 뒤 새로고침해 주세요.</p>');return 'end'}
+      showMsg('마지막 확인 (약 15초)','이어서 나오는 빨간 점을 하나씩, 작아질 때까지 바라봐 주세요');await wait(2300);hideMsg();
+      const r=await fixatePoints(P9);q=quality(r);S.events.push({type:'validation',attempt:a,trialBefore:S.trials.length,...q,points:r.map(p=>({X:Math.round(p.X),Y:Math.round(p.Y),mx:p.mx&&Math.round(p.mx),my:p.my&&Math.round(p.my),lost:p.lost||0}))});
+      if(q.tracking!==false&&q.accDeg<=RECAL_DEG&&q.loss<=RECAL_LOSS)break;
+      lastWhy=q.n<3?['CAL-PTS',`유효 확인점 ${q.n}/9`]:q.tracking===false?['CAL-NOTRACK',`시선이 점을 따라가지 않음 (가로 r=${q.rX}, 세로 r=${q.rY})`]:q.loss>RECAL_LOSS?['CAL-LOSS',`손실 ${q.loss}% > ${RECAL_LOSS}%`]:['CAL-ACC',`오차 ${q.accDeg.toFixed(2)}° > ${RECAL_DEG.toFixed(1)}°`];
+      logIssue(lastWhy[0],lastWhy[1]+(a<maxRecal?' → 처음부터 재보정':' → 재보정 한도, 진행'));
+    }
+    if(aborted){await end();return 'end'}
+    if(q&&q.tracking===false){try{GazeCloudAPI.StopEyeTracking()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});pstep(8);
+      await screenCard(`<h3>이 기기에서는 측정이 어려워요</h3><div><span class="ppcode">CAL-NOTRACK</span><span style="color:#cfcfd2">시선이 점을 따라가지 않음</span></div><p>카메라로 시선을 측정하지 못해 과제를 여기서 마칩니다. 데이터는 저장되지 않아요. ${IS_TABLET?'노트북이나 데스크톱 PC로 다시 참여해 주시면 감사하겠습니다.':'조명이 밝은 곳에서 다시 시도해 주시면 감사하겠습니다.'}</p><div class="box">${esc(st.debrief)}</div><p class="small" style="color:#999">문의: ${esc(st.contact)}</p>`,[{t:'닫기',v:1,pri:1}]);
+      await end('<h3>참여해 주셔서 감사합니다</h3><p>창을 닫으셔도 됩니다.</p>');return 'end'}
+    if(!S.quality)S.quality=q;setCorr(q);headSetBase();
+    return 'ok';
   }
-  if(aborted)return end();
-  if(q&&q.tracking===false){try{GazeCloudAPI.StopEyeTracking()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});pstep(8);
-    await screenCard(`<h3>이 기기에서는 측정이 어려워요</h3><div><span class="ppcode">CAL-NOTRACK</span><span style="color:#cfcfd2">시선이 점을 따라가지 않음</span></div><p>카메라로 시선을 측정하지 못해 과제를 여기서 마칩니다. 데이터는 저장되지 않아요. ${IS_TABLET?'노트북이나 데스크톱 PC로 다시 참여해 주시면 감사하겠습니다.':'조명이 밝은 곳에서 다시 시도해 주시면 감사하겠습니다.'}</p><div class="box">${esc(st.debrief)}</div><p class="small" style="color:#999">문의: ${esc(st.contact)}</p>`,[{t:'닫기',v:1,pri:1}]);
-    return end('<h3>참여해 주셔서 감사합니다</h3><p>창을 닫으셔도 됩니다.</p>')}
-  S.quality=q;setCorr(q);headSetBase();S.geom.headPose=HEAD.avail;S.geom.stimScale=SET.stimScale;
+  if(await setupTracking('first')!=='ok')return;
+  S.geom.headPose=HEAD.avail;S.geom.stimScale=SET.stimScale;
   pstep(7);
   const order=stims.slice().sort(()=>Math.random()-.5);pp.classList.add('dark');
   showMsg('이제 이미지와 영상이 나옵니다','각 화면 전에 나오는 + 표시를 바라봐 주세요. 그 다음엔 자유롭게 보시면 됩니다.');await wait(3000);hideMsg();
-  for(let i=0;i<order.length&&!aborted;i++){prog(i/order.length);await driftCheck(S,i);if(aborted)break;S.trials.push(await present(order[i],i));if(aborted)break;
-    // last ad done: stop tracking before the questions (no gaze needed there; also saves GazeCloud demo time)
-    if(i===order.length-1){try{GazeCloudAPI.StopEyeTracking()}catch(e){}clearInterval(DEMO_WATCH)}
+  for(let i=0;i<order.length&&!aborted;i++){prog(i/order.length);
+    if(i>0){if(await setupTracking('next')!=='ok')return;pp.classList.add('dark')}
+    // large drift right before the ad → apologise, show the code, and restart GazeCloud from scratch (fresh 60 s window)
+    const d=await driftCheck(S,i);if(aborted)break;
+    if(d&&d.bad){if(await setupTracking({code:'DRIFT',detail:`${d.deg.toFixed(1)}° · 자극 ${i+1}`})!=='ok')return;pp.classList.add('dark');await driftCheck(S,i,true);if(aborted)break}
+    S.trials.push(await present(order[i],i));if(aborted)break;
+    S.trials.at(-1).rect.accDeg=q?.accDeg;
+    // ad done: stop GazeCloud before the questions (no gaze needed there)
+    try{GazeCloudAPI.StopEyeTracking()}catch(e){}
     if(+SET.surveyOn!==0)S.trials.at(-1).survey=await adSurvey(i,order.length)}
+  clearInterval(DEMO_WATCH);
   phase='idle';prog(1);try{GazeCloudAPI.StopEyeTracking()}catch(e){}
   if(aborted)return end();
   pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -1535,7 +1555,7 @@ runParticipant=async function(code,st,SET){
 /* ---- optional reward/result contact (separate PIPA consent; stored apart from gaze data) ---- */
 const CONSENT_VER='2026-11-30';
 function consentItems(st,SET){const days=+SET.retentionDays||90,until=new Date(Date.now()+days*864e5).toLocaleDateString('ko-KR');return[
-  ['수집·이용 목적',`${esc(SET.rewardText||'참여 보상(기프티콘 등) 발송')} 및 (원하는 경우) 연구 결과 요약 안내`],
+  ['수집·이용 목적','연구 결과 요약 발송'],
   ['수집 항목','휴대전화 번호 또는 인스타그램 아이디 (둘 중 하나 이상)'],
   ['보유·이용 기간',`목적 달성(보상·안내 발송) 후 지체 없이 파기하며, 늦어도 수집일로부터 ${days}일(${until}경) 이내에 파기합니다.`],
   ['분리 보관','연락처는 시선 응답 데이터와 <b>연결하지 않고 따로</b> 보관되어, 응답 내용으로 개인을 알아볼 수 없습니다.'],
@@ -1545,14 +1565,12 @@ function consentItems(st,SET){const days=+SET.retentionDays||90,until=new Date(D
 async function contactStep(code,st,SET){
   if(+SET.rewardOn===0)return;
   const items=consentItems(st,SET);
-  const r=await screenCard(`<h3>보상 · 결과 안내 받기 <span style="font-size:14px;color:#999;font-weight:500">(선택)</span></h3>
-    <p>참여 보상이나 연구 결과 안내를 받으시려면 연락처를 남겨 주세요. 남기지 않아도 참여는 이미 완료되었습니다.</p>
+  const r=await screenCard(`<h3>연구 결과 받기 <span style="font-size:14px;color:#999;font-weight:500">(선택)</span></h3>
+    <p>연구가 끝난 뒤 결과 요약을 받아 보시려면 연락처를 남겨 주세요. 남기지 않아도 참여는 이미 완료되었습니다.</p>
     <div class="box" style="font-size:13px;line-height:1.7"><b>개인정보 수집·이용 동의</b>${items.map(([k,v])=>`<div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-top:6px"><span style="color:#999">${k}</span><span>${v}</span></div>`).join('')}</div>
     <p style="margin:12px 0 4px">휴대전화 번호</p><input type="text" id="ctPhone" inputmode="tel" placeholder="010-1234-5678" maxlength="13">
     <p style="margin:10px 0 4px">인스타그램 아이디</p><input type="text" id="ctIg" placeholder="@아이디" maxlength="31" autocapitalize="off">
-    <label style="margin-top:12px"><input type="checkbox" id="ctReward" checked> 참여 보상을 받을게요</label>
-    <label><input type="checkbox" id="ctResult"> 연구 결과 요약도 받아볼게요</label>
-    <label><input type="checkbox" id="ctNext"> 다음 연구가 열리면 알림도 받을게요 <span style="color:#999">(보관 1년 또는 수신 거부 시까지)</span></label>
+    <label style="margin-top:12px"><input type="checkbox" id="ctNext"> 다음 연구가 열리면 알림도 받을게요 <span style="color:#999">(보관 1년 또는 수신 거부 시까지)</span></label>
     <label><input type="checkbox" id="ctAgree"> 위 개인정보 수집·이용에 동의합니다. <span style="color:#999">(필수)</span></label>`,
     [{t:'건너뛰기',v:0},{t:'제출',v:1,pri:1,check:async()=>{
       const ph=$('#ctPhone').value.replace(/[^0-9]/g,''),ig=$('#ctIg').value.trim().replace(/^@/,'');
@@ -1560,7 +1578,7 @@ async function contactStep(code,st,SET){
       if(ph&&!/^01[016789]\d{7,8}$/.test(ph)){toast('휴대전화 번호 형식을 확인해 주세요');return false}
       if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig)){toast('인스타그램 아이디는 영문·숫자·.·_ 만 쓸 수 있어요');return false}
       if(!$('#ctAgree').checked){toast('개인정보 수집·이용에 동의해야 제출할 수 있어요');return false}
-      const{error}=await sb.rpc('gaze_submit_contact',{p_code:code,p:{phone:ph||null,instagram:ig||null,reward:$('#ctReward').checked,result:$('#ctResult').checked,consent:true,version:CONSENT_VER}});
+      const{error}=await sb.rpc('gaze_submit_contact',{p_code:code,p:{phone:ph||null,instagram:ig||null,reward:false,result:true,consent:true,version:CONSENT_VER}});
       if(error){toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요');return false}
       if($('#ctNext').checked)await sb.rpc('gaze_join_waitlist',{p_code:code,p:{phone:ph||null,instagram:ig||null,consent:true,version:WL_VER}});return true}}]);
   if(r)toast('연락처를 받았어요. 감사합니다');
@@ -1666,13 +1684,13 @@ async function ensureCamera(){
       logIssue('CAM-DENIED',e.name);st='denied'}
   }
 }
-async function driftCheck(S,i){
+async function driftCheck(S,i,after){
   cross.style.display='block';phase='drift';await wait(700);gazeBuf=[];await wait(700);phase='idle';cross.style.display='none';
-  const v=gazeBuf.filter(p=>p.ok);if(v.length<5){S.events.push({type:'drift',trial:i,lost:1});return}
+  const v=gazeBuf.filter(p=>p.ok);if(v.length<5){S.events.push({type:'drift',trial:i,lost:1});return null}
   const[cx,cy]=corr(median(v.map(p=>p.x)),median(v.map(p=>p.y))),dx=cx-innerWidth/2,dy=cy-innerHeight/2,errDeg=Math.hypot(dx-DRIFT.x,dy-DRIFT.y)/PPD;
-  if(errDeg>3*1.5){logIssue('DRIFT',`${errDeg.toFixed(2)}° · 자극 ${i+1}`);showMsg('잠깐 다시 맞출게요','빨간 점을 하나씩 바라봐 주세요');await wait(1500);hideMsg();
-    const r=await fixatePoints(P5),q=quality(r);S.events.push({type:'revalidation',trial:i,driftDeg:+errDeg.toFixed(2),accDeg:q.accDeg,n:q.n,model:q.model});if(q.n>=3)setCorr(q)}
-  else{DRIFT={x:(DRIFT.x+dx)/2,y:(DRIFT.y+dy)/2};S.events.push({type:'drift',trial:i,driftDeg:+errDeg.toFixed(2)})}
+  S.events.push({type:'drift',trial:i,driftDeg:+errDeg.toFixed(2),afterRestart:!!after});
+  if(errDeg>3*1.5&&!after){logIssue('DRIFT',`${errDeg.toFixed(2)}° · 자극 ${i+1} → 처음부터 재보정`);return{bad:true,deg:errDeg}}
+  DRIFT={x:(DRIFT.x+dx)/2,y:(DRIFT.y+dy)/2};return null;
 }
 async function present(stim,i){
   const m=await loadMediaUrl(stim.type,stim.url),el=m.el;ppStage.innerHTML='';const sc=Math.min(1,Math.max(.5,+SET_P.stimScale||.85));Object.assign(el.style,{inset:'auto',left:(1-sc)/2*100+'%',top:(1-sc)/2*100+'%',width:sc*100+'%',height:sc*100+'%'});ppStage.appendChild(el);ppStage.style.display='block';hideCard();
