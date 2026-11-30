@@ -213,6 +213,15 @@ body h1,body h2{color:var(--text2)}
 .rwcell.granted img{opacity:.45}
 .rwcell .rwdel{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:6px;background:rgba(18,18,19,.8);color:var(--text2);display:none;align-items:center;justify-content:center}
 .rwcell:hover .rwdel{display:inline-flex}
+.lk{margin-top:8px}
+.lkrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.ppcard label.lkopt{margin:0;padding:0;display:block;background:none;border:0;text-align:center}
+.lkopt input{position:absolute;opacity:0}
+.lkopt span{display:block;height:40px;line-height:40px;border-radius:9px;background:#18181a;border:1px solid #2a2a2d;color:#cfcfd2;font-weight:600;transition:background .15s,border-color .15s}
+.lkopt:hover span{border-color:#3a3a3e}
+.lkopt input:checked+span{background:#f7f8f8;color:#121213;border-color:#f7f8f8}
+.lkends{display:flex;justify-content:space-between;font-size:12px;color:#8b8b90;margin-top:6px}
+.svans{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -334,6 +343,7 @@ body h1,body h2{color:var(--text2)}
           <div class="list" id="aoiList"></div>
           <div id="scrubWrap" class="mt"><input type="range" id="aoiScrub" min="0" max="1000" value="0" style="width:100%;padding:0;height:auto;accent-color:#fff"><p class="muted small">프레임 이동</p></div>
         </div>
+        <div class="card mt"><label class="muted small">정답 브랜드명 (시청 후 회상 자동 채점용)</label><input id="stimBrand" placeholder="예: 스타벅스, Starbucks" style="width:100%;margin-top:6px"><p class="muted small" style="margin-top:6px">여러 표기는 쉼표로 구분해요. 참가자에게는 보이지 않아요.</p></div>
         <div class="card mt" id="imgDurCard"><label class="muted small">이 이미지 제시 시간(초)</label><input type="number" id="stimDur" min="2" max="60" step="1" style="width:100%;margin-top:6px"></div>
         <button class="btn mt" style="width:100%" id="delStim">이 자극물 삭제</button>
         <p class="muted small mt">AOI는 웹캠 정확도(보통 2–4°)를 감안해 대상보다 넉넉하게 그리고, 영역끼리 간격을 두세요.</p>
@@ -405,7 +415,10 @@ body h1,body h2{color:var(--text2)}
       <p class="muted small" style="padding:6px 2px 8px">밀도 지도의 봉우리를 3° 이상 떨어진 것끼리 골랐어요. "2° 이내"는 그 지점 반경 2° 안에 고정이 있었던 참가자 비율이에요.</p></div>
   </div>
   <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">— 0.5초 구간마다 참가자들 시선 사이 평균 거리(°). 낮을수록 모두 같은 곳을 보고 있어요</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
-  <h2>4. 영역별 지표 (평균 ± 표준편차, 95% 신뢰구간)</h2>
+  <h2>4. 시청 후 반응 <span class="muted small" style="font-weight:400">— 평균 ± 표준편차, 95% 신뢰구간</span></h2>
+  <div class="row" style="margin:-4px 0 8px"><span class="muted small">광고마다 시청 직후 받은 응답이에요.</span><div class="spacer"></div><button class="btn sm" id="svCsv">시청 후 응답 CSV</button></div>
+  <div class="card tbl" id="repSurvey"></div>
+  <h2>5. 영역별 지표 (평균 ± 표준편차, 95% 신뢰구간)</h2>
   <p class="muted small" id="aoiMode" style="margin:-4px 0 10px"></p>
   <div class="card" style="padding:4px 8px;overflow:auto"><table id="repAoi"></table></div>
   <p class="muted small mt">TTFF는 해당 AOI를 한 번이라도 본 참가자로만 계산합니다(n 표시). 방문 수 = AOI에 새로 들어온 횟수. 신뢰구간은 t-분포를 씁니다.</p>
@@ -436,6 +449,11 @@ body h1,body h2{color:var(--text2)}
     <label>포함 기준: 정확도 ≤ (°)</label><input type="number" step="0.1" data-s="accMax"><div class="h">교차검증 오차. 웹캠 연구에서는 흔히 2.5–3° 전후를 상한으로 둡니다.</div>
     <label>포함 기준: 데이터 손실 ≤ (%)</label><input type="number" data-s="lossMax">
     <label>보정 불량 시 재보정 (0=안 함, 1=한 번)</label><input type="number" min="0" max="1" data-s="maxRecal"><div class="h">확인 단계 정확도가 max(4.5°, 기준×1.5)보다 나쁘거나 손실이 40%를 넘을 때만 한 번 다시 보정합니다. 그 사이 값은 진행하고 포함 기준으로 판정해요.</div>
+  </div>
+  <h2>시청 후 질문</h2>
+  <div class="form">
+    <label>광고마다 시청 직후 질문</label><select data-s="surveyOn"><option value="1">사용 (4문항)</option><option value="0">사용 안 함</option></select>
+    <div class="h">① 브랜드 비보조 회상(주관식, 별도 화면) → ② 광고 태도 ③ 브랜드 태도 ④ 구매 의도 (각 7점). 회상을 먼저 물어 뒤 문항의 단서 효과를 막아요. 광고당 약 20–30초.</div>
   </div>
   <h2>참여 보상 기프티콘 <span class="muted small" style="font-weight:400" id="rwCount"></span></h2>
   <div class="form">
@@ -521,7 +539,13 @@ body h1,body h2{color:var(--text2)}
     <li>안정적인 집계를 위해 <b>조건당 30명 이상의 유효 참가자</b>를 목표로 하세요. 이건 문헌의 정해진 기준이 아니라 탈락률을 감안한 실무 권고입니다.</li>
   </ul>
 
-  <h2>5. 연구 윤리</h2>
+  <h2>5. 시청 후 질문</h2>
+  <ul><li>광고마다 시청 직후 4문항을 받습니다: ① 브랜드 <b>비보조 회상</b>(주관식) ② 광고 태도 ③ 브랜드 태도 ④ 구매 의도(각 7점). 광고 태도(Aad)·브랜드 태도·구매 의도는 광고 효과 연구의 표준 구성개념입니다 (MacKenzie, Lutz &amp; Belch, 1986, JMR 23(2); Spears &amp; Singh, 2004, JCIRA 26(2), <b>원문 미확인</b>).</li>
+  <li>시간 제약으로 각 구성개념을 <b>단일 문항</b>으로 측정합니다. 구체적이고 단일한 대상의 구성개념은 단일 문항으로도 예측타당도가 다문항과 차이 없었다는 근거가 있으나 (Bergkvist &amp; Rossiter, 2007, JMR 44(2)), 다문항이 우세하다는 반론도 있습니다 (Diamantopoulos et al., 2012, JAMS). 단일 문항은 내적 신뢰도(α)를 계산할 수 없습니다.</li>
+  <li>회상을 <b>별도 화면에서 가장 먼저</b> 묻고, 뒤 문항에도 브랜드명을 노출하지 않아 단서 효과를 막습니다. 한국어 표현은 김연미·한진수(2011, 지식경영연구 12(1))의 브랜드 태도 문항("호감이 간다")을 참고했습니다.</li>
+  <li>시선 지표와의 연결: 브랜드 요소 응시가 브랜드 기억을 높인다는 시선추적 연구 (Wedel &amp; Pieters, 2000, Marketing Science 19(4))를 근거로, 브랜드 AOI 체류와 회상 정답률을 함께 보고할 수 있습니다.</li>
+  <li>한계: 광고마다 질문하면 이후 광고를 평가 지향적으로 보게 될 수 있습니다. 제시 순서를 무작위화해 상쇄합니다.</li></ul>
+  <h2>6. 연구 윤리</h2>
   <ul>
     <li>APA Ethics Code (2002, 2010·2016 개정) <b>8.07</b>:
       <ul>
@@ -542,7 +566,7 @@ body h1,body h2{color:var(--text2)}
     <li>국내 연구는 <b>IRB 승인</b>이 필요합니다. 얼굴·생체 관련 정보는 개인정보보호법상 민감정보에 해당할 수 있습니다.</li>
   </ul>
 
-  <h2>6. 보고 가이드라인</h2>
+  <h2>7. 보고 가이드라인</h2>
   <p>논문에는 다음을 보고하세요.</p>
   <ul>
     <li>장비와 샘플링 속도</li>
@@ -554,7 +578,7 @@ body h1,body h2{color:var(--text2)}
   </ul>
   <p>참고 기준은 Dunn et al. (2024), "Minimal reporting guideline for research involving eye tracking (2023 edition)", BRM 56(5), 4351–4357입니다. 같은 주제의 Holmqvist et al. (2023) BRM 55(1) 논문은 <b>2024년 철회</b>되었으므로 인용하지 마세요.</p>
 
-  <h2>7. 한계</h2>
+  <h2>8. 한계</h2>
   <ul>
     <li>GazeCloud 엔진에 대한 독립 검증은 피험자 1명 연구(Falch &amp; Lohan, 2024) 하나뿐이고, 약 1°라는 수치는 업체가 배포한 2013년 자료에만 있습니다. 본 연구 전에 자체 파일럿으로 정확도를 확인하세요.</li>
     <li>보정 화면의 문구는 이 도구에서 바꿀 수 없습니다.</li>
@@ -606,7 +630,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const COLORS=['#4cb782','#5e6ad2','#f2c94c','#eb5757','#26b5ce','#f2994a','#bb87fc'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
-const DEFSET={rewardMode:'approve',targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
+const DEFSET={surveyOn:1,rewardMode:'approve',targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
 const DEFTXT={cover_text:'이 연구는 사람들이 화면 속 시각 정보(이미지와 영상)를 어떻게 인지하고 반응하는지 알아보는 연구입니다. 화면에 나오는 내용을 평소처럼 자연스럽게 봐 주시면 됩니다. 약 5–10분이 걸립니다.',
   debrief:'참여해 주셔서 감사합니다. 이 연구의 실제 목적은 광고를 볼 때 사람들의 시선이 화면의 어디에, 얼마나 오래 머무는지 측정하는 것이었습니다(시선 추적, eye tracking). 처음부터 목적을 자세히 알려드리면 평소와 다르게 화면을 보실 수 있어서, 참여 전에는 일반적인 인지 반응 연구로만 안내했습니다. 저장되는 정보는 화면 위 시선 좌표와 시간, 그리고 개인 연락 및 연구 결과 제공을 위한 성함이며, 얼굴 영상은 저장되지 않습니다. 성함은 연구가 끝나고 결과 제공을 마치면 지체 없이 파기합니다. 또한 연구에서 보신 광고물은 외부에 공유하거나 저장하지 않도록 다시 한번 부탁드립니다. 목적을 알게 된 지금 데이터 사용에 동의하지 않으시면 아래에서 삭제를 고르실 수 있고, 불이익은 전혀 없습니다.'};
 
@@ -746,6 +770,27 @@ $('#rwDrop').ondragover=e=>{e.preventDefault();$('#rwDrop').classList.add('over'
 $('#rwDrop').ondrop=e=>{e.preventDefault();$('#rwDrop').classList.remove('over');addRewardFiles([...e.dataTransfer.files])};
 $('#rwReload').onclick=loadRewards;
 
+/* ---- report: post-exposure responses ---- */
+const normTxt=t=>String(t||'').toLowerCase().replace(/[\s\-_.·,'"()（）]/g,'');
+// automatic recall scoring: any comma-separated alias of the correct brand found in the answer (or vice versa, min 2 chars)
+function recallHit(ans,brand){const a=normTxt(ans);if(!a||!brand)return null;return brand.split(',').map(normTxt).filter(b=>b.length>=2).some(b=>a.includes(b)||(a.length>=2&&b.includes(a)))}
+function surveyRows(stim){return SESS.filter(passes).flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey).map(t=>({s,t,v:t.survey})))}
+function renderSurvey(stim){
+  const R=surveyRows(stim),box=$('#repSurvey');if(!box)return;
+  if(!R.length){box.innerHTML='<p class="muted small">이 자극물에 대한 시청 후 응답이 아직 없어요.</p>';return}
+  const sc=R.map(r=>recallHit(r.v.recall,stim.brand)),scored=sc.filter(x=>x!==null),hits=scored.filter(Boolean).length,dk=R.filter(r=>r.v.recallDK).length;
+  const cell=k=>{const st=stats(R.map(r=>r.v[k]).filter(Boolean));return st.n?`${f2(st.m)} ± ${f2(st.sd)}<br><span class="muted small">[${f2(st.lo)}, ${f2(st.hi)}] · n=${st.n}</span>`:'—'};
+  box.innerHTML=`<table><tr><th>지표</th><th>결과</th><th>문항</th></tr>
+    <tr><td>브랜드 비보조 회상</td><td>${stim.brand?`<b>${f2(R.length?(hits+0)/R.length*100:0,0)}%</b> 정답 <span class="muted small">(${hits}/${R.length}, 모름 ${dk})</span>`:'<span class="muted small">정답 브랜드명을 "자극물 · AOI"에서 입력하면 자동 채점돼요</span>'}</td><td class="muted small">방금 본 광고는 어떤 브랜드의 광고였나요? (주관식)</td></tr>
+    <tr><td>광고 태도</td><td>${cell('aad')}</td><td class="muted small">이 광고는 전반적으로 어땠나요? (1 매우 나쁘다 – 7 매우 좋다)</td></tr>
+    <tr><td>브랜드 태도</td><td>${cell('ab')}</td><td class="muted small">광고에 나온 브랜드에 호감이 간다. (1–7)</td></tr>
+    <tr><td>구매 의도</td><td>${cell('pi')}</td><td class="muted small">광고에 나온 브랜드의 제품을 구매할 의향이 있다. (1–7)</td></tr></table>
+    <details class="mt"><summary class="muted small" style="cursor:pointer">회상 응답 원문 보기 (${R.length}건)</summary><div class="svans">${R.map((r,k)=>`<span class="tag ${sc[k]===true?'ok':''}">${esc(r.s.pid)}: ${r.v.recallDK?'모름':esc(r.v.recall)}</span>`).join(' ')}</div></details>`;
+}
+$('#svCsv').onclick=()=>{const L=['participant,stimulus,trial_order,recall_answer,recall_dont_know,recall_correct,ad_attitude_1to7,brand_attitude_1to7,purchase_intention_1to7,response_ms'];
+  STIMS.forEach(st=>surveyRows(st).forEach(r=>{const h=recallHit(r.v.recall,st.brand);L.push([csvq(r.s.pid),csvq(st.name),r.t.order,csvq(r.v.recall||''),r.v.recallDK?1:0,h==null?'':h?1:0,r.v.aad,r.v.ab,r.v.pi,r.v.rtMs||''].join(','))}));
+  dl(study.title+'_post_survey.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
+
 $('#consentDoc').onclick=()=>study&&openConsentDoc();
 $('#delStudy').onclick=()=>study&&deleteStudy(study);
 
@@ -809,7 +854,8 @@ async function renderStims(){
     d.onclick=()=>openAoi(s);g.appendChild(d)}
 }
 let cur=null,aoiMedia=null,drag=null;
-async function openAoi(s){
+$('#stimBrand').onchange=e=>{if(cur)saveStim(cur,{brand:e.target.value.trim()||null})};
+async function openAoi(s){$('#stimBrand').value=s.brand||'';
   cur=s;$$('.st').forEach((d,i)=>d.classList.toggle('on',STIMS[i]===s));$('#aoiEd').classList.remove('hide');$('#aoiTitle').textContent=s.name;
   const st=$('#aoiStage');st.querySelectorAll('img,video').forEach(e=>e.remove());
   const m=await loadMediaUrl(s.type,await signedUrl(s.storage_path));aoiMedia=m.el;st.prepend(aoiMedia);
@@ -843,7 +889,7 @@ async function loadResults(){
   const ids=ss.map(s=>s.id);let trials=[];
   for(let i=0;i<ids.length;i+=50){const{data}=await sb.from('gaze_trials').select('*').in('session_id',ids.slice(i,i+50));trials=trials.concat(data||[])}
   SESS=ss.map(s=>({id:s.id,pid:s.participant_code,excluded:s.excluded,note:s.note,date:s.created_at,geom:s.geom,quality:s.quality,calibrations:s.calibrations,events:s.events,
-    trials:trials.filter(t=>t.session_id===s.id).map(t=>({stimId:t.stimulus_id,order:t.ord,rect:t.rect,samples:t.samples}))}));
+    trials:trials.filter(t=>t.session_id===s.id).map(t=>({stimId:t.stimulus_id,order:t.ord,rect:t.rect,samples:t.samples,survey:t.survey}))}));
   counts();renderResults();renderPeople();loadContacts();
 }
 $('#reload').onclick=loadResults;$('#reload2').onclick=loadResults;
@@ -1112,7 +1158,7 @@ function renderStimReport(){
   const stim=STIMS.find(s=>s.id===$('#repStim').value);if(!stim){$('#repAoi').innerHTML='<tr><td class="muted">자극물이 없어요</td></tr>';return}
   const R=repRows(stim);$('#repStimInfo').textContent=`${stim.type==='image'?'이미지':'영상'} · ${f2(+stim.dur,1)}초 · 분석 n=${R.length}`;
   $('#aoiMode').textContent=stim.aois.length?`연구자가 지정한 관심 영역 ${stim.aois.length}개로 계산했어요.`:'관심 영역을 지정하지 않아 화면을 3×3으로 나눈 자동 영역(grid AOI)으로 계산했어요. "자극물 · AOI"에서 영역을 그리면 그 기준으로 바뀌어요.';
-  renderGlobal(stim,R);
+  renderGlobal(stim,R);renderSurvey(stim);
   const S=effAois(stim).map((a,i)=>{const col=k=>R.map(r=>r.m[i][k]);return{a,dwellPct:stats(col('dwellPct')),dwell:stats(col('dwell')),ttff:stats(col('ttff')),ffd:stats(col('ffd')),fix:stats(col('fixCount')),visits:stats(col('visits')),hit:R.length?R.filter(r=>r.m[i].hit).length/R.length*100:null}});
   const cell=s=>s.n?`${f2(s.m)} ± ${f2(s.sd)}<br><span class="muted small">[${f2(s.lo)}, ${f2(s.hi)}]</span>`:'—';
   $('#repAoi').innerHTML='<tr><th>영역</th><th>본 참가자 %</th><th>TTFF (s)</th><th>첫 고정 지속 (s)</th><th>체류 시간 (s)</th><th>체류 비율 (%)</th><th>고정 수</th><th>방문 수</th></tr>'+
@@ -1466,7 +1512,7 @@ runParticipant=async function(code,st,SET){
   pstep(7);
   const order=stims.slice().sort(()=>Math.random()-.5);pp.classList.add('dark');
   showMsg('이제 이미지와 영상이 나옵니다','각 화면 전에 나오는 + 표시를 바라봐 주세요. 그 다음엔 자유롭게 보시면 됩니다.');await wait(3000);hideMsg();
-  for(let i=0;i<order.length&&!aborted;i++){prog(i/order.length);await driftCheck(S,i);if(aborted)break;S.trials.push(await present(order[i],i))}
+  for(let i=0;i<order.length&&!aborted;i++){prog(i/order.length);await driftCheck(S,i);if(aborted)break;S.trials.push(await present(order[i],i));if(aborted)break;if(+SET.surveyOn!==0)S.trials.at(-1).survey=await adSurvey(i,order.length)}
   phase='idle';prog(1);try{GazeCloudAPI.StopEyeTracking()}catch(e){}
   if(aborted)return end();
   pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -1572,6 +1618,24 @@ async function claimMode(tok){
   if(r.status==='pending')return screenCard(`<h3>확인 중이에요</h3><p>연구자가 참여를 확인하면 이 링크에서 보상을 받을 수 있어요. 잠시 후 다시 열어 주세요.</p>${r.contact?`<p class="small" style="color:#999">문의: ${esc(r.contact)}</p>`:''}`,[{t:'새로고침',v:1,pri:1}]).then(()=>location.reload());
   const c=await rewardImageCard(r.path,'참여 보상');
   return screenCard(c.html,[{t:'이미지 저장',v:1,pri:1,check:()=>{downloadReward(c.url);return false}}]);
+}
+/* ---- post-exposure questions, right after each ad (recall first, on its own screen, to avoid cueing) ---- */
+const SURVEY_VER='2026-11-30';
+const likert=(name,lo,hi)=>`<div class="lk"><div class="lkrow">${[1,2,3,4,5,6,7].map(v=>`<label class="lkopt"><input type="radio" name="${name}" value="${v}"><span>${v}</span></label>`).join('')}</div><div class="lkends"><span>${lo}</span><span>${hi}</span></div></div>`;
+async function adSurvey(i,n){
+  const t0=performance.now(),out={v:SURVEY_VER};
+  pp.classList.remove('dark');
+  await screenCard(`<h3>방금 본 광고에 대한 질문 <span style="font-size:14px;color:#999;font-weight:500">${n>1?`(${i+1}/${n})`:''}</span></h3>
+    <p><b>1.</b> 방금 본 광고는 어떤 브랜드(또는 제품)의 광고였나요?</p>
+    <input type="text" id="svRecall" maxlength="60" placeholder="떠오르는 이름을 적어 주세요" autocomplete="off">
+    <label style="margin-top:10px"><input type="checkbox" id="svDK"> 잘 모르겠어요</label>`,
+    [{t:'다음',v:1,pri:1,check:()=>{const a=$('#svRecall').value.trim(),dk=$('#svDK').checked;if(!a&&!dk){toast('답을 적거나 "잘 모르겠어요"를 체크해 주세요');return false}out.recall=dk?'':a;out.recallDK=dk;return true}}]);
+  await screenCard(`<h3>방금 본 광고에 대한 질문 <span style="font-size:14px;color:#999;font-weight:500">${n>1?`(${i+1}/${n})`:''}</span></h3>
+    <p><b>2.</b> 이 광고는 전반적으로 어땠나요?</p>${likert('svAad','매우 나쁘다','매우 좋다')}
+    <p style="margin-top:16px"><b>3.</b> 광고에 나온 브랜드에 호감이 간다.</p>${likert('svAb','전혀 그렇지 않다','매우 그렇다')}
+    <p style="margin-top:16px"><b>4.</b> 광고에 나온 브랜드의 제품을 구매할 의향이 있다.</p>${likert('svPi','전혀 없다','매우 많다')}`,
+    [{t:'다음',v:1,pri:1,check:()=>{const g=k=>+(ppCard.querySelector(`input[name=${k}]:checked`)?.value||0);out.aad=g('svAad');out.ab=g('svAb');out.pi=g('svPi');if(!out.aad||!out.ab||!out.pi){toast('모든 문항에 답해 주세요');return false}return true}}]);
+  out.rtMs=Math.round(performance.now()-t0);hideCard();pp.classList.add('dark');await wait(250);return out;
 }
 async function ensureCamera(){
   pstep(5);
