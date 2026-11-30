@@ -232,6 +232,14 @@ body h1,body h2{color:var(--text2)}
 .svdots{display:inline-flex;gap:3px}
 .svdots i{font-style:normal;width:22px;height:22px;border-radius:5px;display:inline-grid;place-items:center;font-size:11px;color:var(--muted3);background:var(--panel);border:.5px solid var(--line)}
 .svdots i.on{background:var(--text);color:var(--frame);border-color:var(--text);font-weight:600}
+.lk7{min-width:200px;max-width:280px}
+.lk7v b{font-size:18px;font-weight:600}.lk7v span{color:var(--text2,#8b8b90);font-size:13px}
+.lk7bar{position:relative;height:8px;border-radius:4px;background:#2a2a2d;margin:8px 0 3px}
+.lk7ci{position:absolute;top:0;height:100%;border-radius:4px;background:#62666d}
+.lk7mid{position:absolute;left:50%;top:-3px;width:1px;height:14px;background:#8b8b90}
+.lk7dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#f7f8f8;border:2px solid #121213}
+.lk7ax{display:flex;justify-content:space-between;font-size:11px;color:#8b8b90;margin-bottom:4px}
+@media print{.lk7bar{background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}.lk7ci{background:#999}.lk7dot{background:#111;border-color:#fff}}
 .ctip{position:absolute;pointer-events:none;background:#0e0e0f;border:1px solid #2c2d30;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.55;color:#e3e4e6;white-space:nowrap;z-index:5;display:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .ctip .muted{color:#8b8b90}
 .cline{position:absolute;width:1px;background:#62666d;pointer-events:none;display:none}
@@ -797,7 +805,13 @@ function renderSurvey(stim){
   if(SV_STIM!==stim.id){SV_I=0;SV_STIM=stim.id}
   if(!R.length){box.innerHTML='<p class="muted small" style="padding:10px 4px">이 자극물에 대한 시청 후 응답이 아직 없어요.</p>';return}
   const sc=R.map(r=>recallHit(r.v.recall,stim.brand)),hits=sc.filter(x=>x===true).length,dk=R.filter(r=>r.v.recallDK).length;
-  const cell=k=>{const st=stats(R.map(r=>r.v[k]).filter(Boolean));return st.n?`${f2(st.m)} ± ${f2(st.sd)}<br><span class="muted small">[${f2(st.lo)}, ${f2(st.hi)}] · n=${st.n}</span>`:'—'};
+  // 1–7 scale: mean "/ 7", a scale bar (dot = mean, band = 95% CI, tick = neutral 4), then SD · CI · n
+  const pos=v=>(Math.min(7,Math.max(1,v))-1)/6*100;
+  const cell=k=>{const st=stats(R.map(r=>r.v[k]).filter(Boolean));if(!st.n)return'—';
+    return`<div class="lk7"><div class="lk7v"><b>${f2(st.m)}</b><span> / 7</span></div>
+      <div class="lk7bar"><i class="lk7mid"></i>${st.n>1?`<i class="lk7ci" style="left:${pos(st.lo)}%;width:${pos(st.hi)-pos(st.lo)}%"></i>`:''}<i class="lk7dot" style="left:${pos(st.m)}%"></i></div>
+      <div class="lk7ax"><span>1</span><span>4 보통</span><span>7</span></div>
+      <span class="muted small">± ${f2(st.sd)} · 95% CI [${f2(st.lo)}, ${f2(st.hi)}] · n=${st.n}</span></div>`};
   const answers=R.map((r,k)=>`<span class="svchip ${sc[k]===true?'ok':''}" title="${esc(r.s.pid)}">${r.v.recallDK?'<span class="muted">모름</span>':esc(r.v.recall)}</span>`).join('');
   SV_I=Math.min(SV_I,R.length-1);const r=R[SV_I],h=sc[SV_I];
   const dots=v=>`<span class="svdots">${[1,2,3,4,5,6,7].map(n=>`<i class="${n===v?'on':''}">${n}</i>`).join('')}</span>`;
