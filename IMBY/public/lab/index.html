@@ -402,8 +402,8 @@ body h1,body h2{color:var(--text2)}
   <p class="sub">품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙어요. 행을 누르면 상세 정보와 시선 재생이 열려요.</p>
   <div class="card tbl mt"><table id="pTable"></table></div>
   <div id="issueLegend" class="muted small" style="margin-top:10px"></div>
-  <h2>연구 결과 안내 연락처 <span class="muted small" style="font-weight:400" id="ctCount"></span></h2>
-  <p class="muted small" style="margin:-4px 0 10px">결과 안내용으로 참가자가 남긴 연락처예요. 시선 데이터와 따로 보관하며, 발송 후 지워 주세요.</p>
+  <h2>참가자 연락처 <span class="muted small" style="font-weight:400" id="ctCount"></span></h2>
+  <p class="muted small" style="margin:-4px 0 10px">결과 안내·기프티콘 추후 발송용으로 참가자가 남긴 연락처예요. 시선 데이터와 따로 보관하며, 발송 후 지워 주세요.</p>
   <div class="row"><button class="btn sm" id="ctShow">번호 전체 보기</button><button class="btn sm" id="ctCsv">CSV</button><div class="spacer"></div><button class="btn sm" id="ctPurgeSent">발송 완료 항목 삭제</button><button class="btn sm" id="ctPurgeExp">보관 기한 지난 항목 삭제</button></div>
   <div class="card tbl mt"><table id="ctTable"></table></div>
   <div id="pDetail" class="hide">
@@ -462,7 +462,7 @@ body h1,body h2{color:var(--text2)}
   <h1>공유 · 설정</h1>
   <p class="sub">아래 링크를 참가자에게 보내면, 로그인 없이 참가자 번호만 입력하고 참여할 수 있어요.</p>
   <div class="share"><input id="shareUrl" readonly><button class="btn pri" id="copyUrl">복사</button></div>
-  <div class="row mt"><span class="muted">참여 코드</span><b id="shareCode" style="font-family:ui-monospace,Consolas,monospace;font-size:15px"></b><label class="row muted" style="gap:6px;margin-left:16px"><input type="checkbox" id="sActive" style="height:auto"> 참여 받는 중</label></div>
+  <div class="row mt"><span class="muted">참여 코드</span><b id="shareCode" style="font-family:ui-monospace,Consolas,monospace;font-size:15px"></b><span class="tag" id="sState" style="margin-left:12px"></span><div class="spacer"></div><button class="btn" id="sEnd"></button></div>
   <div class="form" id="setForm">
     <label>연구 이름 (연구자용)</label><input data-k="title">
     <label>참가자에게 보이는 제목</label><input data-k="cover_title">
@@ -492,7 +492,8 @@ body h1,body h2{color:var(--text2)}
   <div class="rwgrid mt" id="rwGrid"></div>
   <h2>모집 인원</h2>
   <div class="form">
-    <label>목표 참가자 수</label><div class="row" style="gap:10px"><input type="number" min="0" data-s="targetN" style="width:120px"><span id="quotaNow" class="tag"></span></div><div class="h">0이면 제한 없음. 저장된 응답이 이 수에 도달하면 참가자 링크에 "이미 마감된 연구입니다" 안내가 나오고, 다음 연구 알림을 신청받아요.</div>
+    <label>목표 참가자 수</label><div class="row" style="gap:10px"><input type="number" min="0" data-s="targetN" style="width:120px"><span id="quotaNow" class="tag"></span></div><div class="h">0이면 제한 없음. 진행 현황 표시에 쓰여요.</div>
+    <label>목표 인원 도달 시</label><select data-s="quotaClose"><option value="0">계속 받기 (기프티콘이 없으면 연락처로 추후 발송)</option><option value="1">자동 마감</option></select><div class="h">계속 받기를 고르면 "연구 종료"를 누를 때까지 참여를 받아요.</div>
   </div>
   <h2>다음 연구 알림 신청자 <span class="muted small" style="font-weight:400" id="wlCount"></span></h2>
   <p class="muted small" style="margin:-4px 0 10px">마감된 연구 화면이나 참여 마지막 화면에서 신청한 사람들이에요. 내 모든 연구에서 모여요. 수집일로부터 1년이 지나거나 수신 거부를 요청하면 지워 주세요.</p>
@@ -656,7 +657,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const COLORS=['#4cb782','#5e6ad2','#f2c94c','#eb5757','#26b5ce','#f2994a','#bb87fc'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
-const DEFSET={surveyOn:1,rewardMode:'approve',targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
+const DEFSET={quotaClose:0,surveyOn:1,rewardMode:'approve',targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
 const DEFTXT={cover_text:'이 연구는 사람들이 화면 속 시각 정보(이미지와 영상)를 어떻게 인지하고 반응하는지 알아보는 연구입니다. 화면에 나오는 내용을 평소처럼 자연스럽게 봐 주시면 됩니다. 약 2–3분이 걸립니다.',
   debrief:'참여해 주셔서 감사합니다. 이 연구의 실제 목적은 광고를 볼 때 사람들의 시선이 화면의 어디에, 얼마나 오래 머무는지 측정하는 것이었습니다(시선 추적, eye tracking). 처음부터 목적을 자세히 알려드리면 평소와 다르게 화면을 보실 수 있어서, 참여 전에는 일반적인 인지 반응 연구로만 안내했습니다. 저장되는 정보는 화면 위 시선 좌표와 시간, 그리고 개인 연락 및 연구 결과 제공을 위한 성함이며, 얼굴 영상은 저장되지 않습니다. 성함은 연구가 끝나고 결과 제공을 마치면 지체 없이 파기합니다. 또한 연구에서 보신 광고물은 외부에 공유하거나 저장하지 않도록 다시 한번 부탁드립니다. 목적을 알게 된 지금 데이터 사용에 동의하지 않으시면 아래에서 삭제를 고르실 수 있고, 불이익은 전혀 없습니다.'};
 
@@ -703,10 +704,10 @@ async function loadStudies(){
   if(!STUDIES.length){study=null;$('#studyNav').classList.add('hide');go('none');return}
   const keep=study&&STUDIES.find(s=>s.id===study.id);openStudy(keep||STUDIES[STUDIES.length-1]);
 }
-function fillStudySel(){$$('.studySel').forEach(sel=>{sel.innerHTML=STUDIES.map(x=>`<option value="${x.id}">${esc(x.title)}${x.active?'':' (중지)'}</option>`).join('');if(study)sel.value=study.id;sel.onchange=()=>{const v=$('.view.on')?.id?.slice(2);const t=STUDIES.find(x=>x.id===sel.value);if(t)openStudy(t).then(()=>go(v))}})}
+function fillStudySel(){$$('.studySel').forEach(sel=>{sel.innerHTML=STUDIES.map(x=>`<option value="${x.id}">${esc(x.title)}${x.active?'':' (종료)'}</option>`).join('');if(study)sel.value=study.id;sel.onchange=()=>{const v=$('.view.on')?.id?.slice(2);const t=STUDIES.find(x=>x.id===sel.value);if(t)openStudy(t).then(()=>go(v))}})}
 const ICO_X='<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 function renderStudyList(){fillStudySel();$('#studyList').innerHTML='';STUDIES.forEach(s=>{const b=document.createElement('div');b.className='nav snav'+(study&&study.id===s.id?' on':'');b.tabIndex=0;b.title='더블클릭해서 이름 바꾸기';
-  b.innerHTML=`<span class="sname">${esc(s.title)}</span><small>${s.active?'':'중지'}</small><button class="sdel" title="연구 삭제" aria-label="연구 삭제">${ICO_X}</button>`;
+  b.innerHTML=`<span class="sname">${esc(s.title)}</span><small>${s.active?'':'종료'}</small><button class="sdel" title="연구 삭제" aria-label="연구 삭제">${ICO_X}</button>`;
   b.onclick=e=>{if(e.target.closest('.sdel')||b.classList.contains('editing'))return;if(!study||study.id!==s.id)openStudy(s)};
   b.ondblclick=e=>{if(e.target.closest('.sdel'))return;renameStudyInline(b,s)};
   b.onkeydown=e=>{if(e.key==='Enter'&&!b.classList.contains('editing'))openStudy(s);if(e.key==='F2')renameStudyInline(b,s)};
@@ -747,7 +748,7 @@ function counts(){$('#nStim').textContent=STIMS.length;$('#nSess').textContent=S
 /* ---- settings / share ---- */
 function shareLink(){return location.origin+location.pathname+'?s='+study.code}
 function renderSet(){setTimeout(()=>{loadQuota();loadWaitlist();loadRewards()},0);
-  $('#shareUrl').value=shareLink();$('#shareCode').textContent=study.code;$('#sActive').checked=study.active;
+  $('#shareUrl').value=shareLink();$('#shareCode').textContent=study.code;paintActive();
   $$('#setForm [data-k]').forEach(i=>{i.value=study[i.dataset.k]??'';i.onchange=()=>saveStudy({[i.dataset.k]:i.value})});
   $$('#v-set [data-sx]').forEach(i=>{i.value=study.settings[i.dataset.sx]||'approve';i.onchange=()=>{study.settings[i.dataset.sx]=i.value;saveStudy({settings:study.settings})}});
   $$('#v-set [data-st]').forEach(i=>{i.value=study.settings[i.dataset.st]??'';i.onchange=()=>{study.settings[i.dataset.st]=i.value;saveStudy({settings:study.settings})}});
@@ -755,7 +756,10 @@ function renderSet(){setTimeout(()=>{loadQuota();loadWaitlist();loadRewards()},0
   $$('#setForm [data-s]').forEach(i=>{i.value=study.settings[i.dataset.s];i.onchange=()=>{study.settings[i.dataset.s]=+i.value;saveStudy({settings:study.settings})}});
 }
 async function saveStudy(patch){if(patch.settings)setTimeout(loadQuota,300);Object.assign(study,patch);const{error}=await sb.from('gaze_studies').update(patch).eq('id',study.id);if(error)return toast(error.message);if(patch.title){renderStudyList();$('#crumbStudy').textContent=study.title}toast('저장됨')}
-$('#sActive').onchange=e=>saveStudy({active:e.target.checked});
+function paintActive(){$('#sState').textContent=study.active?'참여 받는 중':'연구 종료됨';$('#sState').className='tag'+(study.active?' ok':'');$('#sEnd').textContent=study.active?'연구 종료':'연구 다시 열기'}
+$('#sEnd').onclick=async()=>{const end=study.active;
+  if(end&&!confirm('연구를 종료할까요?\n참가자 링크에 "이미 마감된 연구입니다" 안내가 나오고 더 이상 참여를 받지 않아요. 지금까지의 데이터는 그대로 남고, 언제든 다시 열 수 있어요.'))return;
+  await saveStudy({active:!end});study.active=!end;paintActive();renderStudyList();toast(end?'연구를 종료했어요':'연구를 다시 열었어요')};
 $('#copyUrl').onclick=()=>{navigator.clipboard?.writeText(shareLink()).then(()=>toast('링크를 복사했어요'),()=>{$('#shareUrl').select();toast('Ctrl+C로 복사하세요')})};
 /* ---- researcher: quota progress + next-study notification list ---- */
 async function loadQuota(){if(!study)return;const{count}=await sb.from('gaze_sessions').select('id',{count:'exact',head:true}).eq('study_id',study.id);const n=count||0,N=+study.settings.targetN||0;
@@ -1176,9 +1180,10 @@ const maskPhone=p=>p?(SHOW_FULL?p.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'
 async function loadContacts(){if(!study)return;const{data,error}=await sb.from('gaze_contacts').select('*').eq('study_id',study.id).order('consented_at');if(error){$('#ctTable').innerHTML=`<tr><td class="muted">${esc(error.message)}</td></tr>`;return}CONTACTS=data||[];renderContacts()}
 function renderContacts(){
   const today=new Date().toISOString().slice(0,10),exp=CONTACTS.filter(c=>c.delete_after<=today).length;
-  $('#ctCount').textContent=`${CONTACTS.length}건${exp?` · 보관 기한 지난 항목 ${exp}건`:''}`;
-  $('#ctTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>결과 안내</th><th>동의 일시</th><th>삭제 예정</th><th>발송 완료</th><th></th></tr>'+
-    (CONTACTS.map(c=>`<tr><td class="mono">${maskPhone(c.phone)}</td><td>${c.instagram?'@'+esc(c.instagram):'—'}</td><td>${c.wants_result?'받음':'—'}</td><td class="muted">${new Date(c.consented_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="${c.delete_after<=today?'':'muted'}">${c.delete_after}</td><td><input type="checkbox" class="ck" data-sent="${c.id}" ${c.sent?'checked':''}></td><td><button class="btn sm" data-cdel="${c.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="muted">아직 남겨진 연락처가 없어요</td></tr>');
+  const owe=CONTACTS.filter(c=>c.wants_reward&&!c.sent).length;
+  $('#ctCount').textContent=`${CONTACTS.length}건${owe?` · 기프티콘 보낼 곳 ${owe}건`:''}${exp?` · 보관 기한 지난 항목 ${exp}건`:''}`;
+  $('#ctTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>기프티콘</th><th>결과 안내</th><th>동의 일시</th><th>삭제 예정</th><th>발송 완료</th><th></th></tr>'+
+    (CONTACTS.map(c=>`<tr><td class="mono">${maskPhone(c.phone)}</td><td>${c.instagram?'@'+esc(c.instagram):'—'}</td><td>${c.wants_reward?'<span class="tag">추후 발송</span>':'—'}</td><td>${c.wants_result?'받음':'—'}</td><td class="muted">${new Date(c.consented_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="${c.delete_after<=today?'':'muted'}">${c.delete_after}</td><td><input type="checkbox" class="ck" data-sent="${c.id}" ${c.sent?'checked':''}></td><td><button class="btn sm" data-cdel="${c.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">아직 남겨진 연락처가 없어요</td></tr>');
   $$('[data-sent]').forEach(b=>b.onchange=async()=>{const{error}=await sb.from('gaze_contacts').update({sent:b.checked}).eq('id',b.dataset.sent);if(error)toast(error.message)});
   $$('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 연락처를 영구 삭제할까요?'))return;await delContacts([b.dataset.cdel])});
 }
@@ -1644,8 +1649,8 @@ runParticipant=async function(code,st,SET){
   let err=null,sessionId=null;for(let t=0;t<3;t++){const{data,error}=await sb.rpc('gaze_submit_session',{p_code:code,p:{...S,consent:true}});err=error;if(!error){sessionId=data;break}await wait(1500)}
   hideMsg();
   if(err){await contactStep(code,st,SET);dl('response_'+pid+'.json',new Blob([JSON.stringify({code,...S})],{type:'application/json'}));return end('<h3>저장에 실패했어요</h3><p>응답 파일이 다운로드되었습니다. 연구자에게 이 파일을 보내 주세요.</p>')}
-  await rewardStep(code,SET,sessionId);
-  await contactStep(code,st,SET);
+  const rw=await rewardStep(code,SET,sessionId);
+  if(rw!=='contacted')await contactStep(code,st,SET);
   end('<h3>감사합니다</h3><p>참여가 모두 끝났습니다. 창을 닫으셔도 됩니다.</p>');
 };
 /* ---- optional reward/result contact (separate PIPA consent; stored apart from gaze data) ---- */
@@ -1715,10 +1720,33 @@ async function rewardImageCard(url,title){
   return {url,html:`<h3>${title}</h3><p>아래 이미지를 저장해 주세요. 이 화면을 닫아도 받은 수령 링크로 다시 볼 수 있어요.</p>
     <div style="text-align:center;margin:12px 0"><img src="${url}" alt="참여 보상" style="max-width:100%;max-height:46vh;border-radius:10px;border:1px solid #2c2c2f"></div>`}}
 async function downloadReward(url){try{const b=await (await fetch(url)).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='reward.'+((b.type.split('/')[1]||'png').replace('jpeg','jpg'));a.click()}catch(e){window.open(url,'_blank')}}
+// All gift cards are assigned (more participants than prepared): ask for a contact so the researcher can send one later.
+async function deferredReward(code){
+  const r=await screenCard(`<h3>참여 보상 안내</h3>
+    <p>현재 참여해 주신 분이 많아 준비한 기프티콘이 모두 소진되었어요. <b>연락처를 남겨 주시면 기프티콘을 따로 보내드릴게요.</b></p>
+    <div class="box" style="font-size:13px;line-height:1.7"><b>개인정보 수집·이용 동의</b>
+      <div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-top:6px"><span style="color:#999">목적</span><span>참여 보상(기프티콘) 발송${'<br>'}연구 결과 요약 안내(선택 시)</span></div>
+      <div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-top:6px"><span style="color:#999">항목</span><span>휴대전화 번호 또는 인스타그램 아이디</span></div>
+      <div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-top:6px"><span style="color:#999">보관</span><span>발송을 마치면 지체 없이 파기 (시선 데이터와 연결하지 않고 따로 보관)</span></div></div>
+    <p style="margin:12px 0 4px">휴대전화 번호</p><input type="text" id="drPhone" inputmode="tel" placeholder="010-1234-5678" maxlength="13">
+    <p style="margin:10px 0 4px">인스타그램 아이디</p><input type="text" id="drIg" placeholder="@아이디" maxlength="31" autocapitalize="off">
+    <label style="margin-top:12px"><input type="checkbox" id="drRes"> 연구 결과 요약도 받을게요</label>
+    <label><input type="checkbox" id="drAgree"> 위 개인정보 수집·이용에 동의합니다. <span style="color:#999">(필수)</span></label>`,
+    [{t:'받지 않을게요',v:0},{t:'제출',v:1,pri:1,check:async()=>{
+      const ph=$('#drPhone').value.replace(/[^0-9]/g,''),ig=$('#drIg').value.trim().replace(/^@/,'');
+      if(!ph&&!ig){toast('휴대전화 번호나 인스타그램 아이디 중 하나를 입력해 주세요');return false}
+      if(ph&&!/^01[016789]\d{7,8}$/.test(ph)){toast('휴대전화 번호 형식을 확인해 주세요');return false}
+      if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig)){toast('인스타그램 아이디는 영문·숫자·.·_ 만 쓸 수 있어요');return false}
+      if(!$('#drAgree').checked){toast('개인정보 수집·이용에 동의해야 제출할 수 있어요');return false}
+      const{error}=await sb.rpc('gaze_submit_contact',{p_code:code,p:{phone:ph||null,instagram:ig||null,reward:true,result:$('#drRes').checked,consent:true,version:CONSENT_VER}});
+      if(error){toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요');return false}return true}}]);
+  if(r){toast('연락처를 받았어요. 기프티콘을 보내드릴게요');return 'contacted'}
+}
 async function rewardStep(code,SET,sessionId){
   if((SET.rewardMode||'approve')==='off'||!sessionId)return;
   let r=null;try{const{data,error}=await sb.rpc('gaze_assign_reward',{p_code:code,p_session:sessionId});if(!error)r=data}catch(e){}
-  if(!r||r.status==='none')return;
+  if(!r)return;
+  if(r.status==='none')return deferredReward(code);
   // let the participant choose first; declining (before seeing the image) returns the gift card to the pool
   const want=await screenCard(`<h3>참여 보상</h3><p>참여해 주셔서 감사합니다. 감사의 뜻으로 <b>기프티콘</b>을 준비했어요.</p><p>받으시겠어요? 받지 않으시면 이 기프티콘은 다른 참가자에게 전달돼요.</p>`,
     [{t:'받지 않을게요',v:0},{t:'받을게요',v:1,pri:1}]);
