@@ -1587,8 +1587,11 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'STIM-LOAD':'광고 자료 다운로드 실패','IMAGE-DECODE':'광고 이미지가 표시되지 않음','TAB-HIDDEN':'광고 중 다른 창·탭으로 이동','FS-EXIT':'광고 중 전체 화면 해제','AUDIO-MUTED':'광고 소리 없이 재생됨 (브라우저 정책)','VIDEO-SLOW':'광고 재생이 느리거나 끊김','VIDEO-DECODE':'광고 영상 화면이 재생되지 않음 (코덱 미지원 등)','VIDEO-VIS':'참가자가 광고가 정상적으로 보이지 않았다고 응답','GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 직전 시선 위치 어긋남 → 처음부터 재보정','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'GAZE-LOWRATE':'광고 중 시선 측정 빈도가 너무 낮음 (절전 모드 등)','STIM-LOAD':'광고 자료 다운로드 실패','IMAGE-DECODE':'광고 이미지가 표시되지 않음','TAB-HIDDEN':'광고 중 다른 창·탭으로 이동','FS-EXIT':'광고 중 전체 화면 해제','AUDIO-MUTED':'광고 소리 없이 재생됨 (브라우저 정책)','VIDEO-SLOW':'광고 재생이 느리거나 끊김','VIDEO-DECODE':'광고 영상 화면이 재생되지 않음 (코덱 미지원 등)','VIDEO-VIS':'참가자가 광고가 정상적으로 보이지 않았다고 응답','GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 직전 시선 위치 어긋남 → 처음부터 재보정','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
+let CAM_KEEP=null;
+function camKeepAlive(on){clearInterval(CAM_KEEP);CAM_KEEP=null;if(!on)return;
+  CAM_KEEP=setInterval(()=>{document.querySelectorAll('video').forEach(v=>{if(v.srcObject&&v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}})},100)}
 function logIssue(code,detail){ISSUE_LOG.push({type:'issue',code,detail,at:new Date().toISOString()})}
 /* KR/EN view for GazeCloud's English screens: original text is kept; the toggle swaps what is displayed */
 const GC_KO={'Start Gaze Calibration':'시선 보정 시작','Make sure that :':'다음을 확인해 주세요 :','Your face is visible':'얼굴이 화면에 보입니다','You have good light in your room':'방이 충분히 밝습니다','There is no strong light behind your back':'등 뒤에 강한 조명이 없습니다','There is no light reflections on your glasses':'안경에 빛 반사가 없습니다','Please, Corect your head position!':'머리 위치를 바로잡아 주세요!','Please, Allow Camera Access':'카메라 접근을 허용해 주세요','Loading...':'불러오는 중...','Plase wait, Initializing...':'잠시만 기다려 주세요, 초기화 중...','Waiting for free slot...':'빈 자리를 기다리는 중...','Plase Wait, Calibration processing...':'잠시만 기다려 주세요, 보정 처리 중...','You have reached demo time limit':'데모 사용 시간 한도에 도달했습니다','Try again':'다시 시도','Err':'오류'};
@@ -1767,6 +1770,7 @@ runParticipant=async function(code,st,SET){
   await waitLandscape();
   const envItems=[
     '조용한 곳에서 <b>혼자</b> 참여하고 있어요. 카메라에 다른 사람 얼굴이 보이지 않아요.',
+    '노트북이라면 <b>전원 어댑터를 연결</b>했어요. (배터리 절전 모드에서는 시선 측정이 끊길 수 있어요)',
     IS_TABLET?'태블릿을 <b>가로로</b> 두고 <b>거치대나 스탠드에 세워</b> 책상 위에 두었어요. 과제 중에 손에 들지 않을게요.':'노트북은 무릎이 아니라 <b>책상 위</b>에 두었고, 의자는 바퀴가 굴러가지 않게 고정했어요.',
     '<b>얼굴 정면이 밝아요.</b> 뒤쪽에 창문이나 밝은 조명(역광)이 없어요. 천장 조명을 켜 두었어요.',
     `화면에서 약 <b>${SET.distCm}cm</b>(팔을 뻗었을 때 손목 정도) 떨어져 앉았고, 카메라가 눈높이 근처에 있어요.`,
@@ -1822,6 +1826,7 @@ runParticipant=async function(code,st,SET){
     if(!S.quality)S.quality=q;setCorr(q);headSetBase();
     return 'ok';
   }
+  camKeepAlive(true);
   if(await setupTracking('first')!=='ok')return;
   S.geom.headPose=HEAD.avail;S.geom.stimScale=SET.stimScale;
   pstep(7);
@@ -2057,6 +2062,7 @@ async function present(stim,i){
     if(isFinite(el.duration)&&wall>el.duration*1.15+.5)logIssue('VIDEO-SLOW',`자극 ${i+1}: ${f2(el.duration,1)}초 영상이 ${f2(wall,1)}초 걸림`);if(drop>.2)logIssue('VIDEO-SLOW',`자극 ${i+1}: 프레임 ${Math.round(drop*100)}% 누락`)}
   {const n=trialBuf.length,bad=trialBuf.filter(p=>!p.ok).length;if(n&&bad/n>.3)logIssue('FACE-LOST',`자극 ${i+1}: ${Math.round(bad/n*100)}%`)}
   headFlush(`자극 ${i+1}`);
+  {const dur=(performance.now()-t0)/1000,n=trialBuf.length,hz=dur>0?n/dur:0;if(dur>2&&hz<10)logIssue('GAZE-LOWRATE',`자극 ${i+1}: 시선 ${f2(hz,1)}회/초 (정상 약 30회/초) · 절전 모드나 브라우저 성능 제한 의심`)}
   trialBuf.sort((a,b)=>a.ts-b.ts);
   const vdur=stim.type==='video'?el.duration:null;CURVID=null;
   // video time = capture time + offset to the video clock. The offset is a running median of (video time − capture
