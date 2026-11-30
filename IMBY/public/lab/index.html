@@ -279,7 +279,13 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
-.print-cover,.print-only,#repHeatPrint,.nm-mask{display:none}
+.print-cover,.print-only,#repHeatPrint,.nm-mask,#repSegPrint{display:none}
+.seghead{font-weight:600;font-size:12px;margin:2px 0 8px}.seghead span{display:block;font-weight:400;color:#6b6b6b;font-size:10.5px;margin-top:2px}
+.seggrid{display:grid;grid-template-columns:1fr 1fr;gap:4mm 5mm}
+.segcell{break-inside:avoid}.segcell img{width:100%;display:block;border-radius:3px;max-height:50mm;object-fit:contain;background:#f0f0f0}
+.segsum{font-size:9pt;line-height:1.6;padding:3mm 3.5mm;background:#f4f4f4;border-radius:4px;margin-bottom:3mm}.segsum b:first-child{margin-right:6px}
+.segtop{margin-bottom:2mm}.segtop td{vertical-align:middle!important}.segth img{width:30mm;display:block;border-radius:2px}
+.segcap{font-size:8.3pt;line-height:1.45;margin-top:1.2mm}.segcap b{display:block;font-weight:600}.segcap span{display:block;color:#444}
 @media print{
   @page{size:A4;margin:14mm 13mm 15mm;@bottom-left{content:"Logical Creative Laboratory · Eye-Tracking Report";font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}@bottom-right{content:counter(page) " / " counter(pages);font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}}
   html,body{overflow:visible!important;height:auto!important;background:#fff!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:9.5pt;letter-spacing:-.015em}
@@ -328,6 +334,8 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
   #v-rep .grid2[style*="1fr 1fr"]:not(:has(#repHeatStage)){display:grid!important;grid-template-columns:1fr 1fr!important;gap:3mm}
   #repHeatStage{display:none!important}
   #repHeatPrint{display:block!important;width:100%;max-width:150mm;margin-top:2mm;border-radius:3px}
+  body.print-video #repHeatPrint,body.print-video #repHeatPrintNote,body.print-video #repHotBox,body.print-video #repHeatNote{display:none!important}
+  body.print-video #repSegPrint{display:block!important;margin-top:2mm}
   #repHeatPrintNote{display:block!important;margin-top:1.5mm;font-size:7.8pt}
   #repPart tr.off td{background:#ededed!important;color:#8a8a8a!important}
   .stage{background:#f4f4f4!important}
@@ -512,7 +520,7 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
   <h2>3. 전체 시선 분석 <span class="muted small" style="font-weight:400">관심 영역 지정 없이 계산</span></h2>
   <div class="kpis" id="repGlob"></div>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
-    <div class="card"><div class="row" style="gap:8px"><b style="font-weight:500">집계 히트맵</b><span class="muted small" id="repHeatNote"></span><div class="spacer"></div><div class="tabs hide" id="repHeatTabs"><button class="tab on" data-rh="win">재생 시점별</button><button class="tab" data-rh="all">전체 누적</button></div></div><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div><img id="repHeatPrint" alt=""><p class="muted small" id="repHeatPrintNote" style="display:none"></p></div>
+    <div class="card"><div class="row" style="gap:8px"><b style="font-weight:500">집계 히트맵</b><span class="muted small" id="repHeatNote"></span><div class="spacer"></div><div class="tabs hide" id="repHeatTabs"><button class="tab on" data-rh="win">재생 시점별</button><button class="tab" data-rh="all">전체 누적</button></div></div><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div><img id="repHeatPrint" alt=""><p class="muted small" id="repHeatPrintNote" style="display:none"></p><div id="repSegPrint"></div></div>
     <div class="card" id="repHotBox" style="padding:4px 8px;overflow:auto"><div style="padding:10px 2px 0"><b style="font-weight:500" id="repHotTitle">주목 지점 (상위 3)</b></div><p class="muted small" id="repHotHint" style="padding:2px 2px 0"></p><table id="repHot"></table>
       <p class="muted small" style="padding:6px 2px 8px">서로 3° 이상 떨어진 밀도 봉우리 · "2° 이내" = 반경 2° 안에 고정한 참가자 비율</p></div>
   </div>
@@ -1387,11 +1395,13 @@ function renderReport(){
   $$('[data-note]').forEach(i=>i.onchange=async()=>{const s=SESS.find(x=>x.id===i.dataset.note);s.note=i.value;const{error}=await sb.from('gaze_sessions').update({note:i.value}).eq('id',s.id);if(error)toast(error.message)});
   const sel=$('#repStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;sel.onchange=renderStimReport;renderStimReport();
 }
+// 을/를 by the last Hangul syllable's final consonant (Latin endings get the neutral 을(를))
+const josa=w=>{const c=String(w).trim().slice(-1),k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?(k%28?'을':'를'):'을(를)'};
 function redrawCharts(){if(!repCache)return;const{stim,R,S}=repCache;
   barCI('#chDwell',S.map(x=>({l:x.a.name,c:x.a.color,...x.dwellPct})),'%');barCI('#chTtff',S.map(x=>({l:x.a.name,c:x.a.color,...x.ttff})),'s');
   barCI('#chHit',S.map(x=>({l:x.a.name,c:x.a.color,n:1,m:x.hit||0})),'%');barCI('#chFix',S.map(x=>({l:x.a.name,c:x.a.color,...x.fix})),'');
   if(stim.type==='video'){lineTs('#chTs',stim,R);lineSync('#chSync',stim,syncData(stim,R))}hist('#chHist',R.flatMap(r=>r.fix.map(f=>f.d*1000)))}
-addEventListener('beforeprint',()=>{PAL=PAL_PRINT;document.body.classList.add('printing');try{fillPrintCover();redrawCharts();renderHotTable(repHot,null);$('#repHeatNote').textContent=repStim?.type==='video'?'영상 전체 누적 · σ = 1° · 번호 = 주목 지점':'σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';$('#repHotHint').textContent='';$('#repHotTitle').textContent=repStim?.type==='video'?'주목 지점 (영상 전체 누적 상위 3)':'주목 지점 (상위 3)'}catch(e){}});
+addEventListener('beforeprint',()=>{PAL=PAL_PRINT;document.body.classList.add('printing');document.body.classList.toggle('print-video',repStim?.type==='video');try{const hb=$('#repHeatStage').closest('.card').querySelector('b');hb.dataset.t=hb.dataset.t||hb.textContent;hb.textContent=repStim?.type==='video'?'구간별 시선 히트맵':hb.dataset.t;fillPrintCover();redrawCharts();renderHotTable(repHot,null);$('#repHeatNote').textContent=repStim?.type==='video'?'영상 전체 누적 · σ = 1° · 번호 = 주목 지점':'σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';$('#repHotHint').textContent='';$('#repHotTitle').textContent=repStim?.type==='video'?'주목 지점 (영상 전체 누적 상위 3)':'주목 지점 (상위 3)'}catch(e){}});
 addEventListener('afterprint',()=>{PAL=PAL_SCREEN;document.body.classList.remove('printing');try{redrawCharts();paintRepHeat()}catch(e){}});
 function fillPrintCover(){if(!study)return;const inc=SESS.filter(passes),st=repCache?.stim,Q=k=>stats(inc.map(s=>s.quality?.[k]));
   $('#pcTitle').textContent=study.title||'';
@@ -1532,7 +1542,27 @@ function buildPrintHeat(){const stim=repStim,R=repR;if(!stim)return Promise.reso
     const W=1000,H=Math.round(W*stim.h/stim.w),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.drawImage(el,0,0,W,H);
     if(R.length){const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),GW=500,GH=Math.max(16,Math.round(GW*stim.h/stim.w)),g=density(rows,GW,GH,null);paintHeat(ctx,g,GW,GH,gmax(g),0,0,W,H);
       (repHot||[]).forEach((h,i)=>{const X=h.x*W,Y=h.y*H;ctx.fillStyle='rgba(255,255,255,.94)';ctx.beginPath();ctx.arc(X,Y,17,0,7);ctx.fill();ctx.strokeStyle='#555';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#222';ctx.font='700 17px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)})}
-    $('#repHeatPrint').src=cv.toDataURL('image/jpeg',.9);URL.revokeObjectURL(url);
+    $('#repHeatPrint').src=cv.toDataURL('image/jpeg',.9);
+    if(vid&&R.length){const D=stimDur(stim),nS=Math.min(8,Math.max(4,Math.round(D/2.5))),seg=D/nS,rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),GW=320,GH=Math.max(16,Math.round(GW*stim.h/stim.w)),SW=640,SH=Math.round(SW*stim.h/stim.w);
+      const sync=syncData(stim,R),segs=[];for(let k=0;k<nS;k++){const t0=k*seg,t1=(k+1)*seg;segs.push({t0,t1,g:density(rows,GW,GH,[t0,t1])})}
+      const norm=Math.max(...segs.map(x=>gmax(x.g)))||1,c2=document.createElement('canvas');c2.width=SW;c2.height=SH;const x2=c2.getContext('2d');
+      const aoiName=(px,py)=>{const a=(stim.aois||[]).find(a=>inA(a,px,py));return a?a.name:null};
+      for(const sg of segs){await new Promise(r=>{const d=()=>{el.removeEventListener('seeked',d);r()};el.addEventListener('seeked',d);el.currentTime=Math.min((sg.t0+sg.t1)/2,(el.duration||D)-.1);setTimeout(d,1500)});
+        x2.drawImage(el,0,0,SW,SH);paintHeat(x2,sg.g,GW,GH,norm,0,0,SW,SH);
+        const top=hotspots(stim,R,[sg.t0,sg.t1])[0];if(top){const X=top.x*SW,Y=top.y*SH;x2.fillStyle='rgba(255,255,255,.94)';x2.beginPath();x2.arc(X,Y,10,0,7);x2.fill();x2.strokeStyle='#555';x2.lineWidth=1.5;x2.stroke()}
+        sg.img=c2.toDataURL('image/jpeg',.85);sg.top=top;const sb=sync.filter(b=>b.t0>=sg.t0-1e-6&&b.t1<=sg.t1+.25&&b.d!=null);sg.sync=sb.length?sb.reduce((a,b)=>a+b.d,0)/sb.length:null}
+      // attention ranking: lower synchrony distance = viewers converged on the same place (Smith & Mital 2013); mean fixation length = depth
+      segs.forEach(sg=>{const fx=R.flatMap(r=>r.fix.filter(f=>f.t>=sg.t0&&f.t<sg.t1));sg.fixMs=fx.length?fx.reduce((a,f)=>a+f.d,0)/fx.length*1000:null;sg.where=sg.top?(aoiName(sg.top.x,sg.top.y)||sg.top.where):null});
+      const ranked=segs.filter(sg=>sg.sync!=null).slice().sort((a,b)=>a.sync-b.sync),rk=new Map(ranked.map((sg,i)=>[sg,i+1]));
+      const lab=sg=>`${f2(sg.t0,1)}–${f2(sg.t1,1)}초`,top3=ranked.slice(0,3),low=ranked.at(-1);
+      const thumb=sg=>`<img src="${sg.img}" alt="">`;
+      $('#repSegPrint').innerHTML=`<div class="seghead">어느 장면에서 집중도가 높았나 <span>영상을 ${f2(seg,1)}초 구간으로 나눠, 시청자 시선이 한곳에 모인 정도(시선 일치도, 낮을수록 집중)로 순위를 매겼다.</span></div>`+
+        (top3.length?`<div class="segsum"><b>요약</b> 가장 집중도가 높았던 장면은 <b>${lab(top3[0])}</b>로, 참가자 ${f2(top3[0].top?.pct||0,0)}%가 <b>${esc(top3[0].where||'같은 곳')}</b>${josa(top3[0].where||'같은 곳')} 봤다.${low&&low!==top3[0]?` 시선이 가장 흩어진 장면은 <b>${lab(low)}</b>(일치도 ${f2(low.sync,1)}°)이다.`:''}</div>
+        <table class="segtop"><tr><th>순위</th><th>장면</th><th>구간</th><th>가장 많이 본 곳</th><th>본 참가자</th><th>시선 일치도</th><th>평균 고정</th></tr>${top3.map((sg,i)=>`<tr><td><b>${i+1}</b></td><td class="segth">${thumb(sg)}</td><td>${lab(sg)}</td><td>${esc(sg.where||'—')}</td><td>${sg.top?f2(sg.top.pct,0)+'%':'—'}</td><td>${f2(sg.sync,1)}°</td><td>${sg.fixMs?f2(sg.fixMs,0)+'ms':'—'}</td></tr>`).join('')}</table>`:'')+
+        `<div class="seghead" style="margin-top:5mm">전체 구간 <span>각 장면은 구간 가운데 프레임 · 색 = 그 구간 고정 밀도(모든 구간 같은 척도) · 흰 점 = 가장 많이 본 곳</span></div><div class="seggrid">`+
+        segs.map((sg,k)=>`<div class="segcell">${thumb(sg)}<div class="segcap"><b>${k+1}. ${lab(sg)}${rk.get(sg)<=3?` · 집중 ${rk.get(sg)}위`:''}</b>${sg.top?`<span>가장 많이 본 곳: ${esc(sg.where)} · 참가자 ${f2(sg.top.pct,0)}%</span>`:'<span>이 구간 고정 없음</span>'}<span>시선 일치도 ${sg.sync!=null?f2(sg.sync,1)+'°':'—'}${sg.fixMs?` · 평균 고정 ${f2(sg.fixMs,0)}ms`:''}</span></div></div>`).join('')+'</div>'}
+    else $('#repSegPrint').innerHTML='';
+    URL.revokeObjectURL(url);
     $('#repHeatPrintNote').textContent=vid?`배경은 ${f2(T,1)}초 프레임이다. 히트맵은 영상 전체(0–${f2(stimDur(stim),1)}초) 고정을 누적했다.`:'히트맵은 제시 시간 전체의 고정을 누적했다.';
   }catch(e){}})()}
 // hotspot table: overall, or — while the report video is paused — for the paused moment (±0.5 s)
