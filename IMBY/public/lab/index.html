@@ -531,10 +531,10 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
   <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">0.5초마다 참가자 간 평균 시선 거리(°) · 낮을수록 같은 곳을 봄</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
   <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">4. 시청 후 반응 <span class="muted small" style="font-weight:400">광고 시청 직후 응답</span></h2><div class="spacer"></div><button class="btn sm" id="svCsv">시청 후 응답 CSV</button></div>
   <div class="card tbl" id="repSurvey"></div>
-  <h2>5. 영역별 지표 <span class="muted small" style="font-weight:400">평균 ± 표준편차, 95% 신뢰구간</span></h2>
+  <h2>5. 영역별 지표 <span class="muted small" style="font-weight:400">평균 ± 표준편차, 95% 신뢰구간(부트스트랩)</span></h2>
   <p class="muted small" id="aoiMode" style="margin:-4px 0 10px"></p>
   <div class="card" style="padding:4px 8px;overflow:auto"><table id="repAoi"></table></div>
-  <p class="muted small mt">TTFF는 영역을 본 참가자만으로 계산(n 표시) · 방문 수 = 영역에 새로 들어온 횟수 · CI는 t-분포</p>
+  <p class="muted small mt">TTFF는 영역을 본 참가자만으로 계산(n 표시) · 방문 수 = 영역에 새로 들어온 횟수 · 95% CI는 부트스트랩 백분위수(2,000회 재표집, n<3이면 생략)</p>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
     <div class="card"><b style="font-weight:500">체류 시간 비율 (% of fixation time)</b><canvas class="chart" id="chDwell"></canvas></div>
     <div class="card"><b style="font-weight:500">첫 고정까지 시간 <abbr title="Time To First Fixation: 자극이 나타난 뒤 그 영역을 처음 고정하기까지 걸린 시간">TTFF</abbr> (초)</b><canvas class="chart" id="chTtff"></canvas></div>
@@ -934,9 +934,9 @@ function renderSurvey(stim){
   const pos=v=>(Math.min(7,Math.max(1,v))-1)/6*100;
   const cell=k=>{const st=stats(R.map(r=>r.v[k]).filter(Boolean));if(!st.n)return'—';
     return`<div class="lk7"><div class="lk7v"><b>${f2(st.m)}</b><span> / 7</span></div>
-      <div class="lk7bar"><i class="lk7mid"></i>${st.n>1?`<i class="lk7ci" style="left:${pos(st.lo)}%;width:${pos(st.hi)-pos(st.lo)}%"></i>`:''}<i class="lk7dot" style="left:${pos(st.m)}%"></i></div>
+      <div class="lk7bar"><i class="lk7mid"></i>${st.lo!=null?`<i class="lk7ci" style="left:${pos(st.lo)}%;width:${pos(st.hi)-pos(st.lo)}%"></i>`:''}<i class="lk7dot" style="left:${pos(st.m)}%"></i></div>
       <div class="lk7ax"><span>1</span><span>4 보통</span><span>7</span></div>
-      <span class="muted small">± ${f2(st.sd)} · 95% CI [${f2(st.lo)}, ${f2(st.hi)}] · n=${st.n}</span></div>`};
+      <span class="muted small">± ${f2(st.sd)}${st.lo!=null?` · 95% CI [${f2(st.lo)}, ${f2(st.hi)}]`:''} · n=${st.n}</span></div>`};
   const answers=R.map((r,k)=>`<span class="svchip ${sc[k]===true?'ok':''}" title="${esc(r.s.pid)}">${r.v.recallDK?'<span class="muted">모름</span>':esc(r.v.recall)}</span>`).join('');
   const ALL=SESS.flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey).map(t=>({s,t,v:t.survey})));
   SV_I=Math.min(SV_I,ALL.length-1);const r=ALL[SV_I],h=recallHit(r.v.recall,stim.brand),rv=reviewOf(r,stim);
@@ -1382,7 +1382,14 @@ function openConsentDoc(){
 
 /* =================== REPORT =================== */
 const T95=[0,12.71,4.30,3.18,2.78,2.57,2.45,2.36,2.31,2.26,2.23,2.20,2.18,2.16,2.14,2.13,2.12,2.11,2.10,2.09,2.09,2.08,2.07,2.07,2.06,2.06,2.06,2.05,2.05,2.05,2.04];
-function stats(a){const v=a.filter(x=>x!=null&&isFinite(x)),n=v.length;if(!n)return{n:0};const m=v.reduce((p,x)=>p+x,0)/n,sd=n>1?Math.sqrt(v.reduce((p,x)=>p+(x-m)**2,0)/(n-1)):0,t=n>1?(T95[n-1]||1.96):0,ci=t*sd/Math.sqrt(n),s=v.slice().sort((p,q)=>p-q);return{n,m,sd,lo:m-ci,hi:m+ci,med:median(s)}}
+// 95% CI by percentile bootstrap (B = 2000, Efron & Tibshirani 1993). Non-negative and skewed measures (TTFF, dwell)
+// and bounded 1–7 ratings never get impossible bounds, unlike mean ± t·SE. Seeded from the data so the same data
+// always gives the same interval. With n < 3 a CI is not reported.
+function bootCI(v,B=2000){const n=v.length;let h=2166136261;for(const x of v){h^=Math.round(x*1e6)|0;h=Math.imul(h,16777619)}
+  let a=h>>>0;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const ms=new Float64Array(B);for(let b=0;b<B;b++){let sum=0;for(let i=0;i<n;i++)sum+=v[(rnd()*n)|0];ms[b]=sum/n}ms.sort();return[ms[Math.floor(.025*B)],ms[Math.min(B-1,Math.ceil(.975*B)-1)]]}
+function stats(a){const v=a.filter(x=>x!=null&&isFinite(x)),n=v.length;if(!n)return{n:0};const m=v.reduce((p,x)=>p+x,0)/n,sd=n>1?Math.sqrt(v.reduce((p,x)=>p+(x-m)**2,0)/(n-1)):0,s=v.slice().sort((p,q)=>p-q);
+  const[lo,hi]=n>=3?bootCI(v):[null,null];return{n,m,sd,lo,hi,med:median(s)}}
 // per-participant AOI metrics (fixation-based; Holmqvist et al. 2011 terminology)
 function aoiMetrics(stim,sess,trial){
   const fix=fixations(trial,sess),tot=fix.reduce((p,f)=>p+f.d,0);
@@ -1420,7 +1427,7 @@ function renderStimReport(){
   $('#aoiMode').textContent=stim.aois.length?`연구자가 지정한 관심 영역 ${stim.aois.length}개로 계산했다.`:'지정한 관심 영역이 없어 화면 3×3 자동 영역으로 계산했다.';
   renderGlobal(stim,R);renderSurvey(stim);
   const S=effAois(stim).map((a,i)=>{const col=k=>R.map(r=>r.m[i][k]);return{a,dwellPct:stats(col('dwellPct')),dwell:stats(col('dwell')),ttff:stats(col('ttff')),ffd:stats(col('ffd')),fix:stats(col('fixCount')),visits:stats(col('visits')),hit:R.length?R.filter(r=>r.m[i].hit).length/R.length*100:null}});
-  const cell=s=>s.n?`${f2(s.m)} ± ${f2(s.sd)}<br><span class="muted small">[${f2(s.lo)}, ${f2(s.hi)}]</span>`:'—';
+  const cell=s=>s.n?`${f2(s.m)} ± ${f2(s.sd)}${s.lo!=null?`<br><span class="muted small">[${f2(s.lo)}, ${f2(s.hi)}]</span>`:''}`:'—';
   $('#repAoi').innerHTML='<tr><th>영역</th><th>본 참가자 %</th><th><abbr title="Time To First Fixation: 자극이 나타난 뒤 그 영역을 처음 고정하기까지 걸린 시간">TTFF</abbr> (s)</th><th>첫 고정 지속 (s)</th><th>체류 시간 (s)</th><th>체류 비율 (%)</th><th>고정 수</th><th>방문 수</th></tr>'+
     (S.map(x=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.a.color};margin-right:8px"></span>${esc(x.a.name)}</td><td>${f2(x.hit,0)}%</td><td>${cell(x.ttff)}<br><span class="muted small">n=${x.ttff.n}</span></td><td>${cell(x.ffd)}</td><td>${cell(x.dwell)}</td><td>${cell(x.dwellPct)}</td><td>${cell(x.fix)}</td><td>${cell(x.visits)}</td></tr>`).join('')||'');
   barCI('#chDwell',S.map(x=>({l:x.a.name,c:x.a.color,...x.dwellPct})),'%');
