@@ -250,6 +250,19 @@ body h1,body h2{color:var(--text2)}
 .fcell img{width:100%;max-height:230px;object-fit:contain;display:block;border-radius:4px;background:#000}
 .fcell span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 @media print{#fidx>p{display:none}.fpage{break-before:page;break-inside:avoid;margin:0}.fgrid{max-width:none;gap:4mm 5mm}.fcell img{max-height:52mm}.fcell span{color:#555!important}.fphead{color:#111}}
+/* scroll reveal: cards rise in, line charts draw left→right, bar charts grow bottom→top */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.kpis.rv .kpi{opacity:0;transform:translateY(10px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+.kpis.rv.in .kpi{opacity:1;transform:none}
+.kpis.rv.in .kpi:nth-child(2){transition-delay:.06s}.kpis.rv.in .kpi:nth-child(3){transition-delay:.12s}.kpis.rv.in .kpi:nth-child(4){transition-delay:.18s}.kpis.rv.in .kpi:nth-child(5){transition-delay:.24s}
+.rv canvas.chart{clip-path:inset(0 100% 0 0);transition:clip-path 1.2s cubic-bezier(.2,.7,.2,1) .15s}
+.rv #chDwell,.rv #chTtff,.rv #chHit,.rv #chFix,.rv #chHist{clip-path:inset(100% 0 0 0);transition:clip-path .9s cubic-bezier(.2,.7,.2,1) .15s}
+.rv.in canvas.chart{clip-path:inset(0 0 0 0)!important}
+.rv .lk7dot{transition:left .9s cubic-bezier(.2,.7,.2,1) .2s}.rv:not(.in) .lk7dot{left:0!important}
+.rv .lk7ci{transition:opacity .6s ease .5s}.rv:not(.in) .lk7ci{opacity:0}
+@media (prefers-reduced-motion:reduce){.rv,.rv .kpi,.rv canvas.chart,.rv .lk7dot,.rv .lk7ci{opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}}
+@media print{.rv,.rv .kpi,.rv canvas.chart,.rv .lk7dot,.rv .lk7ci{opacity:1!important;transform:none!important;clip-path:none!important;transition:none!important}.rv:not(.in) .lk7dot{left:auto}}
 .ctip{position:absolute;pointer-events:none;background:#0e0e0f;border:1px solid #2c2d30;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.55;color:#e3e4e6;white-space:nowrap;z-index:5;display:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .ctip .muted{color:#8b8b90}
 .cline{position:absolute;width:1px;background:#62666d;pointer-events:none;display:none}
@@ -748,7 +761,7 @@ async function openStudy(s){
   const v=$('.view.on')?.id?.slice(2);go(['stim','res','ppl','rep','set'].includes(v)?v:'stim');
 }
 const TITLES={none:'시작',stim:'자극물 · AOI',res:'결과 · 히트맵',ppl:'참가자 · 재생',rep:'데이터 리포트',set:'공유 · 설정',doc:'방법론 · 근거'};
-function go(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.nav[data-go]').forEach(n=>n.classList.toggle('on',n.dataset.go===v));$('#crumb').textContent=TITLES[v];if(v==='res'||v==='ppl')loadResults();if(v==='rep')loadResults().then(renderReport)}
+function go(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.nav[data-go]').forEach(n=>n.classList.toggle('on',n.dataset.go===v));$('#crumb').textContent=TITLES[v];if(v==='res'||v==='ppl')loadResults().then(armReveal);if(v==='rep')loadResults().then(renderReport).then(armReveal)}
 $$('.nav[data-go]').forEach(n=>n.onclick=()=>{if(!study&&n.dataset.go!=='doc')return;go(n.dataset.go)});
 function counts(){$('#nStim').textContent=STIMS.length;$('#nSess').textContent=SESS.length||''}
 
@@ -1388,6 +1401,8 @@ function chartHover(sel,opt){const c=$(sel);if(!c)return;c._hv=opt;if(c._hk)retu
     if(o.line){Object.assign(ln.style,{display:'block',left:(c.offsetLeft+px)+'px',top:(c.offsetTop+10)+'px',height:(r.height-10-(o.B||22))+'px'})}else ln.style.display='none'};
   c.onmouseleave=hide}
 const secRange=(i,bin)=>`${f2(i*bin,1)}–${f2((i+1)*bin,1)}초`;
+const RV=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');RV.unobserve(e.target)}}),{threshold:.12}):null;
+function armReveal(){$$('#v-rep .card,#v-rep .kpis,#v-res .kpis,#v-res .card').forEach(el=>{if(el.dataset.rv)return;el.dataset.rv=1;if(!RV)return;el.classList.add('rv');RV.observe(el)})}
 function cv2d(sel){const c=$(sel),r=c.getBoundingClientRect(),d=devicePixelRatio;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);x.font='11px Inter';return{x,W:r.width,H:r.height}}
 function axes(x,W,H,L,B,max,unit){x.strokeStyle='#2c2d30';x.fillStyle='#919294';x.textAlign='right';x.textBaseline='middle';for(let i=0;i<=4;i++){const y=H-B-(H-B-10)*i/4;x.beginPath();x.moveTo(L,y);x.lineTo(W,y);x.stroke();x.fillText((max*i/4).toFixed(max<5?1:0)+unit,L-6,y)}}
 function barCI(sel,d,unit){const{x,W,H}=cv2d(sel),L=44,B=22;if(!d.length){x.fillStyle='#62666d';x.fillText('AOI 없음',W/2,H/2);return}
