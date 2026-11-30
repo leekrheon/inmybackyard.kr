@@ -83,7 +83,7 @@ h2{font-size:14px;font-weight:600;color:var(--text2);margin:22px 0 8px}
 .form .h{grid-column:2;color:var(--muted);font-size:12px;margin-top:-6px}
 .share{display:flex;gap:8px;align-items:center;margin-top:14px}
 .share input{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:16px}
 .kpi{background:var(--panel);border:.5px solid var(--line);border-radius:8px;padding:12px 14px}
 .kpi small{color:var(--muted);font-size:12px}
 .kpi b{display:block;font-size:17px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -312,7 +312,7 @@ body h1,body h2{color:var(--text2)}
 .ppmsg b{display:block;font-size:22px;color:#fff;margin-bottom:6px}
 .lost{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(24,24,26,.94);border:1px solid #3a3a3e;color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;z-index:120;display:none}
 .ppprog{position:fixed;left:0;bottom:0;height:3px;background:#555;z-index:115;transition:width .4s}
-@media (max-width:860px){.side{display:none}.main{margin:0;border-radius:0}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.view{padding:20px 16px}.form{grid-template-columns:1fr}.form .h{grid-column:1}}
+@media (max-width:860px){.side{display:none}.main{margin:0;border-radius:0}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.view{padding:20px 16px}.form{grid-template-columns:1fr}.form .h{grid-column:1}}
 </style>
 </head>
 <body>
@@ -356,7 +356,7 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-stim">
   <h1>자극물 업로드 · 관심 영역</h1>
-  <p class="sub">광고 이미지와 영상을 올리세요. 참가자마다 무작위 순서로 제시되고, 각 자극 앞에 중앙 고정점(드리프트 보정)이 나옵니다.</p>
+  <p class="sub">광고 이미지·영상을 올리세요. 참가자마다 무작위 순서로 제시돼요.</p>
   <label class="drop" id="drop"><div><b>이미지 · 영상 파일을 끌어다 놓거나 클릭</b>jpg, png, webp, mp4, webm · 여러 개 가능 · 50MB가 넘는 영상은 자동으로 압축돼요</div><input type="file" id="file" accept="image/*,video/*" multiple hidden></label>
   <div class="stims" id="stimGrid"></div>
   <div id="aoiEd" class="hide">
@@ -373,7 +373,7 @@ body h1,body h2{color:var(--text2)}
         <div class="card mt" id="imgDurCard"><label class="muted small">이 이미지 제시 시간(초)</label><input type="number" id="stimDur" min="2" max="60" step="1" style="width:100%;margin-top:6px"></div>
         <div class="card mt hide" id="demoWarn" style="font-size:12.5px;line-height:1.6;color:var(--text2)"></div>
         <button class="btn mt" style="width:100%" id="delStim">이 자극물 삭제</button>
-        <p class="muted small mt">AOI는 웹캠 정확도(보통 2–4°)를 감안해 대상보다 넉넉하게 그리고, 영역끼리 간격을 두세요.</p>
+        <p class="muted small mt">웹캠 오차(2–4°)를 감안해 영역은 넉넉하게, 서로 간격을 두고 그리세요.</p>
       </div>
     </div>
   </div>
@@ -381,16 +381,15 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-res">
   <div class="row"><h1>결과 · 히트맵</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="reload">새로고침</button><button class="btn" id="expCsv">고정 데이터 CSV</button><button class="btn" id="expJson">원자료 JSON</button></div>
-  <p class="sub">분석에 포함된 참가자의 고정(fixation)을 모아, 고정 시간으로 가중한 가우시안 밀도로 히트맵을 만듭니다. 가우시안 폭은 참가자별 측정 정확도(°)를 반영해요.</p>
+  <p class="sub">포함된 참가자의 고정(fixation)으로 만든 히트맵과 AOI 지표예요.</p>
   <h2>자극물별 분석</h2>
   <div class="row"><select id="resStim" style="min-width:240px"></select>
     <div class="tabs"><button class="tab on" data-m="heat">히트맵</button><button class="tab" data-m="plot">시선 플롯</button><button class="tab" data-m="none">원본</button></div>
     <label class="row muted small hide" style="gap:6px" id="medWrap" title="재생 시점 ±0.25초 동안 참가자별 시선 중앙값을 구한 뒤, 그 값들의 중앙값(2명 이상)"><input type="checkbox" id="medOn" checked style="height:auto"> 전체 중앙값 표시</label>
     <label class="row muted small" style="gap:6px"><input type="checkbox" id="inclBad" style="height:auto"> 주의 표시 참가자 제외하고 보기</label>
-    <select id="devSel" title="기기" style="font-size:12.5px"><option value="all">모든 기기</option><option value="desktop">PC만</option><option value="tablet">태블릿만</option></select>
     <select id="kernelSel" title="히트맵 커널 크기" style="font-size:12.5px"><option value="fovea">커널 σ = 1° (표준)</option><option value="acc">커널 = 측정 정확도 반영</option></select>
     <div class="spacer"></div><button class="btn pri" id="expMedia">히트맵 내보내기</button></div>
-  <p class="muted small mt" id="kernelNote">각 고정 위치에 표준편차 1° 시각도의 가우시안을 고정 시간만큼 더한 밀도 지도예요(중심와 크기, 시선 연구 관행). 최대값으로 정규화하고 10% 미만은 표시하지 않아요.</p>
+  <p class="muted small mt" id="kernelNote">고정마다 σ = 1° 가우시안을 고정 시간만큼 더한 지도 · 최대값 기준 정규화 · 10% 미만 숨김</p>
   <div class="kpis" id="kpis"></div>
   <div class="row mt"><div class="legend"><span>낮음</span><i></i><span>높음</span><span id="legNote"></span></div></div>
   <div class="stage mt" id="resStage"><canvas id="hm" style="pointer-events:none"></canvas></div>
@@ -400,11 +399,11 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-ppl">
   <div class="row"><h1>참가자 · 재생</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="reload2">새로고침</button></div>
-  <p class="sub">모든 참가자는 기본적으로 분석에 포함되고, 품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙어요. 행을 누르면 상세 정보와 그 참가자의 시선 재생을 볼 수 있어요.</p>
+  <p class="sub">품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙어요. 행을 누르면 상세 정보와 시선 재생이 열려요.</p>
   <div class="card tbl mt"><table id="pTable"></table></div>
-  <p class="legendline" id="issueLegend"></p>
+  <div id="issueLegend" class="muted small" style="margin-top:10px"></div>
   <h2>연구 결과 안내 연락처 <span class="muted small" style="font-weight:400" id="ctCount"></span></h2>
-  <p class="muted small" style="margin:-4px 0 10px">연구 결과 요약을 받겠다고 참가자가 선택으로 남긴 연락처예요. 개인정보 보호를 위해 시선 데이터와 연결하지 않고 따로 보관해요. 결과 발송을 마치면 지워 주세요.</p>
+  <p class="muted small" style="margin:-4px 0 10px">결과 안내용으로 참가자가 남긴 연락처예요. 시선 데이터와 따로 보관하며, 발송 후 지워 주세요.</p>
   <div class="row"><button class="btn sm" id="ctShow">번호 전체 보기</button><button class="btn sm" id="ctCsv">CSV</button><div class="spacer"></div><button class="btn sm" id="ctPurgeSent">발송 완료 항목 삭제</button><button class="btn sm" id="ctPurgeExp">보관 기한 지난 항목 삭제</button></div>
   <div class="card tbl mt"><table id="ctTable"></table></div>
   <div id="pDetail" class="hide">
@@ -415,7 +414,7 @@ body h1,body h2{color:var(--text2)}
         <div class="row"><select id="pdStim" style="min-width:220px"></select><div class="tabs"><button class="tab on" data-o="dot">시선 점 · 궤적</button><button class="tab" data-o="heat">누적 히트맵</button></div><div class="spacer"></div><button class="btn" id="pdExport">재생 영상 저장</button></div>
         <div class="stage mt" id="pdStage"><canvas id="pdCv" style="pointer-events:none"></canvas></div>
         <div class="player"><button class="btn sm" id="pdPlay" style="min-width:72px">재생</button><input type="range" id="pdSeek" min="0" max="1000" value="0"><span id="pdTime" class="mono small muted">0.0 / 0.0s</span><select id="pdSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
-        <p class="muted small mt">빨간 점 = 그 순간의 시선 · 꼬리 = 최근 0.6초 · 노란 원 = 최근 2초의 고정(클수록 오래 봄). 웹캠 정확도(이 참가자 기준 위 수치)만큼의 오차가 있어요.</p>
+        <p class="muted small mt">빨간 점 = 현재 시선 · 꼬리 = 최근 0.6초 · 노란 원 = 최근 2초 고정(클수록 오래 봄)</p>
       </div>
       <div>
         <div class="card"><b style="font-weight:500">이슈 기록</b><div id="pdIssues" class="mt"></div></div>
@@ -429,7 +428,7 @@ body h1,body h2{color:var(--text2)}
 <section class="view" id="v-rep">
   <div class="print-head"><img class="mlogo" src="logo.svg" alt=""><span id="printMeta"></span></div>
   <div class="row"><h1>데이터 리포트</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" onclick="window.print()">PDF로 인쇄</button></div>
-  <p class="sub">포함된 참가자로만 계산합니다. 아래 표에서 참가자를 빼거나 다시 넣으면 모든 표·그래프·CSV가 바로 다시 계산돼요.</p>
+  <p class="sub">포함된 참가자로만 계산해요. 아래 표에서 체크를 바꾸면 모든 결과가 다시 계산돼요.</p>
   <h2>1. 표본과 데이터 품질</h2>
   <div class="kpis" id="repKpi"></div>
   <div class="card mt" style="padding:4px 8px;overflow:auto"><table id="repPart"></table></div>
@@ -440,23 +439,22 @@ body h1,body h2{color:var(--text2)}
   <div class="grid2" style="grid-template-columns:1fr 1fr">
     <div class="card"><div class="row" style="gap:8px"><b style="font-weight:500">집계 히트맵</b><span class="muted small" id="repHeatNote"></span><div class="spacer"></div><div class="tabs hide" id="repHeatTabs"><button class="tab on" data-rh="win">재생 시점별</button><button class="tab" data-rh="all">전체 누적</button></div></div><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div></div>
     <div class="card" id="repHotBox" style="padding:4px 8px;overflow:auto"><div style="padding:10px 2px 0"><b style="font-weight:500" id="repHotTitle">주목 지점 (상위 3)</b></div><p class="muted small" id="repHotHint" style="padding:2px 2px 0"></p><table id="repHot"></table>
-      <p class="muted small" style="padding:6px 2px 8px">밀도 지도의 봉우리를 3° 이상 떨어진 것끼리 골랐어요. "2° 이내"는 그 지점 반경 2° 안에 고정이 있었던 참가자 비율이에요.</p></div>
+      <p class="muted small" style="padding:6px 2px 8px">서로 3° 이상 떨어진 밀도 봉우리 · "2° 이내" = 반경 2° 안에 고정한 참가자 비율</p></div>
   </div>
-  <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">— 0.5초 구간마다 참가자들 시선 사이 평균 거리(°). 낮을수록 모두 같은 곳을 보고 있어요</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
-  <h2>4. 시청 후 반응 <span class="muted small" style="font-weight:400">— 평균 ± 표준편차, 95% 신뢰구간</span></h2>
-  <div class="row" style="margin:-4px 0 8px"><span class="muted small">광고마다 시청 직후 받은 응답이에요.</span><div class="spacer"></div><button class="btn sm" id="svCsv">시청 후 응답 CSV</button></div>
+  <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">— 0.5초마다 참가자 간 평균 시선 거리(°) · 낮을수록 같은 곳을 봄</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
+  <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">4. 시청 후 반응 <span class="muted small" style="font-weight:400">— 광고 시청 직후 응답</span></h2><div class="spacer"></div><button class="btn sm" id="svCsv">시청 후 응답 CSV</button></div>
   <div class="card tbl" id="repSurvey"></div>
-  <h2>5. 영역별 지표 (평균 ± 표준편차, 95% 신뢰구간)</h2>
+  <h2>5. 영역별 지표 <span class="muted small" style="font-weight:400">— 평균 ± 표준편차, 95% 신뢰구간</span></h2>
   <p class="muted small" id="aoiMode" style="margin:-4px 0 10px"></p>
   <div class="card" style="padding:4px 8px;overflow:auto"><table id="repAoi"></table></div>
-  <p class="muted small mt">TTFF는 해당 AOI를 한 번이라도 본 참가자로만 계산합니다(n 표시). 방문 수 = AOI에 새로 들어온 횟수. 신뢰구간은 t-분포를 씁니다.</p>
+  <p class="muted small mt">TTFF는 영역을 본 참가자만으로 계산(n 표시) · 방문 수 = 영역에 새로 들어온 횟수 · CI는 t-분포</p>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
     <div class="card"><b style="font-weight:500">체류 시간 비율 (% of fixation time)</b><canvas class="chart" id="chDwell"></canvas></div>
     <div class="card"><b style="font-weight:500">첫 고정까지 시간 TTFF (초)</b><canvas class="chart" id="chTtff"></canvas></div>
     <div class="card"><b style="font-weight:500">영역을 본 참가자 비율 (%)</b><canvas class="chart" id="chHit"></canvas></div>
     <div class="card"><b style="font-weight:500">평균 고정 수</b><canvas class="chart" id="chFix"></canvas></div>
   </div>
-  <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 영역 주시 비율</b> <span class="muted small">— 0.5초 구간마다 해당 영역을 보고 있던 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
+  <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 영역 주시 비율</b> <span class="muted small">— 0.5초마다 그 영역을 본 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
   <div class="card mt"><b style="font-weight:500">고정 지속시간 분포</b> <span class="muted small">— 이 자극물의 모든 고정</span><canvas class="chart" id="chHist"></canvas></div>
 </section>
 
@@ -1009,8 +1007,7 @@ $$('.tab[data-m]').forEach(t=>t.onclick=()=>{$$('.tab[data-m]').forEach(x=>x.cla
 $('#medOn').onchange=()=>drawRes();
 $('#inclBad').onchange=e=>{EXCL_WARN=e.target.checked;for(const k in refCache)delete refCache[k];selectStim()};
 $('#resStim').onchange=()=>selectStim();
-$('#devSel').onchange=e=>{DEV_F=e.target.value;for(const k in refCache)delete refCache[k];selectStim()};
-$('#kernelSel').onchange=e=>{KERNEL=e.target.value;$('#kernelNote').textContent=KERNEL==='acc'?'커널 폭을 참가자별 측정 정확도(최소 1°)로 넓혀요. 웹캠 오차만큼 번져 보이는 보수적인 지도예요. 기본 분석에는 σ = 1°를 권장해요.':'각 고정 위치에 표준편차 1° 시각도의 가우시안을 고정 시간만큼 더한 밀도 지도예요(중심와 크기, 시선 연구 관행). 최대값으로 정규화하고 10% 미만은 표시하지 않아요.';for(const k in refCache)delete refCache[k];selectStim()};
+$('#kernelSel').onchange=e=>{KERNEL=e.target.value;$('#kernelNote').textContent=KERNEL==='acc'?'커널 폭 = 참가자별 정확도(최소 1°) · 오차만큼 번진 보수적 지도 · 기본은 σ = 1° 권장':'고정마다 σ = 1° 가우시안을 고정 시간만큼 더한 지도 · 최대값 기준 정규화 · 10% 미만 숨김';for(const k in refCache)delete refCache[k];selectStim()};
 function renderResults(){
   const sel=$('#resStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;
   for(const k in refCache)delete refCache[k];selectStim();
@@ -1042,9 +1039,9 @@ function medSeries(stim,R){const Dur=stimDur(stim),out=[];const S=R.map(r=>sampl
 function drawMedian(ctx,T,ox,oy,c){if(!MEDSER||!$('#medOn').checked)return;const i=Math.min(MEDSER.length-1,Math.max(0,Math.round(T/.1))),trail=MEDSER.slice(Math.max(0,i-15),i+1);
   ctx.lineWidth=2.5;ctx.strokeStyle='#ffffff';ctx.globalAlpha=.85;ctx.beginPath();let on=false;trail.forEach(m=>{if(m.x==null){on=false;return}const X=ox+m.x*c.w,Y=oy+m.y*c.h;on?ctx.lineTo(X,Y):ctx.moveTo(X,Y);on=true});ctx.stroke();ctx.globalAlpha=1;
   const m=MEDSER[i];if(m.x==null)return;const X=ox+m.x*c.w,Y=oy+m.y*c.h;
-  ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.stroke();
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(X,Y,8.5,0,7);ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(X,Y,8.5,0,7);ctx.stroke();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X,Y,2.5,0,7);ctx.fill();
-  ctx.font='600 11px Inter';ctx.textAlign='left';ctx.textBaseline='middle';const lb=`중앙값 · ${m.n}명`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(lb,X+16,Y);ctx.fillText(lb,X+16,Y)}
+  ctx.font='600 11px Inter';ctx.textAlign='left';ctx.textBaseline='middle';const lb=`Median · n=${m.n}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(lb,X+14,Y);ctx.fillText(lb,X+14,Y)}
 function drawRes(){
   if(!resStim||!resMedia)return;const cv=$('#hm'),st=$('#resStage').getBoundingClientRect(),dpr=devicePixelRatio;
   cv.width=st.width*dpr;cv.height=st.height*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1091,9 +1088,9 @@ function warnOf(s){const w=[];if(!qualityOk(s))w.push(`품질 기준 미달 (정
 const warnMark=s=>{const w=warnOf(s);return w.length?`<span class="warn" title="${esc(w.join('\n'))}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span>`:''};
 let PSEL=null;
 function renderPeople(){
-  $('#pTable').innerHTML='<tr><th></th><th>성함</th><th>기기</th><th>일시</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>이슈</th><th>분석</th></tr>'+
-    (SESS.map(s=>{const q=s.quality||{};return`<tr class="prow${PSEL===s.id?' on':''}${s.excluded?' off':''}" data-pid="${s.id}"><td>${warnMark(s)}</td><td><b>${esc(s.pid)}</b></td><td>${s.geom?.device==='tablet'?'<span class="tag">태블릿</span>':'<span class="tag">PC</span>'}</td><td class="muted">${new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${issueTags(s)}</td><td>${s.excluded?'<span class="tag bad">제외</span>':'<span class="tag ok">포함</span>'}</td></tr>`}).join('')||'<tr><td colspan="10" class="muted">아직 참가자 데이터가 없어요. "공유 · 설정"에서 링크를 보내세요.</td></tr>');
-  $('#issueLegend').innerHTML='<div class="lead"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시는 품질 기준 미달 또는 이슈 발생을 뜻해요. 기본적으로 분석에 포함되며, 코드에 마우스를 올리면 상세 수치가 보여요.</div>'+Object.entries(ISSUE_TXT).map(([c,t])=>`<div><span class="issue">${c}</span><span>${t}</span></div>`).join('');
+  $('#pTable').innerHTML='<tr><th></th><th>성함</th><th>일시</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>이슈</th><th>분석</th></tr>'+
+    (SESS.map(s=>{const q=s.quality||{};return`<tr class="prow${PSEL===s.id?' on':''}${s.excluded?' off':''}" data-pid="${s.id}"><td>${warnMark(s)}</td><td><b>${esc(s.pid)}</b></td><td class="muted">${new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${issueTags(s)}</td><td>${s.excluded?'<span class="tag bad">제외</span>':'<span class="tag ok">포함</span>'}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">아직 참가자 데이터가 없어요. "공유 · 설정"에서 링크를 보내세요.</td></tr>');
+  $('#issueLegend').innerHTML='<div class="lead"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> = 품질 미달 또는 이슈 (분석에는 포함 · 코드에 마우스를 올리면 상세)</div><details style="margin-top:6px"><summary style="cursor:pointer">이슈 코드 설명 ('+Object.keys(ISSUE_TXT).length+'개)</summary><div class="legendline">'+Object.entries(ISSUE_TXT).map(([c,t])=>`<div><span class="issue">${c}</span><span>${t}</span></div>`).join('')+'</div></details>';
   $$('.prow').forEach(r=>r.onclick=()=>openPerson(r.dataset.pid));
   if(PSEL&&SESS.some(s=>s.id===PSEL))openPerson(PSEL,true);else $('#pDetail').classList.add('hide');
 }
@@ -1217,8 +1214,8 @@ function repRows(stim){const out=[];SESS.filter(passes).forEach(s=>s.trials.filt
 const f2=(x,d=2)=>x==null||!isFinite(x)?'—':x.toFixed(d);
 function renderReport(){
   if(!study)return;$('#printMeta').innerHTML=`Logical Creative Laboratory<br>${esc(study.title)} · ${new Date().toLocaleDateString('ko-KR')}`;const inc=SESS.filter(passes),Q=k=>stats(inc.map(s=>s.quality?.[k]));
-  $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['기기 (PC / 태블릿)',`${inc.filter(s=>s.geom?.device!=='tablet').length} / ${inc.filter(s=>s.geom?.device==='tablet').length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
-  $('#repPart').innerHTML='<tr><th>포함</th><th>성함</th><th>기기</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr><td><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${esc(s.pid)}</td><td>${s.geom?.device==='tablet'?'태블릿':'PC'}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
+  $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
+  $('#repPart').innerHTML='<tr><th>포함</th><th>성함</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr><td><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${esc(s.pid)}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
   $$('[data-inc]').forEach(c=>c.onchange=async()=>{await setExcluded(c.dataset.inc,!c.checked);renderReport()});
   $$('[data-note]').forEach(i=>i.onchange=async()=>{const s=SESS.find(x=>x.id===i.dataset.note);s.note=i.value;const{error}=await sb.from('gaze_sessions').update({note:i.value}).eq('id',s.id);if(error)toast(error.message)});
   const sel=$('#repStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;sel.onchange=renderStimReport;renderStimReport();
@@ -1226,7 +1223,7 @@ function renderReport(){
 function renderStimReport(){
   const stim=STIMS.find(s=>s.id===$('#repStim').value);if(!stim){$('#repAoi').innerHTML='<tr><td class="muted">자극물이 없어요</td></tr>';return}
   const R=repRows(stim);$('#repStimInfo').textContent=`${stim.type==='image'?'이미지':'영상'} · ${f2(+stim.dur,1)}초 · 분석 n=${R.length}`;
-  $('#aoiMode').textContent=stim.aois.length?`연구자가 지정한 관심 영역 ${stim.aois.length}개로 계산했어요.`:'관심 영역을 지정하지 않아 화면을 3×3으로 나눈 자동 영역(grid AOI)으로 계산했어요. "자극물 · AOI"에서 영역을 그리면 그 기준으로 바뀌어요.';
+  $('#aoiMode').textContent=stim.aois.length?`연구자가 지정한 관심 영역 ${stim.aois.length}개로 계산했어요.`:'지정한 관심 영역이 없어 화면 3×3 자동 영역으로 계산했어요.';
   renderGlobal(stim,R);renderSurvey(stim);
   const S=effAois(stim).map((a,i)=>{const col=k=>R.map(r=>r.m[i][k]);return{a,dwellPct:stats(col('dwellPct')),dwell:stats(col('dwell')),ttff:stats(col('ttff')),ffd:stats(col('ffd')),fix:stats(col('fixCount')),visits:stats(col('visits')),hit:R.length?R.filter(r=>r.m[i].hit).length/R.length*100:null}});
   const cell=s=>s.n?`${f2(s.m)} ± ${f2(s.sd)}<br><span class="muted small">[${f2(s.lo)}, ${f2(s.hi)}]</span>`:'—';
