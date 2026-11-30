@@ -1439,7 +1439,7 @@ async function runParticipant(code,st,SET){
   aborted=false;offset={x:0,y:0};prog(0);
   const end=(msg)=>{phase='idle';try{GazeCloudAPI.StopEyeTracking()}catch(e){}hideMsg();cross.style.display='none';tgt.style.display='none';$('#lost').style.display='none';prog(0);ppStage.style.display='none';pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});screenCard(msg||'<h3>종료되었습니다</h3><p>창을 닫으셔도 됩니다.</p>',[])};
   // 1 cover
-  await screenCard(`<h3>${esc(st.cover_title)}</h3><p>${esc(st.cover_text)}</p><div class="box">진행 순서: 참여 동의 → 화면 크기 맞추기 → 점 집중 과제 → 이미지·영상 보기 → 마무리 안내<br>노트북이나 데스크톱 PC(웹캠 포함)로 참여해 주세요.</div>`,[{t:'다음',v:1,pri:1}]);
+  await screenCard(`<h3>${esc(st.cover_title)}</h3><div class="box"><b>얼굴 정보는 절대 저장되지 않아요.</b><br>카메라 영상은 화면 위 시선 위치를 계산하는 데에만 실시간으로 쓰이고, 녹화·저장되지 않습니다. 연구자도 참여자의 얼굴을 볼 수 없어요.</div><p>${esc(st.cover_text)}</p><div class="box">진행 순서: 참여 동의 → 화면 크기 맞추기 → 점 집중 과제 → 이미지·영상 보기 → 마무리 안내<br>노트북이나 데스크톱 PC(웹캠 포함)로 참여해 주세요.</div>`,[{t:'다음',v:1,pri:1}]);
   // 2 consent (purpose partly withheld; data collected fully disclosed)
   const ok=await screenCard(`<h3>연구 참여 동의</h3><p>아래 내용을 읽고 동의하시면 참여가 시작됩니다.</p>
     <label><input type="checkbox" class="cs"> 본 연구에 자발적으로 참여하며, 언제든 불이익 없이 중단할 수 있음을 이해합니다. (ESC 키로 중단)</label>
@@ -1467,7 +1467,7 @@ runParticipant=async function(code,st,SET){
   aborted=false;offset={x:0,y:0};prog(0);
   const end=msg=>{phase='idle';clearInterval(DEMO_WATCH);try{GazeCloudAPI.StopEyeTracking()}catch(e){}hideMsg();cross.style.display='none';tgt.style.display='none';$('#lost').style.display='none';prog(0);ppStage.style.display='none';pp.classList.remove('dark');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});screenCard(msg||'<h3>종료되었습니다</h3><p>창을 닫으셔도 됩니다.</p>',[])};
   ISSUE_LOG=[];pstep(1);
-  await screenCard(`<h3>${esc(st.cover_title)}</h3><p>${esc(st.cover_text)}</p><div class="box">진행 순서: 참여 동의 → 화면 크기 맞추기 → 점 집중 과제 → 이미지·영상 보기 → 마무리 안내<br>노트북이나 데스크톱 PC(웹캠 포함)로 참여해 주세요.</div>`,[{t:'다음',v:1,pri:1}]);
+  await screenCard(`<h3>${esc(st.cover_title)}</h3><div class="box"><b>얼굴 정보는 절대 저장되지 않아요.</b><br>카메라 영상은 화면 위 시선 위치를 계산하는 데에만 실시간으로 쓰이고, 녹화·저장되지 않습니다. 연구자도 참여자의 얼굴을 볼 수 없어요.</div><p>${esc(st.cover_text)}</p><div class="box">진행 순서: 참여 동의 → 화면 크기 맞추기 → 점 집중 과제 → 이미지·영상 보기 → 마무리 안내<br>노트북이나 데스크톱 PC(웹캠 포함)로 참여해 주세요.</div>`,[{t:'다음',v:1,pri:1}]);
   pstep(2);
   const ok=await screenCard(`<h3>연구 참여 동의</h3><p>아래 내용을 읽고 동의하시면 참여가 시작됩니다.</p>
     <label><input type="checkbox" class="cs"> 본 연구에 자발적으로 참여하며, 언제든 불이익 없이 중단할 수 있음을 이해합니다. (ESC 키로 중단)</label>
@@ -1481,7 +1481,7 @@ runParticipant=async function(code,st,SET){
   const pid=$('#ppPid').value.trim();
   // screen calibration with a standard ID-1 card (85.60 × 53.98 mm)
   pstep(3);
-  const cardP=screenCard(`<h3>화면 크기 맞추기</h3><p>신용카드·체크카드·신분증 같은 <b>표준 카드</b>를 화면에 대고, 아래 사각형의 가로 길이가 카드와 똑같아지도록 슬라이더를 움직여 주세요.</p><div class="cc" id="cc"></div><input type="range" id="ccR" min="150" max="800" value="${Math.round(85.6*96/25.4*devicePixelRatio/devicePixelRatio)}" style="width:100%;height:auto;padding:0;accent-color:#fff">`,[{t:'맞췄어요',v:1,pri:1}],()=>{const ccSet=()=>{const w=+$('#ccR').value;Object.assign($('#cc').style,{width:w+'px',height:w*53.98/85.6+'px'})};$('#ccR').oninput=ccSet;ccSet()});
+  const cardP=screenCard(`<h3>화면 크기 맞추기</h3><p>신용카드·체크카드·신분증 같은 <b>표준 카드</b>를 화면에 대고, 아래 사각형의 가로 길이가 카드와 똑같아지도록 슬라이더를 움직여 주세요.</p><p class="small" style="color:#999">이후 화면이 전체 화면으로 바뀌어도 여기서 맞춘 크기는 그대로 유효해요. 다만 진행 중에 브라우저 확대·축소(Ctrl/⌘ + 또는 −)는 바꾸지 말아 주세요.</p><div class="cc" id="cc"></div><input type="range" id="ccR" min="150" max="800" value="${Math.round(85.6*96/25.4*devicePixelRatio/devicePixelRatio)}" style="width:100%;height:auto;padding:0;accent-color:#fff">`,[{t:'맞췄어요',v:1,pri:1}],()=>{const ccSet=()=>{const w=+$('#ccR').value;Object.assign($('#cc').style,{width:w+'px',height:w*53.98/85.6+'px'})};$('#ccR').oninput=ccSet;ccSet()});
   await cardP;const pxPerMm=+$('#ccR').value/85.6;PPD=ppdOf(pxPerMm,SET.distCm);
   // preload stimuli (signed URLs → blobs) so playback timing is not network-bound
   showMsg('자료를 준비하고 있어요','잠시만 기다려 주세요');hideCard();
