@@ -165,6 +165,7 @@ body h1,body h2{color:var(--text2)}
 .prow:hover td{background:var(--hover)}
 .prow.on td{background:var(--surface2)}
 .prow.off td{opacity:.5}
+.prow.off td,#repPart tr.off td{background:rgba(255,255,255,.035)}#repPart tr.off td{color:var(--muted)}
 .warn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--muted);vertical-align:-3px;cursor:help}
 .warn .ico,.ico{width:15px;height:15px;display:block}
 .legendline{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 18px;color:var(--muted);font-size:11.5px}
@@ -244,6 +245,9 @@ body h1,body h2{color:var(--text2)}
 .lk7dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#f7f8f8;border:2px solid #121213}
 .lk7ax{display:flex;justify-content:space-between;font-size:11px;color:#8b8b90;margin-bottom:4px}
 @media print{.lk7bar{background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}.lk7ci{background:#999}.lk7dot{background:#111;border-color:#fff}}
+.gloss{display:grid;grid-template-columns:1fr;gap:8px;font-size:12.5px;line-height:1.6}.gloss div{display:grid;grid-template-columns:170px 1fr;gap:12px}.gloss span{color:var(--text2,#b4b4b8)}
+@media print{.gloss{font-size:8.5pt;break-inside:auto}.gloss div{grid-template-columns:38mm 1fr;break-inside:avoid}.gloss span{color:#444!important}#v-rep .gloss{break-before:page}}
+abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 .fpage{margin-top:14px}
 .fphead{font-size:12.5px;font-weight:600;margin-bottom:6px}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;max-width:760px}
@@ -270,7 +274,7 @@ body h1,body h2{color:var(--text2)}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
-.print-cover,.print-only{display:none}
+.print-cover,.print-only,#repHeatPrint{display:none}
 @media print{
   @page{size:A4;margin:14mm 13mm 15mm;@bottom-left{content:"Logical Creative Laboratory · Eye-Tracking Report";font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}@bottom-right{content:counter(page) " / " counter(pages);font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}}
   html,body{overflow:visible!important;height:auto!important;background:#fff!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:9.5pt;letter-spacing:-.015em}
@@ -316,7 +320,10 @@ body h1,body h2{color:var(--text2)}
   #v-rep .grid2{display:block!important}
   #v-rep .grid2>.card{margin-top:3mm}
   #v-rep .grid2[style*="1fr 1fr"]:not(:has(#repHeatStage)){display:grid!important;grid-template-columns:1fr 1fr!important;gap:3mm}
-  #repHeatStage{max-width:120mm}
+  #repHeatStage{display:none!important}
+  #repHeatPrint{display:block!important;width:100%;max-width:150mm;margin-top:2mm;border-radius:3px}
+  #repHeatPrintNote{display:block!important;margin-top:1.5mm;font-size:7.8pt}
+  #repPart tr.off td{background:#ededed!important;color:#8a8a8a!important}
   .stage{background:#f4f4f4!important}
   canvas.chart{max-height:62mm}
   #repHotHint,#repHeatTabs{display:none!important}
@@ -412,12 +419,12 @@ body h1,body h2{color:var(--text2)}
     <div class="top"><button class="menuBtn" id="menuBtn" aria-label="메뉴"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="crumb"><span id="crumbStudy">연구</span> / <b id="crumb"></b></div><div class="spacer"></div></div>
     <div class="body">
 
-<section class="view" id="v-none"><div class="empty"><h1>연구를 만들어 시작하세요</h1><p class="sub">왼쪽 "내 연구" 옆 + 버튼으로 새 연구를 만들 수 있어요.</p><button class="btn pri mt" onclick="createStudy()">새 연구 만들기</button></div></section>
+<section class="view" id="v-none"><div class="empty"><h1>연구를 만들어 시작한다</h1><p class="sub">왼쪽 "내 연구" 옆 + 버튼으로 새 연구를 만들 수 있다.</p><button class="btn pri mt" onclick="createStudy()">새 연구 만들기</button></div></section>
 
 <section class="view" id="v-stim">
   <h1>자극물 업로드 · 관심 영역</h1>
-  <p class="sub">광고 이미지·영상을 올리세요. 참가자마다 무작위 순서로 제시돼요.</p>
-  <label class="drop" id="drop"><div><b>이미지 · 영상 파일을 끌어다 놓거나 클릭</b>jpg, png, webp, mp4, webm · 여러 개 가능 · 50MB가 넘는 영상은 자동으로 압축돼요</div><input type="file" id="file" accept="image/*,video/*" multiple hidden></label>
+  <p class="sub">광고 이미지·영상을 올린다. 참가자마다 무작위 순서로 제시된다.</p>
+  <label class="drop" id="drop"><div><b>이미지 · 영상 파일을 끌어다 놓거나 클릭</b>jpg, png, webp, mp4, webm · 여러 개 가능 · 50MB가 넘는 영상은 자동으로 압축된다</div><input type="file" id="file" accept="image/*,video/*" multiple hidden></label>
   <div class="stims" id="stimGrid"></div>
   <div id="aoiEd" class="hide">
     <h2 id="aoiTitle">AOI</h2>
@@ -429,11 +436,11 @@ body h1,body h2{color:var(--text2)}
           <div class="list" id="aoiList"></div>
           <div id="scrubWrap" class="mt"><input type="range" id="aoiScrub" min="0" max="1000" value="0" style="width:100%;padding:0;height:auto;accent-color:#fff"><p class="muted small">프레임 이동</p></div>
         </div>
-        <div class="card mt"><label class="muted small">정답 브랜드명 (시청 후 회상 자동 채점용)</label><input id="stimBrand" placeholder="예: 스타벅스, Starbucks" style="width:100%;margin-top:6px"><p class="muted small" style="margin-top:6px">여러 표기는 쉼표로 구분해요. 참가자에게는 보이지 않아요.</p></div>
+        <div class="card mt"><label class="muted small">정답 브랜드명 (시청 후 회상 자동 채점용)</label><input id="stimBrand" placeholder="예: 스타벅스, Starbucks" style="width:100%;margin-top:6px"><p class="muted small" style="margin-top:6px">여러 표기는 쉼표로 구분한다. 참가자에게는 보이지 않는다.</p></div>
         <div class="card mt" id="imgDurCard"><label class="muted small">이 이미지 제시 시간(초)</label><input type="number" id="stimDur" min="2" max="60" step="1" style="width:100%;margin-top:6px"></div>
         <div class="card mt hide" id="demoWarn" style="font-size:12.5px;line-height:1.6;color:var(--text2)"></div>
         <button class="btn mt" style="width:100%" id="delStim">이 자극물 삭제</button>
-        <p class="muted small mt">웹캠 오차(2–4°)를 감안해 영역은 넉넉하게, 서로 간격을 두고 그리세요.</p>
+        <p class="muted small mt">웹캠 오차(2–4°)를 감안해 영역은 넉넉하게, 서로 간격을 두고 그린다.</p>
       </div>
     </div>
   </div>
@@ -441,7 +448,7 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-res">
   <div class="row"><h1>결과 · 히트맵</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="reload">새로고침</button><button class="btn" id="expCsv">고정 데이터 CSV</button><button class="btn" id="expJson">원자료 JSON</button></div>
-  <p class="sub">포함된 참가자의 고정(fixation)으로 만든 히트맵과 AOI 지표예요.</p>
+  <p class="sub">포함된 참가자의 고정(fixation)으로 만든 히트맵과 AOI 지표다.</p>
   <h2>자극물별 분석</h2>
   <div class="row"><select id="resStim" style="min-width:240px"></select>
     <div class="tabs"><button class="tab on" data-m="heat">히트맵</button><button class="tab" data-m="plot">시선 플롯</button><button class="tab" data-m="none">원본</button></div>
@@ -459,11 +466,11 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-ppl">
   <div class="row"><h1>참가자 · 재생</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="reload2">새로고침</button></div>
-  <p class="sub">품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙어요. 행을 누르면 상세 정보와 시선 재생이 열려요.</p>
+  <p class="sub">품질 기준 미달이나 이슈가 있으면 <span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> 표시가 붙는다. 행을 누르면 상세 정보와 시선 재생이 열린다.</p>
   <div class="card tbl mt"><table id="pTable"></table></div>
   <div id="issueLegend" class="muted small" style="margin-top:10px"></div>
   <h2>참가자 연락처 <span class="muted small" style="font-weight:400" id="ctCount"></span></h2>
-  <p class="muted small" style="margin:-4px 0 10px">결과 안내·기프티콘 추후 발송용으로 참가자가 남긴 연락처예요. 시선 데이터와 따로 보관하며, 발송 후 지워 주세요.</p>
+  <p class="muted small" style="margin:-4px 0 10px">결과 안내·기프티콘 추후 발송용으로 참가자가 남긴 연락처다. 시선 데이터와 따로 보관하며, 발송 후 지워야 한다.</p>
   <div class="row"><button class="btn sm" id="ctShow">번호 전체 보기</button><button class="btn sm" id="ctCsv">CSV</button><div class="spacer"></div><button class="btn sm" id="ctPurgeSent">발송 완료 항목 삭제</button><button class="btn sm" id="ctPurgeExp">보관 기한 지난 항목 삭제</button></div>
   <div class="card tbl mt"><table id="ctTable"></table></div>
   <div id="pDetail" class="hide">
@@ -489,41 +496,44 @@ body h1,body h2{color:var(--text2)}
   <div class="print-head"><img class="mlogo" src="logo.svg" alt=""><span id="printMeta"></span></div>
   <div class="print-cover"><div class="pc-kicker">Eye-Tracking Analysis Report · 시선 추적 분석 보고서</div><div class="pc-title" id="pcTitle"></div><div class="pc-facts" id="pcFacts"></div></div>
   <div class="row"><h1>데이터 리포트</h1><select class="studySel" title="연구 선택"></select><div class="spacer"></div><button class="btn" id="repLong">참가자×AOI CSV</button><button class="btn" id="repSum">요약 통계 CSV</button><button class="btn" id="repTs">시간대별 CSV</button><button class="btn pri" id="repPrint">PDF로 인쇄</button></div>
-  <p class="sub">포함된 참가자로만 계산해요. 아래 표에서 체크를 바꾸면 모든 결과가 다시 계산돼요.</p>
+  <p class="sub">포함된 참가자로만 계산한다. 아래 표에서 체크를 바꾸면 모든 결과가 다시 계산된다.</p>
   <h2>1. 표본과 데이터 품질</h2>
   <div class="kpis" id="repKpi"></div>
   <div class="card mt" style="padding:4px 8px;overflow:auto"><table id="repPart"></table></div>
   <h2>2. 자극물</h2>
   <div class="row"><select id="repStim" style="min-width:260px"></select><b id="repStimPrint" class="print-only"></b><span class="muted small" id="repStimInfo"></span></div>
-  <h2>3. 전체 시선 분석 <span class="muted small" style="font-weight:400">— 관심 영역 지정 없이 계산</span></h2>
+  <h2>3. 전체 시선 분석 <span class="muted small" style="font-weight:400">관심 영역 지정 없이 계산</span></h2>
   <div class="kpis" id="repGlob"></div>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
-    <div class="card"><div class="row" style="gap:8px"><b style="font-weight:500">집계 히트맵</b><span class="muted small" id="repHeatNote"></span><div class="spacer"></div><div class="tabs hide" id="repHeatTabs"><button class="tab on" data-rh="win">재생 시점별</button><button class="tab" data-rh="all">전체 누적</button></div></div><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div></div>
+    <div class="card"><div class="row" style="gap:8px"><b style="font-weight:500">집계 히트맵</b><span class="muted small" id="repHeatNote"></span><div class="spacer"></div><div class="tabs hide" id="repHeatTabs"><button class="tab on" data-rh="win">재생 시점별</button><button class="tab" data-rh="all">전체 누적</button></div></div><div class="stage mt" id="repHeatStage"><canvas id="repHeatCv" style="pointer-events:none"></canvas></div><img id="repHeatPrint" alt=""><p class="muted small" id="repHeatPrintNote" style="display:none"></p></div>
     <div class="card" id="repHotBox" style="padding:4px 8px;overflow:auto"><div style="padding:10px 2px 0"><b style="font-weight:500" id="repHotTitle">주목 지점 (상위 3)</b></div><p class="muted small" id="repHotHint" style="padding:2px 2px 0"></p><table id="repHot"></table>
       <p class="muted small" style="padding:6px 2px 8px">서로 3° 이상 떨어진 밀도 봉우리 · "2° 이내" = 반경 2° 안에 고정한 참가자 비율</p></div>
   </div>
-  <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">— 0.5초마다 참가자 간 평균 시선 거리(°) · 낮을수록 같은 곳을 봄</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
-  <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">4. 시청 후 반응 <span class="muted small" style="font-weight:400">— 광고 시청 직후 응답</span></h2><div class="spacer"></div><button class="btn sm" id="svCsv">시청 후 응답 CSV</button></div>
+  <div class="card mt hide" id="syncCard"><b style="font-weight:500">시청자 간 시선 일치도</b> <span class="muted small">0.5초마다 참가자 간 평균 시선 거리(°) · 낮을수록 같은 곳을 봄</span><canvas class="chart" id="chSync" style="height:200px"></canvas></div>
+  <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">4. 시청 후 반응 <span class="muted small" style="font-weight:400">광고 시청 직후 응답</span></h2><div class="spacer"></div><button class="btn sm" id="svCsv">시청 후 응답 CSV</button></div>
   <div class="card tbl" id="repSurvey"></div>
-  <h2>5. 영역별 지표 <span class="muted small" style="font-weight:400">— 평균 ± 표준편차, 95% 신뢰구간</span></h2>
+  <h2>5. 영역별 지표 <span class="muted small" style="font-weight:400">평균 ± 표준편차, 95% 신뢰구간</span></h2>
   <p class="muted small" id="aoiMode" style="margin:-4px 0 10px"></p>
   <div class="card" style="padding:4px 8px;overflow:auto"><table id="repAoi"></table></div>
   <p class="muted small mt">TTFF는 영역을 본 참가자만으로 계산(n 표시) · 방문 수 = 영역에 새로 들어온 횟수 · CI는 t-분포</p>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
     <div class="card"><b style="font-weight:500">체류 시간 비율 (% of fixation time)</b><canvas class="chart" id="chDwell"></canvas></div>
-    <div class="card"><b style="font-weight:500">첫 고정까지 시간 TTFF (초)</b><canvas class="chart" id="chTtff"></canvas></div>
+    <div class="card"><b style="font-weight:500">첫 고정까지 시간 <abbr title="Time To First Fixation: 자극이 나타난 뒤 그 영역을 처음 고정하기까지 걸린 시간">TTFF</abbr> (초)</b><canvas class="chart" id="chTtff"></canvas></div>
     <div class="card"><b style="font-weight:500">영역을 본 참가자 비율 (%)</b><canvas class="chart" id="chHit"></canvas></div>
     <div class="card"><b style="font-weight:500">평균 고정 수</b><canvas class="chart" id="chFix"></canvas></div>
   </div>
-  <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 영역 주시 비율</b> <span class="muted small">— 0.5초마다 그 영역을 본 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
-  <div class="card mt"><b style="font-weight:500">고정 지속시간 분포</b> <span class="muted small">— 이 자극물의 모든 고정</span><canvas class="chart" id="chHist"></canvas></div>
-  <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">6. 시간대별 프레임 인덱스 <span class="muted small" style="font-weight:400">— 0.5초 간격 · 각 시점 ±0.5초의 고정 · 페이지당 8장</span></h2><div class="spacer"></div><button class="btn sm" id="fidxBtn">프레임 인덱스 만들기</button></div>
-  <div id="fidx"><p class="muted small">버튼을 누르거나 PDF로 인쇄하면 만들어져요.</p></div>
+  <div class="card mt" id="tsCard"><b style="font-weight:500">시간대별 영역 주시 비율</b> <span class="muted small">0.5초마다 그 영역을 본 참가자 비율</span><canvas class="chart" id="chTs" style="height:240px"></canvas></div>
+  <div class="card mt"><b style="font-weight:500">고정 지속시간 분포</b> <span class="muted small">이 자극물의 모든 고정</span><canvas class="chart" id="chHist"></canvas></div>
+  <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">6. 시간대별 프레임 인덱스 <span class="muted small" style="font-weight:400">0.5초 간격 · 각 시점 ±0.5초의 고정 · 페이지당 8장</span></h2><div class="spacer"></div><button class="btn sm" id="fidxBtn">프레임 인덱스 만들기</button></div>
+  <div id="fidx"><p class="muted small">버튼을 누르거나 PDF로 인쇄하면 만들어진다.</p></div>
+
+  <div class="row" style="margin:30px 0 12px;align-items:baseline"><h2 style="margin:0">7. 용어 설명</h2></div>
+  <div class="card gloss"><div><b>고정 (fixation)</b><span>시선이 한 지점에 약 0.1초 이상 머문 구간이다. 정보를 실제로 받아들이는 순간으로 본다.</span></div><div><b>도약 (saccade)</b><span>고정과 고정 사이의 빠른 시선 이동이다. 이동 중에는 정보를 거의 받아들이지 않는다.</span></div><div><b>관심 영역 (AOI)</b><span>로고·제품·문구처럼 분석을 위해 지정한 화면 영역이다. 지정하지 않으면 화면을 3×3으로 나눠 계산한다.</span></div><div><b>TTFF</b><span>Time To First Fixation. 자극이 나타난 뒤 그 영역을 처음 고정하기까지 걸린 시간이다. 짧을수록 빨리 눈에 띈 것이다.</span></div><div><b>첫 고정 지속</b><span>영역을 처음 봤을 때 그 고정이 이어진 시간이다. 길수록 첫눈에 오래 붙잡은 것이다.</span></div><div><b>체류 시간 · 체류 비율</b><span>영역 안 고정 시간의 합과, 전체 고정 시간 중 그 영역이 차지한 비율이다. 주의를 얼마나 오래 끌었는지 나타낸다.</span></div><div><b>방문 수</b><span>시선이 영역 밖에서 안으로 새로 들어온 횟수다. 다시 돌아와 볼 만큼 끌림이 있었는지 나타낸다.</span></div><div><b>시각도 (°)</b><span>눈에서 본 화면 위 거리의 단위다. 60cm 거리에서 1°는 화면 위 약 1cm다.</span></div><div><b>정확도 · 정밀도 · 손실</b><span>정확도는 실제로 본 점과 측정된 시선의 평균 거리, 정밀도는 측정값의 흔들림, 손실은 시선이 잡히지 않은 표본의 비율이다. 모두 낮을수록 좋다.</span></div><div><b>히트맵 σ = 1°</b><span>각 고정 위치를 폭 1°(중심와 크기)의 종 모양으로 퍼뜨려 합친 지도다. 붉을수록 많은 사람이 오래 본 곳이다.</span></div><div><b>시청자 간 시선 일치도</b><span>같은 순간 참가자들 시선 사이의 평균 거리다. 낮을수록 모두 같은 곳을 보고 있었다는 뜻이다.</span></div><div><b>95% 신뢰구간 (CI)</b><span>같은 조사를 반복할 때 실제 평균이 들어 있을 것으로 보는 범위다. 표본이 적을수록 넓어진다.</span></div></div>
 </section>
 
 <section class="view" id="v-set">
   <h1>공유 · 설정</h1>
-  <p class="sub">아래 링크를 참가자에게 보내면, 로그인 없이 참가자 번호만 입력하고 참여할 수 있어요.</p>
+  <p class="sub">아래 링크를 참가자에게 보내면, 로그인 없이 참가자 번호만 입력하고 참여할 수 있다.</p>
   <div class="share"><input id="shareUrl" readonly><button class="btn pri" id="copyUrl">복사</button></div>
   <div class="row mt"><span class="muted">참여 코드</span><b id="shareCode" style="font-family:ui-monospace,Consolas,monospace;font-size:15px"></b><span class="tag" id="sState" style="margin-left:12px"></span><div class="spacer"></div><button class="btn" id="sEnd"></button></div>
   <div class="form" id="setForm">
@@ -532,22 +542,22 @@ body h1,body h2{color:var(--text2)}
     <label>연구 소개 (커버 스토리)</label><textarea rows="3" data-k="cover_text"></textarea>
     <label>사후 설명 문구</label><textarea rows="6" data-k="debrief"></textarea>
     <label>연구자 · 연락처</label><input data-k="contact">
-    <label>권장 시청 거리 (cm)</label><input type="number" data-s="distCm"><div class="h">참가자 안내에 표시되고 시각도(°) 계산에 쓰입니다. 화면 크기는 참가자가 카드 맞추기로 직접 측정해요.</div>
+    <label>권장 시청 거리 (cm)</label><input type="number" data-s="distCm"><div class="h">참가자 안내에 표시되고 시각도(°) 계산에 쓰인다. 화면 크기는 참가자가 카드 맞추기로 직접 측정한다.</div>
     <label>이미지 기본 제시 시간 (초)</label><input type="number" data-s="imgDur">
-    <label>자극 표시 크기 (화면 대비)</label><input type="number" step="0.05" min="0.5" max="1" data-s="stimScale"><div class="h">웹캠 추적은 화면 가장자리에서 부정확해서, 기본값 0.85로 화면 중앙 85% 안에 표시합니다 (Saxena et al., 2024).</div>
+    <label>자극 표시 크기 (화면 대비)</label><input type="number" step="0.05" min="0.5" max="1" data-s="stimScale"><div class="h">웹캠 추적은 화면 가장자리에서 부정확해서, 기본값 0.85로 화면 중앙 85% 안에 표시한다 (Saxena et al., 2024).</div>
     <label>포함 기준: 정확도 ≤ (°)</label><input type="number" step="0.1" data-s="accMax"><div class="h">교차검증 오차. 웹캠 연구에서는 흔히 2.5–3° 전후를 상한으로 둡니다.</div>
     <label>포함 기준: 데이터 손실 ≤ (%)</label><input type="number" data-s="lossMax">
-    <label>보정 불량 시 재보정 (0=안 함, 1=한 번)</label><input type="number" min="0" max="1" data-s="maxRecal"><div class="h">확인 단계 정확도가 max(4.5°, 기준×1.5)보다 나쁘거나 손실이 40%를 넘을 때만 한 번 다시 보정합니다. 그 사이 값은 진행하고 포함 기준으로 판정해요.</div>
+    <label>보정 불량 시 재보정 (0=안 함, 1=한 번)</label><input type="number" min="0" max="1" data-s="maxRecal"><div class="h">확인 단계 정확도가 max(4.5°, 기준×1.5)보다 나쁘거나 손실이 40%를 넘을 때만 한 번 다시 보정한다. 그 사이 값은 진행하고 포함 기준으로 판정한다.</div>
   </div>
   <h2>시청 후 질문</h2>
   <div class="form">
     <label>광고마다 시청 직후 질문</label><select data-s="surveyOn"><option value="1">사용 (4문항)</option><option value="0">사용 안 함</option></select>
-    <div class="h">① 브랜드 비보조 회상(주관식, 별도 화면) → ② 광고 태도 ③ 브랜드 태도 ④ 구매 의도 (각 7점). 회상을 먼저 물어 뒤 문항의 단서 효과를 막아요. 광고당 약 20–30초.</div>
+    <div class="h">① 브랜드 비보조 회상(주관식, 별도 화면) → ② 광고 태도 ③ 브랜드 태도 ④ 구매 의도 (각 7점). 회상을 먼저 물어 뒤 문항의 단서 효과를 막는다. 광고당 약 20–30초.</div>
   </div>
   <h2>참여 보상 기프티콘 <span class="muted small" style="font-weight:400" id="rwCount"></span></h2>
   <div class="form">
     <label>지급 방식</label><select data-sx="rewardMode"><option value="approve">연구자 승인 후 지급 (권장)</option><option value="auto">끝나면 바로 지급</option><option value="off">사용 안 함</option></select>
-    <div class="h">응답을 저장한 참가자에게 올려 둔 기프티콘 중 하나가 무작위로 배정돼요. 한 번 배정·지급된 기프티콘은 다른 사람에게 다시 가지 않아요. 승인 방식에서 거부하면 그 기프티콘은 미지급으로 돌아가 재사용돼요. "바로 지급"은 링크가 외부로 퍼지면 악용될 수 있어요.</div>
+    <div class="h">응답을 저장한 참가자에게 올려 둔 기프티콘 중 하나가 무작위로 배정된다. 한 번 배정·지급된 기프티콘은 다른 사람에게 다시 가지 않는다. 승인 방식에서 거부하면 그 기프티콘은 미지급으로 돌아가 재사용된다. "바로 지급"은 링크가 외부로 퍼지면 악용될 수 있다.</div>
   </div>
   <label class="drop mt" id="rwDrop" style="height:96px"><div><b>기프티콘 이미지를 끌어다 놓거나 클릭</b>PNG · JPG · WEBP · GIF · 여러 장 가능 · 장당 10MB 이하</div><input type="file" id="rwFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label>
   <div class="row mt"><b style="font-weight:500">승인 대기</b><div class="spacer"></div><button class="btn sm" id="rwReload">새로고침</button></div>
@@ -555,17 +565,17 @@ body h1,body h2{color:var(--text2)}
   <div class="rwgrid mt" id="rwGrid"></div>
   <h2>모집 인원</h2>
   <div class="form">
-    <label>목표 참가자 수</label><div class="row" style="gap:10px"><input type="number" min="0" data-s="targetN" style="width:120px"><span id="quotaNow" class="tag"></span></div><div class="h">이 인원이 차면 참가자 링크가 자동으로 마감돼요. 기프티콘보다 목표 인원이 많으면, 기프티콘이 떨어진 뒤 참여한 분께는 연락처를 받아 추후 발송해요. 0이면 제한 없음.</div><div class="h" id="quotaPlan" style="margin-top:0"></div>
+    <label>목표 참가자 수</label><div class="row" style="gap:10px"><input type="number" min="0" data-s="targetN" style="width:120px"><span id="quotaNow" class="tag"></span></div><div class="h">이 인원이 차면 참가자 링크가 자동으로 마감된다. 기프티콘보다 목표 인원이 많으면, 기프티콘이 떨어진 뒤 참여한 분께는 연락처를 받아 추후 발송한다. 0이면 제한 없음.</div><div class="h" id="quotaPlan" style="margin-top:0"></div>
   </div>
   <h2>다음 연구 알림 신청자 <span class="muted small" style="font-weight:400" id="wlCount"></span></h2>
-  <p class="muted small" style="margin:-4px 0 10px">마감된 연구 화면이나 참여 마지막 화면에서 신청한 사람들이에요. 내 모든 연구에서 모여요. 수집일로부터 1년이 지나거나 수신 거부를 요청하면 지워 주세요.</p>
+  <p class="muted small" style="margin:-4px 0 10px">마감된 연구 화면이나 참여 마지막 화면에서 신청한 사람들이다. 내 모든 연구에서 모인다. 수집일로부터 1년이 지나거나 수신 거부를 요청하면 지워야 한다.</p>
   <div class="row"><button class="btn sm" id="wlCsv">CSV</button><div class="spacer"></div><button class="btn sm" id="wlPurge">보관 기한 지난 항목 삭제</button></div>
   <div class="card tbl mt"><table id="wlTable"></table></div>
   <h2>연구 결과 안내 연락처</h2>
   <div class="form">
     <label>연락처 받기</label><select data-s="rewardOn"><option value="1">받음 (연구 결과 안내용, 마지막에 선택 항목으로 표시)</option><option value="0">받지 않음</option></select>
 
-    <label>최대 보관 기간 (일)</label><input type="number" min="1" max="365" data-s="retentionDays"><div class="h">발송을 마치면 그 전에라도 지워야 해요. 기간이 지나면 연락처 목록에 표시돼요.</div>
+    <label>최대 보관 기간 (일)</label><input type="number" min="1" max="365" data-s="retentionDays"><div class="h">발송을 마치면 그 전에라도 지워야 한다. 기간이 지나면 연락처 목록에 표시된다.</div>
   </div>
   <div class="row mt"><button class="btn" id="consentDoc">개인정보 동의서 보기 · 인쇄</button></div>
   <div class="row mt2"><button class="btn" id="delStudy">이 연구 삭제</button></div>
@@ -573,7 +583,7 @@ body h1,body h2{color:var(--text2)}
 
 <section class="view" id="v-doc"><div class="doc">
   <h1>방법론 · 과학적 근거</h1>
-  <p class="sub">아래 내용은 원문(논문 본문·출판사 페이지)을 직접 확인한 문헌 위주로 정리했습니다. 원문 전체를 확인하지 못한 문헌은 <b>(원문 미확인)</b>으로 표시했습니다. 인용 전에 원문을 한 번 더 확인하세요.</p>
+  <p class="sub">아래 내용은 원문(논문 본문·출판사 페이지)을 직접 확인한 문헌 위주로 정리했다. 원문 전체를 확인하지 못한 문헌은 <b>(원문 미확인)</b>으로 표시했다. 인용 전에 원문을 한 번 더 확인한다.</p>
 
   <h2>1. 웹캠 시선 추적의 실제 정확도 (근거 수치)</h2>
   <table>
@@ -585,36 +595,36 @@ body h1,body h2{color:var(--text2)}
     <tr><td>Slim et al. (2024) Open Mind 8</td><td>WebGazer vs Tobii T60</td><td>추적 오차 화면의 약 24% vs 약 13%</td><td>작은 효과나 초반 효과는 웹캠이 놓치는 경향</td></tr>
   </table>
   <ul>
-    <li>결론: 이 도구에서 기대할 정확도는 <b>약 2–4°</b>이고, <b>고개를 움직이면 크게 나빠집니다</b> (Falch &amp; Lohan, 2024). 그래서 결론은 <b>넓은 AOI</b>와 <b>다수 참가자 집계</b>로 내야 합니다.</li>
-    <li>약 30Hz 샘플링이라 <b>도약안구운동(saccade)이나 미세 안구운동 분석에는 부적합</b>합니다 (Kaduk et al., 2024). 이 도구는 고정(fixation)과 AOI 단위 지표만 제공합니다.</li>
-    <li>화면 가장자리로 갈수록 정확도가 떨어집니다. 그래서 <b>상하보다 좌우 AOI 구분이 더 안정적</b>입니다 (Saxena et al., 2024).</li>
-    <li>참고: Valliappan et al. (2020, Nat. Commun.)의 0.6–1°는 <b>스마트폰 전용 모델에 개인화 보정을 한 결과</b>라서, PC 웹캠의 근거로 쓰면 안 됩니다.</li>
+    <li>결론: 이 도구에서 기대할 정확도는 <b>약 2–4°</b>이고, <b>고개를 움직이면 크게 나빠집니다</b> (Falch &amp; Lohan, 2024). 그래서 결론은 <b>넓은 AOI</b>와 <b>다수 참가자 집계</b>로 내야 한다.</li>
+    <li>약 30Hz 샘플링이라 <b>도약안구운동(saccade)이나 미세 안구운동 분석에는 부적합</b>한다 (Kaduk et al., 2024). 이 도구는 고정(fixation)과 AOI 단위 지표만 제공한다.</li>
+    <li>화면 가장자리로 갈수록 정확도가 떨어진다. 그래서 <b>상하보다 좌우 AOI 구분이 더 안정적</b>이다 (Saxena et al., 2024).</li>
+    <li>참고: Valliappan et al. (2020, Nat. Commun.)의 0.6–1°는 <b>스마트폰 전용 모델에 개인화 보정을 한 결과</b>라서, PC 웹캠의 근거로 쓰면 안 된다.</li>
   </ul>
 
   <h2>2. 온라인 환경 표준화</h2>
   <ol>
-    <li><b>화면 크기 측정 (virtual chinrest)</b>: 표준 카드(85.6mm)에 화면 속 사각형을 맞춰 픽셀 밀도를 구합니다. 시각도(°)는 이 값과 안내한 시청 거리로 계산합니다 (Li, Joo, Yeatman &amp; Reinecke, 2020, Sci. Rep. 10:904). 원 논문은 맹점 과제로 거리까지 측정하는데, 이 도구는 아직 <b>거리를 안내값으로 가정</b>합니다. 이 부분이 한계입니다.</li>
-    <li><b>환경 체크리스트</b>: 혼자, 책상 위 고정, 정면 조명, 정해진 거리, 렌즈·안경 반사 확인, 알림 끄기, 브라우저 확대 100%. 안경 반사와 머리 움직임은 근거가 있는 오차 요인입니다 (Kaduk et al., 2024; Falch &amp; Lohan, 2024). 조명은 정량 기준이 보고된 바 없어서 일반 권고로만 안내합니다.</li>
-    <li><b>PC 전용</b>: 모바일 접속은 막습니다.</li>
+    <li><b>화면 크기 측정 (virtual chinrest)</b>: 표준 카드(85.6mm)에 화면 속 사각형을 맞춰 픽셀 밀도를 구한다. 시각도(°)는 이 값과 안내한 시청 거리로 계산한다 (Li, Joo, Yeatman &amp; Reinecke, 2020, Sci. Rep. 10:904). 원 논문은 맹점 과제로 거리까지 측정하는데, 이 도구는 아직 <b>거리를 안내값으로 가정</b>한다. 이 부분이 한계이다.</li>
+    <li><b>환경 체크리스트</b>: 혼자, 책상 위 고정, 정면 조명, 정해진 거리, 렌즈·안경 반사 확인, 알림 끄기, 브라우저 확대 100%. 안경 반사와 머리 움직임은 근거가 있는 오차 요인이다 (Kaduk et al., 2024; Falch &amp; Lohan, 2024). 조명은 정량 기준이 보고된 바 없어서 일반 권고로만 안내한다.</li>
+    <li><b>PC 전용</b>: 모바일 접속은 막는다.</li>
   </ol>
 
   <h2>3. 정확도 확보 절차</h2>
   <ol>
-    <li><b>보정 후 별도 검증 (9점)</b>: 정확도(목표점과의 오프셋)와 정밀도(RMS-S2S)를 계산합니다 (Holmqvist, Nyström &amp; Mulvey, 2012, ETRA, <b>원문 미확인</b>). 정확도는 <b>leave-one-out 교차검증</b>으로 구해 과대평가를 막습니다.</li>
-    <li><b>보정 모델 자동 선택</b>: 확인 점 9개로 <b>위치 보정(평균 쏠림 제거)</b>과 <b>배율+위치 보정(affine, 세로 범위가 눌리는 웹캠 특성 교정)</b>을 모두 맞춰 보고, leave-one-out 오차가 더 작은 쪽을 씁니다. 보고되는 정확도도 그 교차검증 값입니다.</li>
-    <li><b>화면 중앙 제시</b>: 웹캠 정확도는 가장자리에서 떨어지므로 자극을 화면 중앙 85% 영역에 표시합니다 (Saxena et al., 2024; 설정에서 변경).</li>
-    <li><b>계통 오차 보정</b>: 고정 위치를 알고 있는 점에서 참가자별 쏠림을 추정해 빼 줍니다 (Hornof &amp; Halverson, 2002, <i>Behavior Research Methods, Instruments, &amp; Computers</i> 34(4)).</li>
-    <li><b>추적 유효성 검사</b>: 확인 점에서 목표 위치와 측정 시선의 상관(r)을 가로·세로로 계산합니다. 가로 r &lt; 0.6 또는 세로 r &lt; 0.4이면 '정확도가 낮음'이 아니라 '추적 실패'(CAL-NOTRACK)로 판단하고, 재보정 후에도 실패하면 과제를 멈추고 데이터를 저장하지 않습니다(사후 설명은 제공).</li>
-    <li><b>기준 미달 시 재보정</b>, 그리고 <b>자극마다 앞에서 중앙 고정점으로 드리프트 확인</b>을 합니다. 드리프트가 크면 5점 재검증을 합니다. 주기적인 재보정은 Kaduk et al. (2024)의 권고와 같은 방향입니다.</li>
-    <li><b>중앙 시작 · 무작위 순서</b>: 중앙 응시 편향(Tatler, 2007, J. Vis. 7(14):4, <b>원문 미확인</b>)을 통제하고 순서 효과를 상쇄합니다.</li>
-    <li><b>제외 기준</b>: 교차검증 정확도와 데이터 손실 기준을 넘는 참가자는 자동 제외합니다. 웹캠 연구는 <b>탈락률이 높습니다</b> (Saxena et al. 약 45%, Kaduk et al. 23명 중 4명). 목표 인원보다 <b>넉넉히 모집</b>하세요.</li>
+    <li><b>보정 후 별도 검증 (9점)</b>: 정확도(목표점과의 오프셋)와 정밀도(RMS-S2S)를 계산한다 (Holmqvist, Nyström &amp; Mulvey, 2012, ETRA, <b>원문 미확인</b>). 정확도는 <b>leave-one-out 교차검증</b>으로 구해 과대평가를 막는다.</li>
+    <li><b>보정 모델 자동 선택</b>: 확인 점 9개로 <b>위치 보정(평균 쏠림 제거)</b>과 <b>배율+위치 보정(affine, 세로 범위가 눌리는 웹캠 특성 교정)</b>을 모두 맞춰 보고, leave-one-out 오차가 더 작은 쪽을 쓴다. 보고되는 정확도도 그 교차검증 값이다.</li>
+    <li><b>화면 중앙 제시</b>: 웹캠 정확도는 가장자리에서 떨어지므로 자극을 화면 중앙 85% 영역에 표시한다 (Saxena et al., 2024; 설정에서 변경).</li>
+    <li><b>계통 오차 보정</b>: 고정 위치를 알고 있는 점에서 참가자별 쏠림을 추정해 빼 준다 (Hornof &amp; Halverson, 2002, <i>Behavior Research Methods, Instruments, &amp; Computers</i> 34(4)).</li>
+    <li><b>추적 유효성 검사</b>: 확인 점에서 목표 위치와 측정 시선의 상관(r)을 가로·세로로 계산한다. 가로 r &lt; 0.6 또는 세로 r &lt; 0.4이면 '정확도가 낮음'이 아니라 '추적 실패'(CAL-NOTRACK)로 판단하고, 재보정 후에도 실패하면 과제를 멈추고 데이터를 저장하지 않는다(사후 설명은 제공).</li>
+    <li><b>기준 미달 시 재보정</b>, 그리고 <b>자극마다 앞에서 중앙 고정점으로 드리프트 확인</b>을 한다. 드리프트가 크면 5점 재검증을 한다. 주기적인 재보정은 Kaduk et al. (2024)의 권고와 같은 방향이다.</li>
+    <li><b>중앙 시작 · 무작위 순서</b>: 중앙 응시 편향(Tatler, 2007, J. Vis. 7(14):4, <b>원문 미확인</b>)을 통제하고 순서 효과를 상쇄한다.</li>
+    <li><b>제외 기준</b>: 교차검증 정확도와 데이터 손실 기준을 넘는 참가자는 자동 제외한다. 웹캠 연구는 <b>탈락률이 높다</b> (Saxena et al. 약 45%, Kaduk et al. 23명 중 4명). 목표 인원보다 <b>넉넉히 모집</b>한다.</li>
   </ol>
 
   <h2>4. 고정(fixation) 검출과 히트맵</h2>
   <ul>
-    <li><b>I-DT</b>(분산 기반) 알고리즘을 씁니다. 분산 = (maxX−minX)+(maxY−minY)입니다 (Salvucci &amp; Goldberg, 2000, ETRA, <b>원문 미확인</b>; Blignaut &amp; Beelders, 2009, JEMR 2(5)에서 확인). 실험실 장비 기준의 권장 임계값은 약 1°입니다. 웹캠은 노이즈가 크기 때문에 이 도구는 <b>max(1°, 2×정밀도), 최대 3°</b>로 넓혀 씁니다. 최소 지속시간은 100ms입니다 (흔히 쓰는 100–200ms 범위, Manor &amp; Gordon 2003 인용).</li>
-    <li><b>히트맵</b>: 고정 위치마다 2차원 가우시안을 놓고 <b>고정 시간으로 가중</b>해 더합니다. 가우시안 폭은 <b>기본 σ = 1° 시각도</b>입니다. 중심와(약 2°)의 크기에 맞춘 것으로, 고정 지도 연구에서 널리 쓰는 값입니다 (Le Meur &amp; Baccino, 2013, BRM 45(1), <b>원문 미확인</b>). 픽셀 크기는 참가자가 측정한 화면 크기와 시청 거리로 환산합니다. 선택적으로 <b>σ = max(1°, 측정 정확도)</b>로 넓혀 웹캠 오차를 반영한 보수적인 지도를 볼 수 있지만, 정확도가 낮은 참가자일수록 과도하게 번지므로 기본값으로 쓰지 않습니다. 최대값으로 정규화하고, 10% 미만은 표시하지 않습니다. GazeRecorder의 GazePlayer도 웹페이지 녹화용 히트맵을 보여주지만 커널 크기가 공개되어 있지 않고 광고 영상 자극에는 쓸 수 없어서, 이 도구는 위 방식으로 직접 계산합니다.</li>
-    <li><b>관심 영역을 지정하지 않은 경우</b>: 화면을 3×3으로 나눈 자동 영역(grid AOI)으로 영역 지표를 계산하고, 영역과 무관한 지표도 함께 보고합니다. 참가자당 고정 수, 평균 고정 지속, 평균 도약 크기(연속 고정 사이 거리, °), 첫 고정 시작, 밀도 지도의 주목 지점(상위 3개, 반경 2°), 그리고 영상에서는 <b>시청자 간 시선 일치도</b>(0.5초 구간마다 참가자 시선 사이 평균 거리, °)입니다. 시선 일치도는 동영상 시청 연구의 attentional synchrony 개념을 따릅니다 (Smith &amp; Mital, 2013, J. Vis. 13(8):16; Dorr et al., 2010, J. Vis. 10(10):28, <b>원문 미확인</b>).</li>
+    <li><b>I-DT</b>(분산 기반) 알고리즘을 쓴다. 분산 = (maxX−minX)+(maxY−minY)이다 (Salvucci &amp; Goldberg, 2000, ETRA, <b>원문 미확인</b>; Blignaut &amp; Beelders, 2009, JEMR 2(5)에서 확인). 실험실 장비 기준의 권장 임계값은 약 1°이다. 웹캠은 노이즈가 크기 때문에 이 도구는 <b>max(1°, 2×정밀도), 최대 3°</b>로 넓혀 쓴다. 최소 지속시간은 100ms이다 (흔히 쓰는 100–200ms 범위, Manor &amp; Gordon 2003 인용).</li>
+    <li><b>히트맵</b>: 고정 위치마다 2차원 가우시안을 놓고 <b>고정 시간으로 가중</b>해 더한다. 가우시안 폭은 <b>기본 σ = 1° 시각도</b>이다. 중심와(약 2°)의 크기에 맞춘 것으로, 고정 지도 연구에서 널리 쓰는 값이다 (Le Meur &amp; Baccino, 2013, BRM 45(1), <b>원문 미확인</b>). 픽셀 크기는 참가자가 측정한 화면 크기와 시청 거리로 환산한다. 선택적으로 <b>σ = max(1°, 측정 정확도)</b>로 넓혀 웹캠 오차를 반영한 보수적인 지도를 볼 수 있지만, 정확도가 낮은 참가자일수록 과도하게 번지므로 기본값으로 쓰지 않는다. 최대값으로 정규화하고, 10% 미만은 표시하지 않는다. GazeRecorder의 GazePlayer도 웹페이지 녹화용 히트맵을 보여주지만 커널 크기가 공개되어 있지 않고 광고 영상 자극에는 쓸 수 없어서, 이 도구는 위 방식으로 직접 계산한다.</li>
+    <li><b>관심 영역을 지정하지 않은 경우</b>: 화면을 3×3으로 나눈 자동 영역(grid AOI)으로 영역 지표를 계산하고, 영역과 무관한 지표도 함께 보고한다. 참가자당 고정 수, 평균 고정 지속, 평균 도약 크기(연속 고정 사이 거리, °), 첫 고정 시작, 밀도 지도의 주목 지점(상위 3개, 반경 2°), 그리고 영상에서는 <b>시청자 간 시선 일치도</b>(0.5초 구간마다 참가자 시선 사이 평균 거리, °)이다. 시선 일치도는 동영상 시청 연구의 attentional synchrony 개념을 따릅니다 (Smith &amp; Mital, 2013, J. Vis. 13(8):16; Dorr et al., 2010, J. Vis. 10(10):28, <b>원문 미확인</b>).</li>
     <li><b>AOI 지표 용어</b> (Holmqvist et al., 2011, <i>Eye Tracking: A Comprehensive Guide to Methods and Measures</i>, OUP, <b>원문 미확인</b>):
       <ul>
         <li>첫 고정까지 시간(TTFF / entry time)</li>
@@ -622,41 +632,41 @@ body h1,body h2{color:var(--text2)}
         <li>체류 시간(dwell time)</li>
         <li>고정 수</li>
         <li>방문 수(revisits)</li>
-        <li>"AOI를 본 참가자 비율"은 실무 용어(hit ratio)입니다.</li>
+        <li>"AOI를 본 참가자 비율"은 실무 용어(hit ratio)이다.</li>
       </ul>
     </li>
-    <li>안정적인 집계를 위해 <b>조건당 30명 이상의 유효 참가자</b>를 목표로 하세요. 이건 문헌의 정해진 기준이 아니라 탈락률을 감안한 실무 권고입니다.</li>
+    <li>안정적인 집계를 위해 <b>조건당 30명 이상의 유효 참가자</b>를 목표로 한다. 이건 문헌의 정해진 기준이 아니라 탈락률을 감안한 실무 권고이다.</li>
   </ul>
 
   <h2>5. 시청 후 질문</h2>
-  <ul><li>광고마다 시청 직후 4문항을 받습니다: ① 브랜드 <b>비보조 회상</b>(주관식) ② 광고 태도 ③ 브랜드 태도 ④ 구매 의도(각 7점). 광고 태도(Aad)·브랜드 태도·구매 의도는 광고 효과 연구의 표준 구성개념입니다 (MacKenzie, Lutz &amp; Belch, 1986, JMR 23(2); Spears &amp; Singh, 2004, JCIRA 26(2), <b>원문 미확인</b>).</li>
-  <li>시간 제약으로 각 구성개념을 <b>단일 문항</b>으로 측정합니다. 구체적이고 단일한 대상의 구성개념은 단일 문항으로도 예측타당도가 다문항과 차이 없었다는 근거가 있으나 (Bergkvist &amp; Rossiter, 2007, JMR 44(2)), 다문항이 우세하다는 반론도 있습니다 (Diamantopoulos et al., 2012, JAMS). 단일 문항은 내적 신뢰도(α)를 계산할 수 없습니다.</li>
-  <li>회상을 <b>별도 화면에서 가장 먼저</b> 묻고, 뒤 문항에도 브랜드명을 노출하지 않아 단서 효과를 막습니다. 한국어 표현은 김연미·한진수(2011, 지식경영연구 12(1))의 브랜드 태도 문항("호감이 간다")을 참고했습니다.</li>
-  <li>시선 지표와의 연결: 브랜드 요소 응시가 브랜드 기억을 높인다는 시선추적 연구 (Wedel &amp; Pieters, 2000, Marketing Science 19(4))를 근거로, 브랜드 AOI 체류와 회상 정답률을 함께 보고할 수 있습니다.</li>
-  <li>한계: 광고마다 질문하면 이후 광고를 평가 지향적으로 보게 될 수 있습니다. 제시 순서를 무작위화해 상쇄합니다.</li></ul>
+  <ul><li>광고마다 시청 직후 4문항을 받는다: ① 브랜드 <b>비보조 회상</b>(주관식) ② 광고 태도 ③ 브랜드 태도 ④ 구매 의도(각 7점). 광고 태도(Aad)·브랜드 태도·구매 의도는 광고 효과 연구의 표준 구성개념이다 (MacKenzie, Lutz &amp; Belch, 1986, JMR 23(2); Spears &amp; Singh, 2004, JCIRA 26(2), <b>원문 미확인</b>).</li>
+  <li>시간 제약으로 각 구성개념을 <b>단일 문항</b>으로 측정한다. 구체적이고 단일한 대상의 구성개념은 단일 문항으로도 예측타당도가 다문항과 차이 없었다는 근거가 있으나 (Bergkvist &amp; Rossiter, 2007, JMR 44(2)), 다문항이 우세하다는 반론도 있다 (Diamantopoulos et al., 2012, JAMS). 단일 문항은 내적 신뢰도(α)를 계산할 수 없다.</li>
+  <li>회상을 <b>별도 화면에서 가장 먼저</b> 묻고, 뒤 문항에도 브랜드명을 노출하지 않아 단서 효과를 막는다. 한국어 표현은 김연미·한진수(2011, 지식경영연구 12(1))의 브랜드 태도 문항("호감이 간다")을 참고했다.</li>
+  <li>시선 지표와의 연결: 브랜드 요소 응시가 브랜드 기억을 높인다는 시선추적 연구 (Wedel &amp; Pieters, 2000, Marketing Science 19(4))를 근거로, 브랜드 AOI 체류와 회상 정답률을 함께 보고할 수 있다.</li>
+  <li>한계: 광고마다 질문하면 이후 광고를 평가 지향적으로 보게 될 수 있다. 제시 순서를 무작위화해 상쇄한다.</li></ul>
   <h2>6. 연구 윤리</h2>
   <ul>
     <li>APA Ethics Code (2002, 2010·2016 개정) <b>8.07</b>:
       <ul>
-        <li>기만은 과학적 가치가 크고 대안이 없을 때만 허용됩니다.</li>
-        <li>기만 사실은 늦어도 <b>자료 수집 종료 전</b>, 가능하면 참여 직후에 설명해야 합니다.</li>
-        <li><b>데이터 철회 기회</b>를 반드시 줘야 합니다.</li>
+        <li>기만은 과학적 가치가 크고 대안이 없을 때만 허용된다.</li>
+        <li>기만 사실은 늦어도 <b>자료 수집 종료 전</b>, 가능하면 참여 직후에 설명해야 한다.</li>
+        <li><b>데이터 철회 기회</b>를 반드시 줘야 한다.</li>
       </ul>
     </li>
-    <li>APA <b>8.08</b>: 연구의 성격과 결과를 알 기회를 즉시 제공해야 합니다.</li>
+    <li>APA <b>8.08</b>: 연구의 성격과 결과를 알 기회를 즉시 제공해야 한다.</li>
     <li>이 도구가 지키는 방식:
       <ul>
-        <li>디브리핑을 참여 직후에 합니다.</li>
-        <li>참가자가 동의해야만 데이터를 서버로 보냅니다. 삭제를 고르면 아무것도 저장되지 않습니다.</li>
-        <li>목적은 숨겨도, 수집되는 정보(카메라를 통한 얼굴·눈 움직임 처리, 외부 서버 전송)는 동의서에 밝힙니다.</li>
+        <li>디브리핑을 참여 직후에 한다.</li>
+        <li>참가자가 동의해야만 데이터를 서버로 보낸다. 삭제를 고르면 아무것도 저장되지 않는다.</li>
+        <li>목적은 숨겨도, 수집되는 정보(카메라를 통한 얼굴·눈 움직임 처리, 외부 서버 전송)는 동의서에 밝힌다.</li>
       </ul>
     </li>
-    <li><b>보상 연락처</b>는 연구 동의와 별개의 선택 동의(수집 목적·항목·보유 기간·거부 권리 고지, 개인정보 보호법 제15·22조)로 받고, 시선 데이터와 연결하지 않고 따로 보관합니다. 목적 달성 후 지체 없이 파기해야 합니다(제21조).</li>
-    <li>국내 연구는 <b>IRB 승인</b>이 필요합니다. 얼굴·생체 관련 정보는 개인정보보호법상 민감정보에 해당할 수 있습니다.</li>
+    <li><b>보상 연락처</b>는 연구 동의와 별개의 선택 동의(수집 목적·항목·보유 기간·거부 권리 고지, 개인정보 보호법 제15·22조)로 받고, 시선 데이터와 연결하지 않고 따로 보관한다. 목적 달성 후 지체 없이 파기해야 한다(제21조).</li>
+    <li>국내 연구는 <b>IRB 승인</b>이 필요하다. 얼굴·생체 관련 정보는 개인정보보호법상 민감정보에 해당할 수 있다.</li>
   </ul>
 
   <h2>7. 보고 가이드라인</h2>
-  <p>논문에는 다음을 보고하세요.</p>
+  <p>논문에는 다음을 보고한다.</p>
   <ul>
     <li>장비와 샘플링 속도</li>
     <li>보정·검증 절차</li>
@@ -665,13 +675,13 @@ body h1,body h2{color:var(--text2)}
     <li>고정 검출 알고리즘과 파라미터</li>
     <li>AOI 정의</li>
   </ul>
-  <p>참고 기준은 Dunn et al. (2024), "Minimal reporting guideline for research involving eye tracking (2023 edition)", BRM 56(5), 4351–4357입니다. 같은 주제의 Holmqvist et al. (2023) BRM 55(1) 논문은 <b>2024년 철회</b>되었으므로 인용하지 마세요.</p>
+  <p>참고 기준은 Dunn et al. (2024), "Minimal reporting guideline for research involving eye tracking (2023 edition)", BRM 56(5), 4351–4357이다. 같은 주제의 Holmqvist et al. (2023) BRM 55(1) 논문은 <b>2024년 철회</b>되었으므로 인용하지 않는다.</p>
 
   <h2>8. 한계</h2>
   <ul>
-    <li>GazeCloud 엔진에 대한 독립 검증은 피험자 1명 연구(Falch &amp; Lohan, 2024) 하나뿐이고, 약 1°라는 수치는 업체가 배포한 2013년 자료에만 있습니다. 본 연구 전에 자체 파일럿으로 정확도를 확인하세요.</li>
-    <li>보정 화면의 문구는 이 도구에서 바꿀 수 없습니다.</li>
-    <li>시청 거리는 직접 측정하지 않고 안내값으로 가정합니다.</li>
+    <li>GazeCloud 엔진에 대한 독립 검증은 피험자 1명 연구(Falch &amp; Lohan, 2024) 하나뿐이고, 약 1°라는 수치는 업체가 배포한 2013년 자료에만 있다. 본 연구 전에 자체 파일럿으로 정확도를 확인한다.</li>
+    <li>보정 화면의 문구는 이 도구에서 바꿀 수 없다.</li>
+    <li>시청 거리는 직접 측정하지 않고 안내값으로 가정한다.</li>
   </ul>
 
   <p class="ref mt2">
@@ -734,18 +744,20 @@ function loadMediaUrl(kind,url){return new Promise(res=>{
 
 /* =================== RESEARCHER =================== */
 let user=null,STUDIES=[],study=null,STIMS=[],SESS=[],urlCache=new Map(),signup=false;
+// privacy: show only the surname (first character) of a participant's name everywhere in the researcher UI and exports
+const maskName=n=>{n=String(n??'').trim();return n?n[0]+'*'.repeat(Math.max(2,[...n].length-1)):n};
 async function signedUrl(path){if(urlCache.has(path))return urlCache.get(path);const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(path,3600*6);if(error)throw error;urlCache.set(path,data.signedUrl);return data.signedUrl}
 $('#aSw').onclick=()=>{signup=!signup;$('#signupOnly').classList.toggle('hide',!signup);$('#aGo').textContent=signup?'회원가입':'로그인';$('#authSub').textContent=signup?'연구자 계정 만들기':'연구자 로그인';$('#swTxt').textContent=signup?'이미 계정이 있나요?':'계정이 없나요?';$('#aSw').textContent=signup?'로그인':'회원가입';$('#aErr').textContent=''};
 $('#toJoin').onclick=()=>{location.href=location.pathname+'?s='};
 $('#aGo').onclick=async()=>{
   const email=$('#aEmail').value.trim(),pw=$('#aPw').value;$('#aErr').textContent='';
-  if(!email||pw.length<8)return $('#aErr').textContent='이메일과 8자 이상 비밀번호를 입력하세요';
+  if(!email||pw.length<8)return $('#aErr').textContent='이메일과 8자 이상 비밀번호를 입력한다';
   $('#aGo').disabled=true;
   try{
     if(signup){const{data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname,data:{display_name:$('#aName').value.trim(),affiliation:$('#aAff').value.trim()}}});if(error)throw error;
-      if(!data.session){$('#aErr').style.color='var(--ok)';$('#aErr').textContent='확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인하세요.';return}}
+      if(!data.session){$('#aErr').style.color='var(--ok)';$('#aErr').textContent='확인 메일을 보냈다. 메일의 링크를 누른 뒤 로그인한다.';return}}
     else{const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
-  }catch(e){$('#aErr').style.color='';$('#aErr').textContent=e.message==='Invalid login credentials'?'이메일 또는 비밀번호가 올바르지 않아요':e.message}
+  }catch(e){$('#aErr').style.color='';$('#aErr').textContent=e.message==='Invalid login credentials'?'이메일 또는 비밀번호가 올바르지 않는다':e.message}
   finally{$('#aGo').disabled=false}
 };
 $('#aPw').onkeydown=e=>{if(e.key==='Enter')$('#aGo').click()};
@@ -779,18 +791,18 @@ function renameStudyInline(b,s){
   if(b.classList.contains('editing'))return;b.classList.add('editing');const span=b.querySelector('.sname');
   const inp=document.createElement('input');inp.className='srename';inp.value=s.title;inp.maxLength=80;span.replaceWith(inp);inp.focus();inp.select();
   let done=false;const finish=async save=>{if(done)return;done=true;const v=inp.value.trim();
-    if(save&&v&&v!==s.title){const{error}=await sb.from('gaze_studies').update({title:v}).eq('id',s.id);if(error){toast(error.message)}else{s.title=v;if(study&&study.id===s.id){study.title=v;$('#crumbStudy').textContent=v;const f=document.querySelector('#setForm [data-k="title"]');if(f)f.value=v}toast('이름을 바꿨어요')}}
+    if(save&&v&&v!==s.title){const{error}=await sb.from('gaze_studies').update({title:v}).eq('id',s.id);if(error){toast(error.message)}else{s.title=v;if(study&&study.id===s.id){study.title=v;$('#crumbStudy').textContent=v;const f=document.querySelector('#setForm [data-k="title"]');if(f)f.value=v}toast('이름을 바꿨다')}}
     renderStudyList()};
   inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false)};inp.onblur=()=>finish(true);inp.onclick=e=>e.stopPropagation();inp.ondblclick=e=>e.stopPropagation();
 }
 async function deleteStudy(s){
-  if(!confirm(`"${s.title}" 연구와 그 안의 모든 자극물·참가자 데이터를 영구 삭제합니다. 되돌릴 수 없어요. 계속할까요?`))return;
+  if(!confirm(`"${s.title}" 연구와 그 안의 모든 자극물·참가자 데이터를 영구 삭제한다. 되돌릴 수 없다. 계속하시겠습니까?`))return;
   const{data:st}=await sb.from('gaze_stimuli').select('storage_path').eq('study_id',s.id);const paths=(st||[]).map(x=>x.storage_path);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
   const{error}=await sb.from('gaze_studies').delete().eq('id',s.id);if(error)return toast(error.message);
-  if(study&&study.id===s.id)study=null;STUDIES=STUDIES.filter(x=>x.id!==s.id);await loadStudies();toast('삭제했어요')}
+  if(study&&study.id===s.id)study=null;STUDIES=STUDIES.filter(x=>x.id!==s.id);await loadStudies();toast('삭제했다')}
 async function createStudy(){
   const{data,error}=await sb.from('gaze_studies').insert({owner:user.id,title:'새 연구 '+(STUDIES.length+1),cover_text:DEFTXT.cover_text,debrief:DEFTXT.debrief,contact:user.email}).select().single();
-  if(error)return toast(error.message);STUDIES.push(data);openStudy(data);go('set');toast('연구를 만들었어요');
+  if(error)return toast(error.message);STUDIES.push(data);openStudy(data);go('set');toast('연구를 만들었다');
 }
 $('#newStudy').onclick=createStudy;
 $('#menuBtn').onclick=()=>$('#app').classList.toggle('menu-open');$('#scrim').onclick=()=>$('#app').classList.remove('menu-open');
@@ -820,9 +832,9 @@ function renderSet(){setTimeout(()=>{loadQuota();loadWaitlist();loadRewards()},0
 async function saveStudy(patch){if(patch.settings)setTimeout(loadQuota,300);Object.assign(study,patch);const{error}=await sb.from('gaze_studies').update(patch).eq('id',study.id);if(error)return toast(error.message);if(patch.title){renderStudyList();$('#crumbStudy').textContent=study.title}toast('저장됨')}
 function paintActive(){$('#sState').textContent=study.active?'참여 받는 중':'연구 종료됨';$('#sState').className='tag'+(study.active?' ok':'');$('#sEnd').textContent=study.active?'연구 종료':'연구 다시 열기'}
 $('#sEnd').onclick=async()=>{const end=study.active;
-  if(end&&!confirm('연구를 종료할까요?\n참가자 링크에 "이미 마감된 연구입니다" 안내가 나오고 더 이상 참여를 받지 않아요. 지금까지의 데이터는 그대로 남고, 언제든 다시 열 수 있어요.'))return;
-  await saveStudy({active:!end});study.active=!end;paintActive();renderStudyList();toast(end?'연구를 종료했어요':'연구를 다시 열었어요')};
-$('#copyUrl').onclick=()=>{navigator.clipboard?.writeText(shareLink()).then(()=>toast('링크를 복사했어요'),()=>{$('#shareUrl').select();toast('Ctrl+C로 복사하세요')})};
+  if(end&&!confirm('연구를 종료하시겠습니까?\n참가자 링크에 "이미 마감된 연구이다" 안내가 나오고 더 이상 참여를 받지 않는다. 지금까지의 데이터는 그대로 남고, 언제든 다시 열 수 있다.'))return;
+  await saveStudy({active:!end});study.active=!end;paintActive();renderStudyList();toast(end?'연구를 종료했다':'연구를 다시 열었다')};
+$('#copyUrl').onclick=()=>{navigator.clipboard?.writeText(shareLink()).then(()=>toast('링크를 복사했다'),()=>{$('#shareUrl').select();toast('Ctrl+C로 복사한다')})};
 /* ---- researcher: quota progress + next-study notification list ---- */
 async function loadQuota(){if(!study)return;const{count}=await sb.from('gaze_sessions').select('id',{count:'exact',head:true}).eq('study_id',study.id);const n=count||0,N=+study.settings.targetN||0;
   $('#quotaNow').textContent=N?`현재 ${n} / ${N}명 ${n>=N?'· 마감됨':''}`:`현재 ${n}명 · 제한 없음`;$('#quotaNow').className='tag'+(N&&n>=N?' bad':'');
@@ -834,10 +846,10 @@ async function loadWaitlist(){const{data,error}=await sb.from('gaze_waitlist').s
 function renderWaitlist(){const today=new Date().toISOString().slice(0,10);
   $('#wlCount').textContent=`${WAIT.length}명`;
   $('#wlTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>신청 경로</th><th>신청 당시 연구</th><th>신청 일시</th><th>삭제 예정</th><th></th></tr>'+
-    (WAIT.map(w=>`<tr><td class="mono">${maskPhone(w.phone)}</td><td>${w.instagram?'@'+esc(w.instagram):'—'}</td><td>${w.via==='closed'?'<span class="tag">마감 화면</span>':w.via==='after'?'<span class="tag ok">참여 후</span>':'—'}</td><td>${esc(STUDIES.find(s=>s.id===w.source_study)?.title||'—')}</td><td class="muted">${new Date(w.consented_at).toLocaleDateString('ko-KR')}</td><td class="${w.delete_after<=today?'':'muted'}">${w.delete_after}</td><td><button class="btn sm" data-wdel="${w.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">아직 신청자가 없어요</td></tr>');
-  $$('[data-wdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 신청자 연락처를 영구 삭제할까요?'))return;const{error}=await sb.from('gaze_waitlist').delete().eq('id',b.dataset.wdel);if(error)return toast(error.message);loadWaitlist()})}
+    (WAIT.map(w=>`<tr><td class="mono">${maskPhone(w.phone)}</td><td>${w.instagram?'@'+esc(w.instagram):'—'}</td><td>${w.via==='closed'?'<span class="tag">마감 화면</span>':w.via==='after'?'<span class="tag ok">참여 후</span>':'—'}</td><td>${esc(STUDIES.find(s=>s.id===w.source_study)?.title||'—')}</td><td class="muted">${new Date(w.consented_at).toLocaleDateString('ko-KR')}</td><td class="${w.delete_after<=today?'':'muted'}">${w.delete_after}</td><td><button class="btn sm" data-wdel="${w.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">아직 신청자가 없다</td></tr>');
+  $$('[data-wdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 신청자 연락처를 영구 삭제하시겠습니까?'))return;const{error}=await sb.from('gaze_waitlist').delete().eq('id',b.dataset.wdel);if(error)return toast(error.message);loadWaitlist()})}
 $('#wlCsv').onclick=()=>{const L=['phone,instagram,via,source_study,consented_at,delete_after'];WAIT.forEach(w=>L.push([w.phone||'',w.instagram||'',w.via||'',csvq(STUDIES.find(s=>s.id===w.source_study)?.title||''),w.consented_at,w.delete_after].join(',')));dl('next_study_notify.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
-$('#wlPurge').onclick=async()=>{const today=new Date().toISOString().slice(0,10),ids=WAIT.filter(w=>w.delete_after<=today).map(w=>w.id);if(!ids.length)return toast('보관 기한 지난 항목이 없어요');if(!confirm(`보관 기한이 지난 ${ids.length}건을 영구 삭제할까요?`))return;const{error}=await sb.from('gaze_waitlist').delete().in('id',ids);if(error)return toast(error.message);loadWaitlist()};
+$('#wlPurge').onclick=async()=>{const today=new Date().toISOString().slice(0,10),ids=WAIT.filter(w=>w.delete_after<=today).map(w=>w.id);if(!ids.length)return toast('보관 기한 지난 항목이 없다');if(!confirm(`보관 기한이 지난 ${ids.length}건을 영구 삭제하시겠습니까?`))return;const{error}=await sb.from('gaze_waitlist').delete().in('id',ids);if(error)return toast(error.message);loadWaitlist()};
 
 /* ---- researcher: gift-card pool ---- */
 let RWS=[];
@@ -847,19 +859,19 @@ async function renderRewards(){
   const c={available:0,pending:0,granted:0};RWS.forEach(r=>c[r.status]++);
   $('#rwCount').textContent=`남은 ${c.available} · 승인 대기 ${c.pending} · 지급 완료 ${c.granted} (전체 ${RWS.length})`;
   const pend=RWS.filter(r=>r.status==='pending');
-  $('#rwPending').innerHTML='<tr><th>참가자</th><th>배정 시각</th><th>기프티콘</th><th></th></tr>'+(pend.map(r=>`<tr><td><b>${esc(r.participant_code||'—')}</b></td><td class="muted">${new Date(r.assigned_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><img data-rwimg="${esc(r.storage_path)}" style="height:40px;border-radius:4px;background:#222"></td><td style="white-space:nowrap"><button class="btn sm pri" data-rwok="${r.id}">수락</button> <button class="btn sm" data-rwno="${r.id}">거부</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">승인을 기다리는 참가자가 없어요</td></tr>');
-  $('#rwGrid').innerHTML=RWS.map(r=>`<div class="rwcell ${r.status}"><img data-rwimg="${esc(r.storage_path)}"><span class="tag ${r.status==='granted'?'ok':''}">${{available:'미지급',pending:'승인 대기',granted:'지급: '+esc(r.participant_code||'')}[r.status]}</span>${r.status==='available'?`<button class="rwdel" data-rwdel="${r.id}" title="삭제">${ICO_X}</button>`:''}</div>`).join('')||'<p class="muted small">아직 올린 기프티콘이 없어요</p>';
+  $('#rwPending').innerHTML='<tr><th>참가자</th><th>배정 시각</th><th>기프티콘</th><th></th></tr>'+(pend.map(r=>`<tr><td><b>${esc(maskName(r.participant_code)||'—')}</b></td><td class="muted">${new Date(r.assigned_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><img data-rwimg="${esc(r.storage_path)}" style="height:40px;border-radius:4px;background:#222"></td><td style="white-space:nowrap"><button class="btn sm pri" data-rwok="${r.id}">수락</button> <button class="btn sm" data-rwno="${r.id}">거부</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">승인을 기다리는 참가자가 없다</td></tr>');
+  $('#rwGrid').innerHTML=RWS.map(r=>`<div class="rwcell ${r.status}"><img data-rwimg="${esc(r.storage_path)}"><span class="tag ${r.status==='granted'?'ok':''}">${{available:'미지급',pending:'승인 대기',granted:'지급: '+esc(r.participant_code||'')}[r.status]}</span>${r.status==='available'?`<button class="rwdel" data-rwdel="${r.id}" title="삭제">${ICO_X}</button>`:''}</div>`).join('')||'<p class="muted small">아직 올린 기프티콘이 없다</p>';
   for(const im of $$('[data-rwimg]'))rwThumb(im.dataset.rwimg).then(u=>im.src=u);
   $$('[data-rwok]').forEach(b=>b.onclick=()=>decideReward(b.dataset.rwok,true));
-  $$('[data-rwno]').forEach(b=>b.onclick=()=>{if(confirm('거부하면 이 기프티콘은 다시 미지급으로 돌아가고, 참가자의 수령 링크는 무효가 돼요. 계속할까요?'))decideReward(b.dataset.rwno,false)});
-  $$('[data-rwdel]').forEach(b=>b.onclick=async()=>{const r=RWS.find(x=>x.id===b.dataset.rwdel);if(!confirm('이 기프티콘 이미지를 삭제할까요?'))return;await sb.storage.from(RW_BUCKET).remove([r.storage_path]);const{error}=await sb.from('gaze_rewards').delete().eq('id',r.id);if(error)toast(error.message);loadRewards()});
+  $$('[data-rwno]').forEach(b=>b.onclick=()=>{if(confirm('거부하면 이 기프티콘은 다시 미지급으로 돌아가고, 참가자의 수령 링크는 무효가 된다. 계속하시겠습니까?'))decideReward(b.dataset.rwno,false)});
+  $$('[data-rwdel]').forEach(b=>b.onclick=async()=>{const r=RWS.find(x=>x.id===b.dataset.rwdel);if(!confirm('이 기프티콘 이미지를 삭제하시겠습니까?'))return;await sb.storage.from(RW_BUCKET).remove([r.storage_path]);const{error}=await sb.from('gaze_rewards').delete().eq('id',r.id);if(error)toast(error.message);loadRewards()});
 }
-async function decideReward(id,ok){const{error}=await sb.rpc('gaze_decide_reward',{p_id:id,p_accept:ok});if(error)return toast(error.message);toast(ok?'수락했어요. 참가자가 수령 링크에서 받을 수 있어요':'거부했어요. 기프티콘이 다시 미지급으로 돌아갔어요');loadRewards()}
-async function addRewardFiles(fl){let n=0;for(const f of fl){if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type)){toast(f.name+': PNG·JPG·WEBP·GIF만 가능해요');continue}if(f.size>10*1048576){toast(f.name+': 10MB 이하만 가능해요');continue}
+async function decideReward(id,ok){const{error}=await sb.rpc('gaze_decide_reward',{p_id:id,p_accept:ok});if(error)return toast(error.message);toast(ok?'수락했다. 참가자가 수령 링크에서 받을 수 있다':'거부했다. 기프티콘이 다시 미지급으로 돌아갔다');loadRewards()}
+async function addRewardFiles(fl){let n=0;for(const f of fl){if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type)){toast(f.name+': PNG·JPG·WEBP·GIF만 가능하다');continue}if(f.size>10*1048576){toast(f.name+': 10MB 이하만 가능하다');continue}
   const ext=(f.name.split('.').pop()||'png').toLowerCase().replace(/[^a-z0-9]/g,''),path=`${study.id}/${crypto.randomUUID()}.${ext}`;
   const up=await sb.storage.from(RW_BUCKET).upload(path,f,{contentType:f.type});if(up.error){toast('업로드 실패: '+up.error.message);continue}
   const{error}=await sb.from('gaze_rewards').insert({study_id:study.id,storage_path:path});if(error){toast(error.message);continue}n++}
-  if(n)toast(`기프티콘 ${n}장을 올렸어요`);loadRewards()}
+  if(n)toast(`기프티콘 ${n}장을 올렸다`);loadRewards()}
 $('#rwFile').onchange=e=>{addRewardFiles([...e.target.files]);e.target.value=''};
 $('#rwDrop').ondragover=e=>{e.preventDefault();$('#rwDrop').classList.add('over')};$('#rwDrop').ondragleave=()=>$('#rwDrop').classList.remove('over');
 $('#rwDrop').ondrop=e=>{e.preventDefault();$('#rwDrop').classList.remove('over');addRewardFiles([...e.dataTransfer.files])};
@@ -874,7 +886,7 @@ let SV_I=0,SV_STIM=null;
 function renderSurvey(stim){
   const R=surveyRows(stim),box=$('#repSurvey');if(!box)return;
   if(SV_STIM!==stim.id){SV_I=0;SV_STIM=stim.id}
-  if(!R.length){box.innerHTML='<p class="muted small" style="padding:10px 4px">이 자극물에 대한 시청 후 응답이 아직 없어요.</p>';return}
+  if(!R.length){box.innerHTML='<p class="muted small" style="padding:10px 4px">이 자극물에 대한 시청 후 응답이 아직 없다.</p>';return}
   const sc=R.map(r=>recallHit(r.v.recall,stim.brand)),hits=sc.filter(x=>x===true).length,dk=R.filter(r=>r.v.recallDK).length;
   // 1–7 scale: mean "/ 7", a scale bar (dot = mean, band = 95% CI, tick = neutral 4), then SD · CI · n
   const pos=v=>(Math.min(7,Math.max(1,v))-1)/6*100;
@@ -923,7 +935,7 @@ const MAXB=48*1024*1024; // Supabase Free: 50MB per file
 // re-encode a video in the browser so it fits under the upload limit (real-time; keeps resolution, lowers bitrate)
 async function shrinkVideo(f,dur,onp){
   const v=document.createElement('video');v.src=URL.createObjectURL(f);v.playsInline=true;v.volume=0.0001;v.preload='auto';
-  await new Promise((r,j)=>{v.onloadedmetadata=r;v.onerror=()=>j(new Error('영상을 열 수 없어요'))});
+  await new Promise((r,j)=>{v.onloadedmetadata=r;v.onerror=()=>j(new Error('영상을 열 수 없다'))});
   const stream=v.captureStream?v.captureStream():v.mozCaptureStream();
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
   const vbps=Math.max(400e3,Math.floor(MAXB*8*0.9/dur)-128e3);
@@ -946,23 +958,23 @@ async function addFiles(fl){
     if(m.err){fail.push(f.name+': 이 브라우저에서 재생할 수 없는 형식 (mp4/H.264 또는 webm 권장)');continue}
     if(f.size>MAXB){
       try{
-        if(kind==='video'){if(typeof MediaRecorder==='undefined')throw new Error('이 브라우저는 압축을 지원하지 않아요');
-          const orig=f.size;f=await shrinkVideo(f,m.dur,p=>toast(`${f.name} 용량 줄이는 중 ${Math.round(p*100)}% (원본 ${MB(orig)}, 영상 길이만큼 걸려요)`))}
+        if(kind==='video'){if(typeof MediaRecorder==='undefined')throw new Error('이 브라우저는 압축을 지원하지 않는다');
+          const orig=f.size;f=await shrinkVideo(f,m.dur,p=>toast(`${f.name} 용량 줄이는 중 ${Math.round(p*100)}% (원본 ${MB(orig)}, 영상 길이만큼 걸린다)`))}
         else f=await shrinkImage(f);
       }catch(e){fail.push(f.name+': 압축 실패 — '+e.message);continue}
-      if(f.size>MAXB){fail.push(f.name+`: 압축 후에도 ${MB(f.size)}로 50MB를 넘어요. 더 짧거나 낮은 해상도로 올려 주세요`);continue}
+      if(f.size>MAXB){fail.push(f.name+`: 압축 후에도 ${MB(f.size)}로 50MB를 넘는다. 더 짧거나 낮은 해상도로 올려야 한다`);continue}
       {const od=m.dur;m=await loadMediaUrl(kind,URL.createObjectURL(f));if(kind==='video'&&!(isFinite(m.dur)&&m.dur>0))m.dur=od;}
     }
     toast(`${f.name} 업로드 중… (${MB(f.size)})`);
     const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),path=`${study.id}/${crypto.randomUUID()}.${ext}`;
     const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type,upsert:false});
-    if(up.error){fail.push(f.name+': 업로드 실패 — '+(up.error.statusCode=='413'||/exceed|large/i.test(up.error.message)?'파일이 50MB를 넘어요':up.error.message));continue}
+    if(up.error){fail.push(f.name+': 업로드 실패 — '+(up.error.statusCode=='413'||/exceed|large/i.test(up.error.message)?'파일이 50MB를 넘는다':up.error.message));continue}
     const row={study_id:study.id,name:f.name,kind,storage_path:path,w:m.w,h:m.h,dur:kind==='image'?study.settings.imgDur:m.dur,aois:[],sort:STIMS.length};
     const{data,error}=await sb.from('gaze_stimuli').insert(row).select().single();if(error){fail.push(f.name+': '+error.message);continue}
     urlCache.set(path,URL.createObjectURL(f));STIMS.push({...data,type:kind});okN++;renderStims();counts();
   }
   if(okN&&STIMS.length)openAoi(STIMS[STIMS.length-1]);
-  if(fail.length){alert('업로드되지 않은 파일이 있어요:\n\n'+fail.join('\n'));}
+  if(fail.length){alert('업로드되지 않은 파일이 있다:\n\n'+fail.join('\n'));}
   if(okN)toast(`${okN}개 업로드 완료`);
 }
 async function saveStim(s,patch){Object.assign(s,patch);const{error}=await sb.from('gaze_stimuli').update(patch).eq('id',s.id);if(error)toast(error.message)}
@@ -981,12 +993,12 @@ async function openAoi(s){$('#stimBrand').value=s.brand||'';
   const m=await loadMediaUrl(s.type,await signedUrl(s.storage_path));aoiMedia=m.el;st.prepend(aoiMedia);
   if(s.type==='video'){aoiMedia.currentTime=Math.min(1,s.dur/2);$('#scrubWrap').classList.remove('hide');$('#imgDurCard').classList.add('hide')}
   else{$('#scrubWrap').classList.add('hide');$('#imgDurCard').classList.remove('hide');$('#stimDur').value=s.dur}
-  $('#demoWarn').classList.toggle('hide',!(+s.dur>38));$('#demoWarn').innerHTML=`<b>영상 길이 ${(+s.dur||0).toFixed(0)}초</b> — GazeCloud 데모 버전은 보정이 끝난 뒤 60초만 추적해요. 빨간 점 확인(약 20초)을 빼면 영상은 약 38초까지만 온전히 기록돼요. GazeRecorder에 사이트를 등록하면 이 제한이 없어져요.`;
+  $('#demoWarn').classList.toggle('hide',!(+s.dur>38));$('#demoWarn').innerHTML=`<b>영상 길이 ${(+s.dur||0).toFixed(0)}초</b> · GazeCloud 데모 버전은 보정이 끝난 뒤 60초만 추적한다. 빨간 점 확인(약 20초)을 빼면 영상은 약 38초까지만 온전히 기록된다. GazeRecorder에 사이트를 등록하면 이 제한이 없어진다.`;
   requestAnimationFrame(renderAois);
 }
 $('#aoiScrub').oninput=e=>{if(aoiMedia&&cur.type==='video')aoiMedia.currentTime=cur.dur*e.target.value/1000};
 $('#stimDur').onchange=e=>{saveStim(cur,{dur:Math.max(2,+e.target.value||7)});renderStims()};
-$('#delStim').onclick=async()=>{if(!cur||!confirm(cur.name+' 을(를) 영구 삭제할까요?'))return;await sb.storage.from(BUCKET).remove([cur.storage_path]);const{error}=await sb.from('gaze_stimuli').delete().eq('id',cur.id);if(error)return toast(error.message);STIMS=STIMS.filter(s=>s!==cur);cur=null;$('#aoiEd').classList.add('hide');renderStims();counts()};
+$('#delStim').onclick=async()=>{if(!cur||!confirm(cur.name+' 을(를) 영구 삭제하시겠습니까?'))return;await sb.storage.from(BUCKET).remove([cur.storage_path]);const{error}=await sb.from('gaze_stimuli').delete().eq('id',cur.id);if(error)return toast(error.message);STIMS=STIMS.filter(s=>s!==cur);cur=null;$('#aoiEd').classList.add('hide');renderStims();counts()};
 const layer=$('#aoiLayer');
 layer.onpointerdown=e=>{if(!cur)return;const c=contentRect(aoiMedia,cur.w,cur.h);drag={c,x0:(e.clientX-c.x)/c.w,y0:(e.clientY-c.y)/c.h,el:document.createElement('div')};drag.el.className='aoi';drag.el.style.borderColor=COLORS[cur.aois.length%7];layer.appendChild(drag.el);layer.setPointerCapture(e.pointerId)};
 layer.onpointermove=e=>{if(!drag)return;const{c}=drag;drag.r=nrm(drag.x0,drag.y0,(e.clientX-c.x)/c.w,(e.clientY-c.y)/c.h);place(drag.el,drag.r)};
@@ -999,7 +1011,7 @@ function renderAois(){
     const li=document.createElement('div');li.className='li';li.innerHTML=`<i style="background:${a.color}"></i><input value="${esc(a.name)}"><button>×</button>`;
     li.querySelector('input').onchange=e=>{a.name=e.target.value;el.firstChild.textContent=a.name;saveStim(cur,{aois:cur.aois})};
     li.querySelector('button').onclick=()=>{cur.aois.splice(i,1);saveStim(cur,{aois:cur.aois});renderAois();renderStims()};$('#aoiList').appendChild(li)});
-  if(!cur.aois.length)$('#aoiList').innerHTML='<p class="muted small">이미지 위를 드래그해 추가하세요.</p>';
+  if(!cur.aois.length)$('#aoiList').innerHTML='<p class="muted small">이미지 위를 드래그해 추가한다.</p>';
 }
 addEventListener('resize',()=>{if($('#v-stim').classList.contains('on'))renderAois();if($('#v-res').classList.contains('on'))drawRes()});
 
@@ -1009,7 +1021,7 @@ async function loadResults(){
   const{data:ss,error}=await sb.from('gaze_sessions').select('*').eq('study_id',study.id).order('created_at');if(error)return toast(error.message);
   const ids=ss.map(s=>s.id);let trials=[];
   for(let i=0;i<ids.length;i+=50){const{data}=await sb.from('gaze_trials').select('*').in('session_id',ids.slice(i,i+50));trials=trials.concat(data||[])}
-  SESS=ss.map(s=>({id:s.id,pid:s.participant_code,excluded:s.excluded,note:s.note,date:s.created_at,geom:s.geom,quality:s.quality,calibrations:s.calibrations,events:s.events,
+  SESS=ss.map(s=>({id:s.id,pid:maskName(s.participant_code),excluded:s.excluded,note:s.note,date:s.created_at,geom:s.geom,quality:s.quality,calibrations:s.calibrations,events:s.events,
     trials:trials.filter(t=>t.session_id===s.id).map(t=>({stimId:t.stimulus_id,order:t.ord,rect:t.rect,samples:t.samples,survey:t.survey}))}));
   counts();renderResults();renderPeople();loadContacts();
 }
@@ -1094,7 +1106,7 @@ async function selectStim(){
   $('#aoiTable').innerHTML='<tr><th>영역</th><th>주시한 참가자 비율</th><th>첫 고정까지(TTFF)</th><th>평균 체류 시간</th><th>체류 비율</th><th>평균 고정 수</th></tr>'+
     (resStim.aois.map(a=>{const per=rows.map(r=>{const h=r.fix.filter(f=>inA(a,f.x,f.y)),all=r.fix.reduce((p,f)=>p+f.d,0),dw=h.reduce((p,f)=>p+f.d,0);return{hit:h.length>0,ttff:h.length?h[0].t:null,dwell:dw,share:all?dw/all:0,n:h.length}});
       const n=per.length||1,hits=per.filter(p=>p.hit),avg=f=>per.reduce((p,x)=>p+f(x),0)/n,e=!per.length;
-      return`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${a.color};margin-right:8px"></span>${esc(a.name)}</td><td>${e?'—':(hits.length/n*100).toFixed(0)+'%'}</td><td>${hits.length?(hits.reduce((p,x)=>p+x.ttff,0)/hits.length).toFixed(2)+'s':'—'}</td><td>${e?'—':avg(p=>p.dwell).toFixed(2)+'s'}</td><td>${e?'—':(avg(p=>p.share)*100).toFixed(0)+'%'}</td><td>${e?'—':avg(p=>p.n).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">이 자극물에 지정한 AOI가 없어요</td></tr>');
+      return`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${a.color};margin-right:8px"></span>${esc(a.name)}</td><td>${e?'—':(hits.length/n*100).toFixed(0)+'%'}</td><td>${hits.length?(hits.reduce((p,x)=>p+x.ttff,0)/hits.length).toFixed(2)+'s':'—'}</td><td>${e?'—':avg(p=>p.dwell).toFixed(2)+'s'}</td><td>${e?'—':(avg(p=>p.share)*100).toFixed(0)+'%'}</td><td>${e?'—':avg(p=>p.n).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">이 자극물에 지정한 AOI가 없다</td></tr>');
   if(resStim.type==='video'){const el=resMedia,loop=()=>{if(!el.isConnected)return;drawRes();el.requestVideoFrameCallback?el.requestVideoFrameCallback(loop):requestAnimationFrame(loop)};el.onseeked=drawRes;el.onloadeddata=()=>{drawRes();loop()}}
   else{if(resMedia.complete)drawRes();else resMedia.onload=drawRes}
 }
@@ -1131,7 +1143,7 @@ $('#expCsv').onclick=()=>{const L=['participant,included,stimulus,trial_order,fi
   dl(study.title+'_fixations.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
 $('#expJson').onclick=()=>dl(study.title+'_raw.json',new Blob([JSON.stringify({study:{...study},stimuli:STIMS,sessions:SESS})],{type:'application/json'}));
 $('#expMedia').onclick=async()=>{
-  if(!resStim||!rows.length)return toast('분석할 데이터가 없어요');const btn=$('#expMedia');btn.disabled=true;
+  if(!resStim||!rows.length)return toast('분석할 데이터가 없다');const btn=$('#expMedia');btn.disabled=true;
   const m=await loadMediaUrl(resStim.type,await signedUrl(resStim.storage_path)),el=m.el,sc=Math.min(1,1920/resStim.w),w=Math.round(resStim.w*sc),h=Math.round(resStim.h*sc);
   el.crossOrigin='anonymous';
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d'),nP=new Set(rows.map(r=>r.s.id)).size;
@@ -1139,14 +1151,14 @@ $('#expMedia').onclick=async()=>{
   try{
     if(resStim.type==='image'){const GW=Math.min(1280,w),GH=Math.round(GW*h/w);ctx.drawImage(el,0,0,w,h);const g=density(rows,GW,GH,null);paintHeat(ctx,g,GW,GH,gmax(g),0,0,w,h);legend();
       await new Promise(r=>cv.toBlob(b=>{dl(resStim.name.replace(/\.\w+$/,'')+'_heatmap.png',b);r()},'image/png'));return}
-    if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 영상 녹화를 지원하지 않아요');
+    if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 영상 녹화를 지원하지 않는다');
     const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
     const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:8e6}),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
     const VW=Math.min(480,w),VH=Math.round(VW*h/w),ref=vidRefAt(VW,VH);
     const draw=()=>{const T=el.currentTime;ctx.drawImage(el,0,0,w,h);const g=density(rows,VW,VH,[T-.5,T+.5]);paintHeat(ctx,g,VW,VH,Math.max(gmax(g),ref),0,0,w,h);legend();
       btn.textContent=`만드는 중 ${Math.round(T/stimDur(resStim)*100)}%`;if(!el.ended)(el.requestVideoFrameCallback?el.requestVideoFrameCallback(draw):requestAnimationFrame(draw))};
     rec.start(500);el.currentTime=0;await el.play();draw();await new Promise(r=>el.onended=r);await wait(250);rec.stop();await new Promise(r=>rec.onstop=r);
-    dl(resStim.name.replace(/\.\w+$/,'')+'_heatmap.webm',new Blob(chunks,{type:'video/webm'}));toast('저장했어요');
+    dl(resStim.name.replace(/\.\w+$/,'')+'_heatmap.webm',new Blob(chunks,{type:'video/webm'}));toast('저장했다');
   }catch(e){toast('내보내기 실패: '+e.message)}
   finally{btn.textContent='히트맵 내보내기';btn.disabled=false}
 };
@@ -1158,7 +1170,7 @@ const warnMark=s=>{const w=warnOf(s);return w.length?`<span class="warn" title="
 let PSEL=null;
 function renderPeople(){
   $('#pTable').innerHTML='<tr><th></th><th>성함</th><th>일시</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>이슈</th><th>분석</th></tr>'+
-    (SESS.map(s=>{const q=s.quality||{};return`<tr class="prow${PSEL===s.id?' on':''}${s.excluded?' off':''}" data-pid="${s.id}"><td>${warnMark(s)}</td><td><b>${esc(s.pid)}</b></td><td class="muted">${new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${issueTags(s)}</td><td>${s.excluded?'<span class="tag bad">제외</span>':'<span class="tag ok">포함</span>'}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">아직 참가자 데이터가 없어요. "공유 · 설정"에서 링크를 보내세요.</td></tr>');
+    (SESS.map(s=>{const q=s.quality||{};return`<tr class="prow${PSEL===s.id?' on':''}${s.excluded?' off':''}" data-pid="${s.id}"><td>${warnMark(s)}</td><td><b>${esc(s.pid)}</b></td><td class="muted">${new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td>${issueTags(s)}</td><td>${s.excluded?'<span class="tag bad">제외</span>':'<span class="tag ok">포함</span>'}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">아직 참가자 데이터가 없다. "공유 · 설정"에서 링크를 보낸다.</td></tr>');
   $('#issueLegend').innerHTML='<div class="lead"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span> = 품질 미달 또는 이슈 (분석에는 포함 · 코드에 마우스를 올리면 상세)</div><details style="margin-top:6px"><summary style="cursor:pointer">이슈 코드 설명 ('+Object.keys(ISSUE_TXT).length+'개)</summary><div class="legendline">'+Object.entries(ISSUE_TXT).map(([c,t])=>`<div><span class="issue">${c}</span><span>${t}</span></div>`).join('')+'</div></details>';
   $$('.prow').forEach(r=>r.onclick=()=>openPerson(r.dataset.pid));
   if(PSEL&&SESS.some(s=>s.id===PSEL))openPerson(PSEL,true);else $('#pDetail').classList.add('hide');
@@ -1168,11 +1180,11 @@ function openPerson(id,keep){
   const q=s.quality||{};$('#pdTitle').innerHTML=`<span style="display:inline-flex;align-items:center;gap:8px">${esc(s.pid)} ${warnMark(s)}</span>`;
   $('#pdKpi').innerHTML=[['정확도 (교차검증)',f2(q.accDeg)+'°'],['정밀도 RMS-S2S',f2(q.precDeg)+'°'],['데이터 손실',f2(q.loss,0)+'%'],['보정 방식',q.model==='affine'?'배율+위치':'위치'],['추적 상관 (가로 / 세로)',q.rX!=null?`${q.rX} / ${q.rY}`:'—']].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
   const iss=(s.events||[]).filter(e=>e.type==='issue');
-  $('#pdIssues').innerHTML=iss.length?iss.map(e=>`<div class="ilog"><span class="issue">${e.code}</span><span>${esc(ISSUE_TXT[e.code]||'')}</span><small>${esc(e.detail||'')}</small></div>`).join(''):'<p class="muted small">기록된 이슈가 없어요</p>';
+  $('#pdIssues').innerHTML=iss.length?iss.map(e=>`<div class="ilog"><span class="issue">${e.code}</span><span>${esc(ISSUE_TXT[e.code]||'')}</span><small>${esc(e.detail||'')}</small></div>`).join(''):'<p class="muted small">기록된 이슈가 없다</p>';
   if(!qualityOk(s))$('#pdIssues').insertAdjacentHTML('afterbegin',`<div class="ilog"><span class="warn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4 14.2 13.4H1.8Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg></span><span>품질 기준 미달</span><small>기준: 정확도 ≤ ${study.settings.accMax}°, 손실 ≤ ${study.settings.lossMax}%</small></div>`);
   $('#pdNote').value=s.note||'';$('#pdNote').onchange=async()=>{s.note=$('#pdNote').value;const{error}=await sb.from('gaze_sessions').update({note:s.note}).eq('id',s.id);toast(error?error.message:'메모 저장됨')};
   $('#pdEx').textContent=s.excluded?'분석에 다시 포함':'분석에서 제외';$('#pdEx').onclick=async()=>{await setExcluded(s.id,!s.excluded);renderPeople()};
-  $('#pdDel').onclick=async()=>{if(!confirm(`${s.pid} 의 데이터를 영구 삭제할까요? 되돌릴 수 없어요.`))return;const{error}=await sb.from('gaze_sessions').delete().eq('id',s.id);if(error)return toast(error.message);PSEL=null;loadResults()};
+  $('#pdDel').onclick=async()=>{if(!confirm(`${s.pid} 의 데이터를 영구 삭제하시겠습니까? 되돌릴 수 없다.`))return;const{error}=await sb.from('gaze_sessions').delete().eq('id',s.id);if(error)return toast(error.message);PSEL=null;loadResults()};
   const tr=s.trials.slice().sort((a,b)=>a.order-b.order);
   $('#pdStim').innerHTML=tr.map((t,i)=>{const st=STIMS.find(x=>x.id===t.stimId);return`<option value="${i}">${i+1}. ${esc(st?.name||'삭제된 자극물')}</option>`}).join('');
   $('#pdStim').onchange=()=>loadReplay(s,tr[+$('#pdStim').value]);
@@ -1182,7 +1194,7 @@ const RP={sess:null,trial:null,stim:null,el:null,t:0,dur:0,playing:false,mode:'d
 async function loadReplay(s,t){
   stopReplay();const st=$('#pdStage');st.querySelectorAll('img,video').forEach(e=>e.remove());RP.sess=s;RP.trial=t;
   RP.stim=t&&STIMS.find(x=>x.id===t.stimId);if(!RP.stim){drawReplayUI();return}
-  RP.fix=fixations(t,s);let m;try{m=await loadMediaUrl(RP.stim.type,await signedUrl(RP.stim.storage_path))}catch(e){toast('자극물 파일을 불러오지 못했어요: '+e.message);return}RP.el=m.el;st.prepend(RP.el);
+  RP.fix=fixations(t,s);let m;try{m=await loadMediaUrl(RP.stim.type,await signedUrl(RP.stim.storage_path))}catch(e){toast('자극물 파일을 불러오지 못했다: '+e.message);return}RP.el=m.el;st.prepend(RP.el);
   RP.dur=RP.stim.type==='video'?Math.max(isFinite(m.dur)?m.dur:0,+t.rect?.vdur||0,+t.samples.at(-1)?.t||0,+RP.stim.dur||0):(+t.samples.at(-1)?.t||+RP.stim.dur||7);RP.t=0;
   if(RP.stim.type==='video'){RP.el.muted=true;RP.el.onseeked=()=>{if(!RP.playing){RP.t=RP.el.currentTime;drawReplay()}};RP.el.onended=()=>{RP.playing=false;drawReplayUI()};RP.el.onloadeddata=drawReplay}
   else{if(RP.el.complete)drawReplay();else RP.el.onload=drawReplay}
@@ -1222,7 +1234,7 @@ function drawReplay(){
   paintReplay(ctx,ox,oy,c.w,c.h,RP.t,RP.mode);
 }
 $('#pdExport').onclick=async()=>{
-  if(!RP.stim)return;if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 영상 저장을 지원하지 않아요');
+  if(!RP.stim)return;if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 영상 저장을 지원하지 않는다');
   const btn=$('#pdExport');btn.disabled=true;stopReplay();
   try{
     const m=await loadMediaUrl(RP.stim.type,await signedUrl(RP.stim.storage_path)),el=m.el,sc=Math.min(1,1280/RP.stim.w),w=Math.round(RP.stim.w*sc),h=Math.round(RP.stim.h*sc);
@@ -1234,7 +1246,7 @@ $('#pdExport').onclick=async()=>{
     if(RP.stim.type==='video'){el.muted=true;el.currentTime=0;await el.play();await new Promise(r=>{const f=()=>{frame(el.currentTime);if(el.ended)r();else el.requestVideoFrameCallback?el.requestVideoFrameCallback(f):requestAnimationFrame(f)};f()})}
     else{const t0=performance.now();await new Promise(r=>{const f=()=>{const t=(performance.now()-t0)/1000;frame(Math.min(t,RP.dur));if(t>=RP.dur)r();else requestAnimationFrame(f)};f()})}
     await wait(250);rec.stop();await new Promise(r=>rec.onstop=r);
-    dl(`${RP.sess.pid}_${(RP.stim.name||'stim').replace(/\.\w+$/,'')}_replay.webm`,new Blob(chunks,{type:'video/webm'}));toast('재생 영상을 저장했어요');
+    dl(`${RP.sess.pid}_${(RP.stim.name||'stim').replace(/\.\w+$/,'')}_replay.webm`,new Blob(chunks,{type:'video/webm'}));toast('재생 영상을 저장했다');
   }catch(e){toast('저장 실패: '+e.message)}finally{btn.textContent='재생 영상 저장';btn.disabled=false}
 };
 addEventListener('resize',()=>{if($('#v-ppl').classList.contains('on'))drawReplay()});
@@ -1248,26 +1260,26 @@ function renderContacts(){
   const owe=CONTACTS.filter(c=>c.wants_reward&&!c.sent).length;
   $('#ctCount').textContent=`${CONTACTS.length}건${owe?` · 기프티콘 보낼 곳 ${owe}건`:''}${exp?` · 보관 기한 지난 항목 ${exp}건`:''}`;
   $('#ctTable').innerHTML='<tr><th>휴대전화</th><th>인스타그램</th><th>기프티콘</th><th>결과 안내</th><th>동의 일시</th><th>삭제 예정</th><th>발송 완료</th><th></th></tr>'+
-    (CONTACTS.map(c=>`<tr><td class="mono">${maskPhone(c.phone)}</td><td>${c.instagram?'@'+esc(c.instagram):'—'}</td><td>${c.wants_reward?'<span class="tag">추후 발송</span>':'—'}</td><td>${c.wants_result?'받음':'—'}</td><td class="muted">${new Date(c.consented_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="${c.delete_after<=today?'':'muted'}">${c.delete_after}</td><td><input type="checkbox" class="ck" data-sent="${c.id}" ${c.sent?'checked':''}></td><td><button class="btn sm" data-cdel="${c.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">아직 남겨진 연락처가 없어요</td></tr>');
+    (CONTACTS.map(c=>`<tr><td class="mono">${maskPhone(c.phone)}</td><td>${c.instagram?'@'+esc(c.instagram):'—'}</td><td>${c.wants_reward?'<span class="tag">추후 발송</span>':'—'}</td><td>${c.wants_result?'받음':'—'}</td><td class="muted">${new Date(c.consented_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="${c.delete_after<=today?'':'muted'}">${c.delete_after}</td><td><input type="checkbox" class="ck" data-sent="${c.id}" ${c.sent?'checked':''}></td><td><button class="btn sm" data-cdel="${c.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">아직 남겨진 연락처가 없다</td></tr>');
   $$('[data-sent]').forEach(b=>b.onchange=async()=>{const{error}=await sb.from('gaze_contacts').update({sent:b.checked}).eq('id',b.dataset.sent);if(error)toast(error.message)});
-  $$('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 연락처를 영구 삭제할까요?'))return;await delContacts([b.dataset.cdel])});
+  $$('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 연락처를 영구 삭제하시겠습니까?'))return;await delContacts([b.dataset.cdel])});
 }
-async function delContacts(ids){if(!ids.length)return;const{error}=await sb.from('gaze_contacts').delete().in('id',ids);if(error)return toast(error.message);toast(`${ids.length}건 삭제했어요`);loadContacts()}
+async function delContacts(ids){if(!ids.length)return;const{error}=await sb.from('gaze_contacts').delete().in('id',ids);if(error)return toast(error.message);toast(`${ids.length}건 삭제했다`);loadContacts()}
 $('#ctShow').onclick=()=>{SHOW_FULL=!SHOW_FULL;$('#ctShow').textContent=SHOW_FULL?'번호 가리기':'번호 전체 보기';renderContacts()};
 $('#ctCsv').onclick=()=>{const L=['phone,instagram,wants_reward,wants_result,consented_at,delete_after,sent'];CONTACTS.forEach(c=>L.push([c.phone||'',c.instagram||'',c.wants_reward?1:0,c.wants_result?1:0,c.consented_at,c.delete_after,c.sent?1:0].join(',')));dl(study.title+'_contacts.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
-$('#ctPurgeExp').onclick=()=>{const today=new Date().toISOString().slice(0,10),ids=CONTACTS.filter(c=>c.delete_after<=today).map(c=>c.id);if(!ids.length)return toast('보관 기한 지난 항목이 없어요');if(confirm(`보관 기한이 지난 ${ids.length}건을 영구 삭제할까요?`))delContacts(ids)};
-$('#ctPurgeSent').onclick=()=>{const ids=CONTACTS.filter(c=>c.sent).map(c=>c.id);if(!ids.length)return toast('발송 완료로 표시된 항목이 없어요');if(confirm(`발송 완료된 ${ids.length}건을 영구 삭제할까요? (목적 달성 후 파기)`))delContacts(ids)};
+$('#ctPurgeExp').onclick=()=>{const today=new Date().toISOString().slice(0,10),ids=CONTACTS.filter(c=>c.delete_after<=today).map(c=>c.id);if(!ids.length)return toast('보관 기한 지난 항목이 없다');if(confirm(`보관 기한이 지난 ${ids.length}건을 영구 삭제하시겠습니까?`))delContacts(ids)};
+$('#ctPurgeSent').onclick=()=>{const ids=CONTACTS.filter(c=>c.sent).map(c=>c.id);if(!ids.length)return toast('발송 완료로 표시된 항목이 없다');if(confirm(`발송 완료된 ${ids.length}건을 영구 삭제하시겠습니까? (목적 달성 후 파기)`))delContacts(ids)};
 // printable consent form for IRB / records
 function openConsentDoc(){
-  const S={...DEFSET,...study.settings},items=consentItems(study,S),w=window.open('','_blank');if(!w)return toast('팝업이 차단되어 있어요');
+  const S={...DEFSET,...study.settings},items=consentItems(study,S),w=window.open('','_blank');if(!w)return toast('팝업이 차단되어 있다');
   w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>개인정보 수집·이용 동의서</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"><style>body{font:14px/1.75 "Pretendard Variable",Pretendard,sans-serif;color:#111;max-width:720px;margin:40px auto;padding:0 24px}h1{font-size:20px;margin:24px 0 6px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccc;padding:10px 12px;text-align:left;vertical-align:top}th{width:130px;background:#f5f5f6;font-weight:600}.logo{height:22px;filter:brightness(0)}.muted{color:#666;font-size:12.5px}.sign{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.sign div{border-bottom:1px solid #999;padding:22px 0 4px}@media print{button{display:none}}</style></head><body>
   <img class="logo" src="${location.origin+location.pathname.replace(/[^/]*$/,'')}logo.svg" alt="Logical Creative Laboratory"><h1>개인정보 수집·이용 동의서 (선택)</h1>
   <p class="muted">연구명: ${esc(study.cover_title||study.title)} · 버전 ${CONSENT_VER}</p>
-  <p>본 동의는 연구 참여 동의와 별개의 <b>선택</b> 동의입니다. 동의하지 않아도 연구 참여에는 영향이 없습니다.</p>
-  <table>${items.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}<tr><th>정보주체의 권리</th><td>언제든지 열람·정정·삭제·처리정지를 요청할 수 있으며, 요청 시 지체 없이 조치합니다.</td></tr></table>
-  <p style="margin-top:18px">위 내용을 확인하였으며, 개인정보 수집·이용에 동의합니다. &nbsp; □ 동의함 &nbsp; □ 동의하지 않음</p>
+  <p>본 동의는 연구 참여 동의와 별개의 <b>선택</b> 동의이다. 동의하지 않아도 연구 참여에는 영향이 없다.</p>
+  <table>${items.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}<tr><th>정보주체의 권리</th><td>언제든지 열람·정정·삭제·처리정지를 요청할 수 있으며, 요청 시 지체 없이 조치한다.</td></tr></table>
+  <p style="margin-top:18px">위 내용을 확인하였으며, 개인정보 수집·이용에 동의한다. &nbsp; □ 동의함 &nbsp; □ 동의하지 않음</p>
   <div class="sign"><div>날짜:</div><div>성명(또는 참가자 번호):</div></div>
-  <p class="muted" style="margin-top:24px">온라인 참여 시에는 참가자 화면의 동의 체크로 갈음하며, 동의 시각과 동의서 버전이 함께 기록됩니다. 근거: 개인정보 보호법 제15조(수집·이용), 제21조(파기), 제22조(동의를 받는 방법).</p>
+  <p class="muted" style="margin-top:24px">온라인 참여 시에는 참가자 화면의 동의 체크로 갈음하며, 동의 시각과 동의서 버전이 함께 기록된다. 근거: 개인정보 보호법 제15조(수집·이용), 제21조(파기), 제22조(동의를 받는 방법).</p>
   <button onclick="print()" style="margin-top:20px;padding:8px 16px">인쇄 / PDF 저장</button></body></html>`);w.document.close();
 }
 
@@ -1285,7 +1297,7 @@ const f2=(x,d=2)=>x==null||!isFinite(x)?'—':x.toFixed(d);
 function renderReport(){
   if(!study)return;$('#printMeta').innerHTML=`Logical Creative Laboratory<br>${esc(study.title)} · ${new Date().toLocaleDateString('ko-KR')}`;const inc=SESS.filter(passes),Q=k=>stats(inc.map(s=>s.quality?.[k]));
   $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
-  $('#repPart').innerHTML='<tr><th class="noprint">포함</th><th>성함</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr><td class="noprint"><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${esc(s.pid)}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
+  $('#repPart').innerHTML='<tr><th class="noprint">포함</th><th>성함</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr class="${s.excluded?'off':''}"><td class="noprint"><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${esc(s.pid)}${s.excluded?' <span class="tag">제외</span>':''}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
   $$('[data-inc]').forEach(c=>c.onchange=async()=>{await setExcluded(c.dataset.inc,!c.checked);renderReport()});
   $$('[data-note]').forEach(i=>i.onchange=async()=>{const s=SESS.find(x=>x.id===i.dataset.note);s.note=i.value;const{error}=await sb.from('gaze_sessions').update({note:i.value}).eq('id',s.id);if(error)toast(error.message)});
   const sel=$('#repStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;sel.onchange=renderStimReport;renderStimReport();
@@ -1294,7 +1306,7 @@ function redrawCharts(){if(!repCache)return;const{stim,R,S}=repCache;
   barCI('#chDwell',S.map(x=>({l:x.a.name,c:x.a.color,...x.dwellPct})),'%');barCI('#chTtff',S.map(x=>({l:x.a.name,c:x.a.color,...x.ttff})),'s');
   barCI('#chHit',S.map(x=>({l:x.a.name,c:x.a.color,n:1,m:x.hit||0})),'%');barCI('#chFix',S.map(x=>({l:x.a.name,c:x.a.color,...x.fix})),'');
   if(stim.type==='video'){lineTs('#chTs',stim,R);lineSync('#chSync',stim,syncData(stim,R))}hist('#chHist',R.flatMap(r=>r.fix.map(f=>f.d*1000)))}
-addEventListener('beforeprint',()=>{PAL=PAL_PRINT;document.body.classList.add('printing');try{fillPrintCover();redrawCharts();paintRepHeat()}catch(e){}});
+addEventListener('beforeprint',()=>{PAL=PAL_PRINT;document.body.classList.add('printing');try{fillPrintCover();redrawCharts();renderHotTable(repHot,null);$('#repHeatNote').textContent=repStim?.type==='video'?'영상 전체 누적 · σ = 1° · 번호 = 주목 지점':'σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';$('#repHotHint').textContent='';$('#repHotTitle').textContent=repStim?.type==='video'?'주목 지점 (영상 전체 누적 상위 3)':'주목 지점 (상위 3)'}catch(e){}});
 addEventListener('afterprint',()=>{PAL=PAL_SCREEN;document.body.classList.remove('printing');try{redrawCharts();paintRepHeat()}catch(e){}});
 function fillPrintCover(){if(!study)return;const inc=SESS.filter(passes),st=repCache?.stim,Q=k=>stats(inc.map(s=>s.quality?.[k]));
   $('#pcTitle').textContent=study.title||'';
@@ -1304,13 +1316,13 @@ function fillPrintCover(){if(!study)return;const inc=SESS.filter(passes),st=repC
   $('#repStimPrint').textContent=st?st.name:'';
   $$('#repPart [data-note]').forEach(i=>{let t=i.nextElementSibling;if(!t||!t.classList.contains('pnote')){t=document.createElement('span');t.className='pnote';i.after(t)}t.textContent=i.value||'—'})}
 function renderStimReport(){
-  const stim=STIMS.find(s=>s.id===$('#repStim').value);if(!stim){$('#repAoi').innerHTML='<tr><td class="muted">자극물이 없어요</td></tr>';return}
+  const stim=STIMS.find(s=>s.id===$('#repStim').value);if(!stim){$('#repAoi').innerHTML='<tr><td class="muted">자극물이 없다</td></tr>';return}
   const R=repRows(stim);$('#repStimInfo').textContent=`${stim.type==='image'?'이미지':'영상'} · ${f2(+stim.dur,1)}초 · 분석 n=${R.length}`;
-  $('#aoiMode').textContent=stim.aois.length?`연구자가 지정한 관심 영역 ${stim.aois.length}개로 계산했어요.`:'지정한 관심 영역이 없어 화면 3×3 자동 영역으로 계산했어요.';
+  $('#aoiMode').textContent=stim.aois.length?`연구자가 지정한 관심 영역 ${stim.aois.length}개로 계산했다.`:'지정한 관심 영역이 없어 화면 3×3 자동 영역으로 계산했다.';
   renderGlobal(stim,R);renderSurvey(stim);
   const S=effAois(stim).map((a,i)=>{const col=k=>R.map(r=>r.m[i][k]);return{a,dwellPct:stats(col('dwellPct')),dwell:stats(col('dwell')),ttff:stats(col('ttff')),ffd:stats(col('ffd')),fix:stats(col('fixCount')),visits:stats(col('visits')),hit:R.length?R.filter(r=>r.m[i].hit).length/R.length*100:null}});
   const cell=s=>s.n?`${f2(s.m)} ± ${f2(s.sd)}<br><span class="muted small">[${f2(s.lo)}, ${f2(s.hi)}]</span>`:'—';
-  $('#repAoi').innerHTML='<tr><th>영역</th><th>본 참가자 %</th><th>TTFF (s)</th><th>첫 고정 지속 (s)</th><th>체류 시간 (s)</th><th>체류 비율 (%)</th><th>고정 수</th><th>방문 수</th></tr>'+
+  $('#repAoi').innerHTML='<tr><th>영역</th><th>본 참가자 %</th><th><abbr title="Time To First Fixation: 자극이 나타난 뒤 그 영역을 처음 고정하기까지 걸린 시간">TTFF</abbr> (s)</th><th>첫 고정 지속 (s)</th><th>체류 시간 (s)</th><th>체류 비율 (%)</th><th>고정 수</th><th>방문 수</th></tr>'+
     (S.map(x=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.a.color};margin-right:8px"></span>${esc(x.a.name)}</td><td>${f2(x.hit,0)}%</td><td>${cell(x.ttff)}<br><span class="muted small">n=${x.ttff.n}</span></td><td>${cell(x.ffd)}</td><td>${cell(x.dwell)}</td><td>${cell(x.dwellPct)}</td><td>${cell(x.fix)}</td><td>${cell(x.visits)}</td></tr>`).join('')||'');
   barCI('#chDwell',S.map(x=>({l:x.a.name,c:x.a.color,...x.dwellPct})),'%');
   barCI('#chTtff',S.map(x=>({l:x.a.name,c:x.a.color,...x.ttff})),'s');
@@ -1354,7 +1366,7 @@ function syncData(stim,R,bin=.5){
   return out;
 }
 function lineSync(sel,stim,D){const{x,W,H}=cv2d(sel),L=40,B=22,vals=D.map(d=>d.d).filter(v=>v!=null);
-  if(!vals.length){x.fillStyle=PAL.bar;x.textAlign='center';x.fillText('참가자 2명 이상이 필요해요',W/2,H/2);return}
+  if(!vals.length){x.fillStyle=PAL.bar;x.textAlign='center';x.fillText('참가자 2명 이상이 필요하다',W/2,H/2);return}
   const max=Math.max(1,...vals)*1.15;axes(x,W,H,L,B,max,'°');x.strokeStyle=PAL.fg;x.lineWidth=1.8;x.beginPath();let started=false;
   D.forEach((d,i)=>{if(d.d==null){started=false;return}const X=L+(W-L)*(i+.5)/D.length,Y=H-B-(H-B-10)*d.d/max;started?x.lineTo(X,Y):x.moveTo(X,Y);started=true});x.stroke();
   const Dur=stimDur(stim);timeAxis(x,W,H,L,B,Dur);
@@ -1369,7 +1381,7 @@ let FIDX_KEY=null;
 async function buildFrameIndex(){
   const stim=repStim,R=repR,box=$('#fidx'),btn=$('#fidxBtn');if(!stim)return;
   const key=stim.id+':'+R.map(r=>r.s.id).join(',');if(FIDX_KEY===key&&box.querySelector('.fpage'))return;
-  if(!R.length){box.innerHTML='<p class="muted small">포함된 참가자가 없어요.</p>';return}
+  if(!R.length){box.innerHTML='<p class="muted small">포함된 참가자가 없다.</p>';return}
   btn.disabled=true;btn.textContent='만드는 중…';
   try{
     const blob=await (await fetch(await signedUrl(stim.storage_path))).blob(),url=URL.createObjectURL(blob),m=await loadMediaUrl(stim.type,url),el=m.el,vid=stim.type==='video';
@@ -1393,15 +1405,15 @@ async function buildFrameIndex(){
         arr.slice(i,i+8).map((u,j)=>`<div class="fcell"><img src="${u}" alt=""><span>${f2(times[i+j],1)}초 · 고정 ${f2(Math.max(0,times[i+j]-.5),1)}–${f2(times[i+j]+.5,1)}초</span></div>`).join('')+'</div></div>'}return h};
     box.innerHTML=`<p class="muted small">${esc(stim.name)} · ${times.length}개 시점 · 참가자 ${new Set(R.map(r=>r.s.id)).size}명 · 시선 플롯의 색 = 참가자, 흰 원 = 전체 중앙값(Median)</p>`+pages(plot,'시선 플롯')+pages(heat,'히트맵');
     FIDX_KEY=key;
-  }catch(e){box.innerHTML='<p class="muted small">프레임 인덱스를 만들지 못했어요. 새로고침 후 다시 시도해 주세요.</p>'}
+  }catch(e){box.innerHTML='<p class="muted small">프레임 인덱스를 만들지 못했다. 새로고침 후 다시 시도해야 한다.</p>'}
   finally{btn.disabled=false;btn.textContent='프레임 인덱스 다시 만들기'}
 }
 $('#fidxBtn').onclick=()=>{FIDX_KEY=null;buildFrameIndex()};
-$('#repPrint').onclick=async()=>{const b=$('#repPrint');b.disabled=true;b.textContent='준비 중…';try{await buildFrameIndex()}finally{b.disabled=false;b.textContent='PDF로 인쇄'}window.print()};
+$('#repPrint').onclick=async()=>{const b=$('#repPrint');b.disabled=true;b.textContent='준비 중…';try{await buildPrintHeat();await buildFrameIndex()}finally{b.disabled=false;b.textContent='PDF로 인쇄'}window.print()};
 async function drawRepHeat(stim,R){
   const st=$('#repHeatStage');st.querySelectorAll('img,video').forEach(e=>e.remove());let m;repEl=null;repStim=stim;repR=R;repRef={};
-  {const k=stim.id+':'+R.map(r=>r.s.id).join(',');if(k!==FIDX_KEY){FIDX_KEY=null;$('#fidx').innerHTML='<p class="muted small">버튼을 누르거나 PDF로 인쇄하면 만들어져요.</p>';$('#fidxBtn').textContent='프레임 인덱스 만들기'}}
-  MOMENT_HOT=null;$('#repHeatTabs').classList.toggle('hide',stim.type!=='video');$('#repHeatNote').textContent=stim.type==='video'?(REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점'):'— σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';
+  {const k=stim.id+':'+R.map(r=>r.s.id).join(',');if(k!==FIDX_KEY){FIDX_KEY=null;$('#fidx').innerHTML='<p class="muted small">버튼을 누르거나 PDF로 인쇄하면 만들어진다.</p>';$('#fidxBtn').textContent='프레임 인덱스 만들기'}}
+  MOMENT_HOT=null;$('#repHeatTabs').classList.toggle('hide',stim.type!=='video');$('#repHeatNote').textContent=stim.type==='video'?(REPHM==='win'?'재생 중인 시점 ±0.5초의 고정 · σ = 1°':'영상 전체 누적 · σ = 1° · 번호 = 주목 지점'):'σ = 1°, 고정 시간 가중 · 번호 = 주목 지점';
   try{m=await loadMediaUrl(stim.type,await signedUrl(stim.storage_path))}catch(e){return}
   const el=m.el;repEl=el;st.prepend(el);
   if(stim.type==='video'){el.muted=true;el.controls=true;el.playsInline=true;
@@ -1422,22 +1434,35 @@ function paintRepHeat(){
   paintHeat(ctx,g,W,Hh,win?Math.max(gmax(g),repVidRef(W,Hh)):gmax(g),ox,oy,c.w,c.h);
   const HL=win?MOMENT_HOT:repHot;if(!win||MOMENT_HOT)(HL||[]).forEach((h,i)=>{const X=ox+h.x*c.w,Y=oy+h.y*c.h;ctx.fillStyle=PAL===PAL_PRINT?'rgba(255,255,255,.92)':'rgba(18,18,19,.85)';ctx.beginPath();ctx.arc(X,Y,11,0,7);ctx.fill();ctx.strokeStyle=PAL===PAL_PRINT?'#555':'#f7f8f8';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=PAL===PAL_PRINT?'#222':'#f7f8f8';ctx.font='600 11px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)});
 }
-$$('.tab[data-rh]').forEach(t=>t.onclick=()=>{$$('.tab[data-rh]').forEach(x=>x.classList.toggle('on',x===t));REPHM=t.dataset.rh;$('#repHeatNote').textContent=REPHM==='win'?'— 재생 중인 시점 ±0.5초의 고정 · σ = 1°':'— 영상 전체 누적 · σ = 1° · 번호 = 주목 지점';paintRepHeat()});
+$$('.tab[data-rh]').forEach(t=>t.onclick=()=>{$$('.tab[data-rh]').forEach(x=>x.classList.toggle('on',x===t));REPHM=t.dataset.rh;$('#repHeatNote').textContent=REPHM==='win'?'재생 중인 시점 ±0.5초의 고정 · σ = 1°':'영상 전체 누적 · σ = 1° · 번호 = 주목 지점';paintRepHeat()});
 addEventListener('resize',()=>{if($('#v-rep').classList.contains('on'))paintRepHeat()});
 let repHot=[];
+// PDF cannot show a <video>: render one still (a representative frame + whole-stimulus cumulative heatmap + numbered hotspots)
+let PH_PROMISE=null,PH_KEY=null;
+function buildPrintHeat(){const stim=repStim,R=repR;if(!stim)return Promise.resolve();const key=stim.id+':'+R.map(r=>r.s.id).join(',');if(PH_KEY===key&&PH_PROMISE)return PH_PROMISE;PH_KEY=key;
+  return PH_PROMISE=(async()=>{try{
+    const blob=await (await fetch(await signedUrl(stim.storage_path))).blob(),url=URL.createObjectURL(blob),m=await loadMediaUrl(stim.type,url),el=m.el,vid=stim.type==='video';
+    const T=vid?Math.min(stimDur(stim)/2,(el.duration||stimDur(stim))-.1):0;
+    if(vid)await new Promise(r=>{const d=()=>{el.removeEventListener('seeked',d);r()};el.addEventListener('seeked',d);el.currentTime=T;setTimeout(d,1500)});
+    const W=1000,H=Math.round(W*stim.h/stim.w),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.drawImage(el,0,0,W,H);
+    if(R.length){const rows=R.map(r=>({s:r.s,t:r.t,fix:r.fix,sigDeg:1})),GW=500,GH=Math.max(16,Math.round(GW*stim.h/stim.w)),g=density(rows,GW,GH,null);paintHeat(ctx,g,GW,GH,gmax(g),0,0,W,H);
+      (repHot||[]).forEach((h,i)=>{const X=h.x*W,Y=h.y*H;ctx.fillStyle='rgba(255,255,255,.94)';ctx.beginPath();ctx.arc(X,Y,17,0,7);ctx.fill();ctx.strokeStyle='#555';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#222';ctx.font='700 17px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,X,Y)})}
+    $('#repHeatPrint').src=cv.toDataURL('image/jpeg',.9);URL.revokeObjectURL(url);
+    $('#repHeatPrintNote').textContent=vid?`배경은 ${f2(T,1)}초 프레임이다. 히트맵은 영상 전체(0–${f2(stimDur(stim),1)}초) 고정을 누적했다.`:'히트맵은 제시 시간 전체의 고정을 누적했다.';
+  }catch(e){}})()}
 // hotspot table: overall, or — while the report video is paused — for the paused moment (±0.5 s)
 function renderHotTable(H,T){
   const box=$('#repHotBox');box.classList.remove('fadein');void box.offsetWidth;box.classList.add('fadein');
   $('#repHotTitle').textContent=T==null?'주목 지점 (상위 3)':`이 시점의 주목 지점 · ${T.toFixed(1)}초`;
-  $('#repHotHint').textContent=T==null?(repStim?.type==='video'?'영상을 일시정지하면 그 시점(±0.5초)의 주목 지점이 여기에 표시돼요.':''):'재생하면 영상 전체 기준으로 돌아가요.';
+  $('#repHotHint').textContent=T==null?(repStim?.type==='video'?'영상을 일시정지하면 그 시점(±0.5초)의 주목 지점이 여기에 표시된다.':''):'재생하면 영상 전체 기준으로 돌아간다.';
   $('#repHot').innerHTML='<tr><th>#</th><th>위치 (가로·세로 %)</th><th>화면 구역</th><th>상대 밀도</th><th>2° 이내를 본 참가자</th>'+(T==null?'<th>처음 도달 (s)</th><th>참가자당 체류 (s)</th>':'')+'</tr>'+
-    (H.map((h,i)=>`<tr><td>${i+1}</td><td>${f2(h.x*100,0)}% · ${f2(h.y*100,0)}%</td><td>${h.where}</td><td>${f2(h.rel,0)}%</td><td>${f2(h.pct,0)}%</td>${T==null?`<td>${f2(h.first)}</td><td>${f2(h.dwell)}</td>`:''}</tr>`).join('')||`<tr><td colspan="7" class="muted">${T==null?'분석할 고정이 없어요':'이 시점에는 고정이 없어요'}</td></tr>`);
+    (H.map((h,i)=>`<tr><td>${i+1}</td><td>${f2(h.x*100,0)}% · ${f2(h.y*100,0)}%</td><td>${h.where}</td><td>${f2(h.rel,0)}%</td><td>${f2(h.pct,0)}%</td>${T==null?`<td>${f2(h.first)}</td><td>${f2(h.dwell)}</td>`:''}</tr>`).join('')||`<tr><td colspan="7" class="muted">${T==null?'분석할 고정이 없다':'이 시점에는 고정이 없다'}</td></tr>`);
 }
 let MOMENT_HOT=null;
 function renderGlobal(stim,R){
   const G=globalMetrics(R),cellS=s=>s.n?`${f2(s.m)}<small> ± ${f2(s.sd)}</small>`:'—';
   $('#repGlob').innerHTML=[['참가자당 고정 수',cellS(G.n)],['평균 고정 지속 (ms)',G.dur.n?`${f2(G.dur.m,0)}<small> ± ${f2(G.dur.sd,0)}</small>`:'—'],['평균 도약 크기 (°)',cellS(G.amp)],['첫 고정 시작 (s)',cellS(G.first)]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
-  repHot=hotspots(stim,R);renderHotTable(repHot,null);
+  repHot=hotspots(stim,R);renderHotTable(repHot,null);PH_PROMISE=null;PH_KEY=null;setTimeout(buildPrintHeat,300);
   drawRepHeat(stim,R);
   const vid=stim.type==='video';$('#syncCard').classList.toggle('hide',!vid);if(vid)lineSync('#chSync',stim,syncData(stim,R));
 }
