@@ -1451,7 +1451,16 @@ $('#ppAbort').onclick=()=>{if(confirm('참여를 중단할까요? 데이터는 �
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pp.style.display==='block'&&confirm('참여를 중단할까요? 데이터는 저장되지 않습니다.'))aborted=true});
 
 const UA=navigator.userAgent;
-const IS_PHONE=/iPhone|iPod/.test(UA)||(/Android/.test(UA)&&/Mobile/.test(UA))||Math.min(screen.width,screen.height)<600;
+// Phones by user agent only: a screen-size test misfired on Windows laptops with 150–200% display scaling
+// (e.g. 1920×1080 at 200% reports 960×540 CSS px).
+const IS_PHONE=/iPhone|iPod/.test(UA)||(/Android/.test(UA)&&/Mobile/.test(UA));
+const IN_APP=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(UA);
+// Desktop but the window is too narrow (not maximised, browser zoom, or large display scaling): explain and
+// continue automatically once it is wide enough. The card measurement comes later, so zooming out is safe.
+async function waitWide(){if(innerWidth>=900)return;
+  const why=screen.width<900?'<p>컴퓨터의 <b>화면 배율</b>이 커서 화면이 좁게 인식되고 있어요. 키보드에서 <b>Ctrl</b>(Mac은 <b>⌘</b>)과 <b>−</b>를 함께 눌러 브라우저를 80–90%로 축소해 주세요.</p>':'<p>브라우저 창을 <b>최대화</b>해 주세요. 그래도 이 안내가 남아 있으면 <b>Ctrl</b>(Mac은 <b>⌘</b>)과 <b>−</b>를 눌러 브라우저를 조금 축소해 주세요.</p>';
+  screenCard('<h3>브라우저 창이 조금 좁아요</h3>'+why+'<div class="box">충분히 넓어지면 자동으로 다음 단계로 넘어가요. 참여 중에는 창 크기와 확대 비율을 그대로 유지해 주세요.</div>',[]);
+  await new Promise(r=>{const f=()=>{if(innerWidth>=900){removeEventListener('resize',f);r()}};addEventListener('resize',f)});await wait(300)}
 const IS_TABLET=!IS_PHONE&&(/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||/Android/.test(UA)||/Tablet/.test(UA));
 const DEVICE=IS_TABLET?'tablet':'desktop';
 const isPortrait=()=>innerHeight>innerWidth;
@@ -1471,7 +1480,9 @@ async function participantMode(code){
   const S0={...DEFSET,...(st.settings||{})};
   if(st.closed){await closedScreen(code,st);return}
   // tablets blocked: in pilot sessions GazeCloud did not track gaze on iPad (target–gaze correlation r≈0)
-  if(IS_PHONE||IS_TABLET||innerWidth<900){await screenCard('<h3>PC에서 참여해 주세요</h3><p>이 연구는 웹캠이 있는 <b>노트북이나 데스크톱 PC</b>의 Chrome·Edge 브라우저에서만 정확하게 진행됩니다. 휴대폰·태블릿(iPad 포함)에서는 시선 측정이 되지 않아 참여할 수 없어요.</p><p>PC에서 같은 링크를 열어 주세요.</p>',[]);return}
+  if(IN_APP&&!IS_PHONE&&!IS_TABLET){await screenCard('<h3>Chrome이나 Edge에서 열어 주세요</h3><p>지금은 카카오톡 같은 앱 <b>안의 브라우저</b>로 열려 있어서 카메라와 전체 화면이 제대로 동작하지 않아요.</p><div class="box">주소를 복사해 <b>Chrome</b> 또는 <b>Edge</b> 주소창에 붙여 넣어 주세요.<br><span style="color:#cfcfd2">'+esc(location.href)+'</span></div>',[]);return}
+  if(!IS_PHONE&&!IS_TABLET)await waitWide();
+  if(IS_PHONE||IS_TABLET){await screenCard('<h3>PC에서 참여해 주세요</h3><p>이 연구는 웹캠이 있는 <b>노트북이나 데스크톱 PC</b>의 Chrome·Edge 브라우저에서만 정확하게 진행됩니다. 휴대폰·태블릿(iPad 포함)에서는 시선 측정이 되지 않아 참여할 수 없어요.</p><p>PC에서 같은 링크를 열어 주세요.</p>',[]);return}
   if(!st.stimuli.length){await screenCard('<h3>준비 중인 연구입니다</h3><p>잠시 후 다시 시도해 주세요.</p>',[]);return}
   await runParticipant(code,st,S0);
 }
