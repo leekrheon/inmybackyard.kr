@@ -797,7 +797,7 @@ function renderSurvey(stim){
   SV_I=Math.min(SV_I,R.length-1);const r=R[SV_I],h=sc[SV_I];
   const dots=v=>`<span class="svdots">${[1,2,3,4,5,6,7].map(n=>`<i class="${n===v?'on':''}">${n}</i>`).join('')}</span>`;
   box.innerHTML=`<table><tr><th>지표</th><th>결과</th><th>문항</th></tr>
-    <tr><td>브랜드 비보조 회상</td><td>${stim.brand?`<b>${f2(hits/R.length*100,0)}%</b> 정답 <span class="muted small">(${hits}/${R.length}, 모름 ${dk})</span>`:'<span class="muted small">정답 브랜드명을 입력하면 자동 채점돼요</span>'}<div class="svans">${answers}</div></td><td class="muted small">방금 본 광고는 어떤 브랜드의 광고였나요? (주관식)</td></tr>
+    <tr><td>브랜드 비보조 회상</td><td>${stim.brand?`<b>${f2(hits/R.length*100,0)}%</b> 정답 <span class="muted small">(${hits}/${R.length}, 모름 ${dk})</span>`:`<span class="muted small">응답 ${R.length}건 (모름 ${dk})</span>`}<div class="svans">${answers}</div></td><td class="muted small">방금 본 광고는 어떤 브랜드의 광고였나요? (주관식)</td></tr>
     <tr><td>광고 태도</td><td>${cell('aad')}</td><td class="muted small">이 광고는 전반적으로 어땠나요? (1 매우 나쁘다 – 7 매우 좋다)</td></tr>
     <tr><td>브랜드 태도</td><td>${cell('ab')}</td><td class="muted small">광고에 나온 브랜드에 호감이 간다. (1–7)</td></tr>
     <tr><td>구매 의도</td><td>${cell('pi')}</td><td class="muted small">광고에 나온 브랜드의 제품을 구매할 의향이 있다. (1–7)</td></tr></table>
