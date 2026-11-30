@@ -1621,7 +1621,7 @@ const hideCard=()=>{if(ppCard.style.display!=='block')return;ppCard.classList.ad
 function showMsg(h,t){pmsg.innerHTML=`<b>${h}</b>${t||''}`;pmsg.style.display='block';pmsg.classList.remove('show');void pmsg.offsetWidth;pmsg.classList.add('show')}
 const hideMsg=()=>pmsg.style.display='none';
 /* issue codes: logged to the session (researcher sees them) and shown to the participant when relevant */
-const ISSUE_TXT={'GAZE-LOWRATE':'광고 중 시선 측정 빈도가 너무 낮음 (절전 모드 등)','STIM-LOAD':'광고 자료 다운로드 실패','IMAGE-DECODE':'광고 이미지가 표시되지 않음','TAB-HIDDEN':'광고 중 다른 창·탭으로 이동','FS-EXIT':'광고 중 전체 화면 해제','AUDIO-MUTED':'광고 소리 없이 재생됨 (브라우저 정책)','VIDEO-SLOW':'광고 재생이 느리거나 끊김','VIDEO-DECODE':'광고 영상 화면이 재생되지 않음 (코덱 미지원 등)','VIDEO-VIS':'참가자가 광고가 정상적으로 보이지 않았다고 응답','GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 직전 시선 위치 어긋남 → 처음부터 재보정','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
+const ISSUE_TXT={'CAM-SWITCH':'기본 카메라 대신 다른 카메라 사용 (가상 카메라 회피)','GAZE-LOWRATE':'광고 중 시선 측정 빈도가 너무 낮음 (절전 모드 등)','STIM-LOAD':'광고 자료 다운로드 실패','IMAGE-DECODE':'광고 이미지가 표시되지 않음','TAB-HIDDEN':'광고 중 다른 창·탭으로 이동','FS-EXIT':'광고 중 전체 화면 해제','AUDIO-MUTED':'광고 소리 없이 재생됨 (브라우저 정책)','VIDEO-SLOW':'광고 재생이 느리거나 끊김','VIDEO-DECODE':'광고 영상 화면이 재생되지 않음 (코덱 미지원 등)','VIDEO-VIS':'참가자가 광고가 정상적으로 보이지 않았다고 응답','GC-DEMO':'GazeCloud 데모 시간 제한으로 추적 중단','CAL-NOTRACK':'시선 추적 실패 (점을 따라가지 않음)','VIDEO-STALL':'영상 재생이 시작되지 않음','ORIENT':'과제 중 화면 방향·크기 바뀜','HEAD-MOVE':'과제 중 고개 위치 크게 벗어남','CAL-ACC':'보정 정확도 부족','CAL-LOSS':'준비 과정 중 얼굴 인식 끊김','CAL-PTS':'확인 점 인식 부족','DRIFT':'자극 직전 시선 위치 어긋남 → 처음부터 재보정','FACE-LOST':'시청 중 얼굴 인식 끊김','CAM-DENIED':'카메라 권한 거부','CAM-NOTFOUND':'카메라 없음','CAM-BUSY':'다른 프로그램이 카메라 사용 중','GC-ERROR':'시선 추적 엔진 오류'};
 let ISSUE_LOG=[];
 let CAM_KEEP=null;
 function camKeepAlive(on){clearInterval(CAM_KEEP);CAM_KEEP=null;if(!on)return;
@@ -1822,7 +1822,7 @@ runParticipant=async function(code,st,SET){
   try{await document.documentElement.requestFullscreen()}catch(e){}
   PPD=ppdOf(pxPerMm,SET.distCm);
   SET_P=SET;
-  const S={pid,geom:{ua:navigator.userAgent.slice(0,200),device:DEVICE,w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
+  const S={pid,geom:{ua:navigator.userAgent.slice(0,200),cam:(typeof CAM_LABEL!=='undefined'?CAM_LABEL:'').slice(0,80),device:DEVICE,w:innerWidth,h:innerHeight,pxPerMm:+pxPerMm.toFixed(4),distCm:SET.distCm,ppd:+PPD.toFixed(3),dpr:devicePixelRatio},trials:[],calibrations:0,events:[]};
   clearInterval(DEMO_WATCH);let demoHit=false;DEMO_WATCH=setInterval(()=>{const d=document.getElementById('demoid');if(!demoHit&&d&&getComputedStyle(d).display!=='none'){demoHit=true;logIssue('GC-DEMO',`${phase==='trial'?'광고 시청 중':phase==='val'||phase==='cal'?'준비 과정 중':'과제 중'} 추적 중단 (${S.trials.length+(phase==='trial'?1:0)}번째 자극)`)}},500);
   LASTWH=innerWidth+'x'+innerHeight;pstep(6);HEAD={base:null,buf:[],bad:0,maxDev:0,avail:false,warned:false};
   let q=null;
@@ -2033,6 +2033,37 @@ async function adSurvey(i,n){
     [{t:'다음',v:1,pri:1,check:()=>{const g=k=>+(ppCard.querySelector(`input[name=${k}]:checked`)?.value||0);out.aad=g('svAad');out.ab=g('svAb');out.pi=g('svPi');if(!out.aad||!out.ab||!out.pi){toast('모든 문항에 답해 주세요');return false}return true}}]);
   out.rtMs=Math.round(performance.now()-t0);hideCard();pp.classList.add('dark');await wait(250);return out;
 }
+// ---- camera choice: avoid virtual / presence-sensing / IR cameras (e.g. "Mirametrix" on LG gram) ----
+// GazeCloud opens "the default camera" via getUserMedia; we route that call to the camera the participant confirmed.
+const _GUM=navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);let CAM_ID=null,CAM_LABEL='';
+if(_GUM)navigator.mediaDevices.getUserMedia=c=>{if(CAM_ID&&c&&c.video){const v=c.video===true?{}:{...c.video};v.deviceId={exact:CAM_ID};c={...c,video:v}}return _GUM(c)};
+const VIRTUAL_CAM=/mirametrix|glance|virtual|obs|snap ?camera|manycam|xsplit|infrared|\bIR\b|nvidia broadcast|zoom|teams|droidcam|epoccam|camo|presence/i;
+async function camSpread(v){const c=document.createElement('canvas');c.width=32;c.height=24;const x=c.getContext('2d',{willReadFrequently:true});let best=0;
+  for(let k=0;k<3;k++){await wait(350);try{if(!v.videoWidth)continue;x.drawImage(v,0,0,32,24);const d=x.getImageData(0,0,32,24).data;let mn=[255,255,255],mx=[0,0,0];
+    for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++){mn[j]=Math.min(mn[j],d[i+j]);mx[j]=Math.max(mx[j],d[i+j])}best=Math.max(best,mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])}catch(e){}}
+  return best}
+async function pickCamera(){
+  let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
+  if(!devs.length)return true;
+  devs.sort((a,b)=>VIRTUAL_CAM.test(a.label)-VIRTUAL_CAM.test(b.label));
+  let stream=null,okNow=false;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;
+  const open=async id=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;try{stream=await _GUM({video:{deviceId:{exact:id}}});v.srcObject=stream;await v.play().catch(()=>{});return (await camSpread(v))>18}catch(e){return false}};
+  // try cameras in order (real-looking first) until one shows a real picture
+  let pick=devs[0];showMsg('카메라를 확인하고 있어요','잠시만 기다려 주세요');
+  for(const d of devs){if(await open(d.deviceId)){pick=d;okNow=true;break}}
+  if(!okNow)await open(pick.deviceId);hideMsg();
+  if(devs.length>1&&pick.deviceId!==devs[0].deviceId||VIRTUAL_CAM.test(devs[0].label))logIssue('CAM-SWITCH',`사용 카메라: ${pick.label||'(이름 없음)'} · 목록: ${devs.map(d=>d.label||'?').join(' / ')}`);
+  const HELP='<div class="box" id="camHelp" style="font-size:13px;line-height:1.7;display:none"><b>카메라 화면이 보이지 않아요.</b> 아래 순서로 확인해 주세요.<br>1. 위 목록에서 <b>다른 카메라</b>를 골라 보세요. <b>Mirametrix·Glance·IR·Virtual</b>이 들어간 이름은 진짜 카메라가 아니에요.<br>2. Zoom·Teams·카카오톡 영상통화처럼 카메라를 쓰는 프로그램을 모두 종료해 주세요.<br>3. 키보드의 <b>카메라 끄기 키</b>나 카메라 <b>가림막</b>을 확인해 주세요.</div>';
+  const ok=await screenCard(`<h3>카메라 확인</h3><p>아래에 <b>내 얼굴이 보이면</b> 다음으로 넘어가 주세요.</p>
+    <video id="camPrev" muted playsinline autoplay style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;background:#000;transform:scaleX(-1)"></video>
+    ${devs.length>1?`<p style="margin:10px 0 4px" class="small">사용할 카메라</p><select id="camSel" style="width:100%">${devs.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===pick.deviceId?'selected':''}>${esc(d.label||'카메라')}</option>`).join('')}</select>`:''}
+    <p class="small" id="camStat" style="margin-top:8px;color:#999"></p>${HELP}`,
+    [{t:'참여 그만두기',v:0},{t:'얼굴이 잘 보여요',v:1,pri:1,check:()=>{if(!okNow){$('#camHelp').style.display='block';toast('카메라 화면이 보이지 않아요. 안내를 확인해 주세요');return false}return true}}],
+    ()=>{const pv=$('#camPrev');pv.srcObject=stream;pv.play().catch(()=>{});
+      const stat=()=>{$('#camStat').textContent=okNow?'카메라 영상이 들어오고 있어요.':'카메라 영상이 들어오지 않아요.';$('#camHelp').style.display=okNow?'none':'block'};stat();
+      const sel=$('#camSel');if(sel)sel.onchange=async()=>{$('#camStat').textContent='확인 중…';okNow=await open(sel.value);pick=devs.find(d=>d.deviceId===sel.value)||pick;pv.srcObject=stream;pv.play().catch(()=>{});stat()}});
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(!ok)return false;CAM_ID=pick.deviceId;CAM_LABEL=pick.label||'';return true}
 async function ensureCamera(){
   pstep(5);
   if(!navigator.mediaDevices?.getUserMedia){await screenCard('<h3>카메라를 사용할 수 없는 브라우저예요</h3><p>PC의 Chrome 또는 Edge 최신 버전으로 같은 링크를 열어 주세요.</p>',[]);return false}
@@ -2046,7 +2077,7 @@ async function ensureCamera(){
       if(!go)return false;
     }
     showMsg('카메라를 연결하고 있어요','화면 위쪽의 허용 창에서 <b>허용</b>을 눌러 주세요');hideCard();
-    try{const ms=await navigator.mediaDevices.getUserMedia({video:true});ms.getTracks().forEach(t=>t.stop());hideMsg();return true}
+    try{const ms=await (_GUM||navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices))({video:true});ms.getTracks().forEach(t=>t.stop());hideMsg();return await pickCamera()}
     catch(e){hideMsg();
       if(e.name==='NotFoundError'||e.name==='OverconstrainedError'){logIssue('CAM-NOTFOUND',e.name);await screenCard('<h3>카메라를 찾을 수 없어요</h3><p>웹캠이 연결되어 있는지 확인한 뒤 새로고침해 주세요.</p>',[]);return false}
       if(e.name==='NotReadableError'){logIssue('CAM-BUSY',e.name);await screenCard('<h3>카메라를 다른 프로그램이 쓰고 있어요</h3><p>Zoom·Teams·카메라 앱 등을 모두 닫고 아래 버튼을 눌러 주세요.</p>',[{t:'다시 시도',v:1,pri:1}]);st='prompt';continue}
