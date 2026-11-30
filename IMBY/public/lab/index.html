@@ -492,8 +492,7 @@ body h1,body h2{color:var(--text2)}
   <div class="rwgrid mt" id="rwGrid"></div>
   <h2>모집 인원</h2>
   <div class="form">
-    <label>목표 참가자 수</label><div class="row" style="gap:10px"><input type="number" min="0" data-s="targetN" style="width:120px"><span id="quotaNow" class="tag"></span></div><div class="h">0이면 제한 없음. 진행 현황 표시에 쓰여요.</div>
-    <label>목표 인원 도달 시</label><select data-s="quotaClose"><option value="0">계속 받기 (기프티콘이 없으면 연락처로 추후 발송)</option><option value="1">자동 마감</option></select><div class="h">계속 받기를 고르면 "연구 종료"를 누를 때까지 참여를 받아요.</div>
+    <label>목표 참가자 수</label><div class="row" style="gap:10px"><input type="number" min="0" data-s="targetN" style="width:120px"><span id="quotaNow" class="tag"></span></div><div class="h">이 인원이 차면 참가자 링크가 자동으로 마감돼요. 기프티콘보다 목표 인원이 많으면, 기프티콘이 떨어진 뒤 참여한 분께는 연락처를 받아 추후 발송해요. 0이면 제한 없음.</div><div class="h" id="quotaPlan" style="margin-top:0"></div>
   </div>
   <h2>다음 연구 알림 신청자 <span class="muted small" style="font-weight:400" id="wlCount"></span></h2>
   <p class="muted small" style="margin:-4px 0 10px">마감된 연구 화면이나 참여 마지막 화면에서 신청한 사람들이에요. 내 모든 연구에서 모여요. 수집일로부터 1년이 지나거나 수신 거부를 요청하면 지워 주세요.</p>
@@ -657,7 +656,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const COLORS=['#4cb782','#5e6ad2','#f2c94c','#eb5757','#26b5ce','#f2994a','#bb87fc'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
-const DEFSET={quotaClose:0,surveyOn:1,rewardMode:'approve',targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
+const DEFSET={surveyOn:1,rewardMode:'approve',targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
 const DEFTXT={cover_text:'이 연구는 사람들이 화면 속 시각 정보(이미지와 영상)를 어떻게 인지하고 반응하는지 알아보는 연구입니다. 화면에 나오는 내용을 평소처럼 자연스럽게 봐 주시면 됩니다. 약 2–3분이 걸립니다.',
   debrief:'참여해 주셔서 감사합니다. 이 연구의 실제 목적은 광고를 볼 때 사람들의 시선이 화면의 어디에, 얼마나 오래 머무는지 측정하는 것이었습니다(시선 추적, eye tracking). 처음부터 목적을 자세히 알려드리면 평소와 다르게 화면을 보실 수 있어서, 참여 전에는 일반적인 인지 반응 연구로만 안내했습니다. 저장되는 정보는 화면 위 시선 좌표와 시간, 그리고 개인 연락 및 연구 결과 제공을 위한 성함이며, 얼굴 영상은 저장되지 않습니다. 성함은 연구가 끝나고 결과 제공을 마치면 지체 없이 파기합니다. 또한 연구에서 보신 광고물은 외부에 공유하거나 저장하지 않도록 다시 한번 부탁드립니다. 목적을 알게 된 지금 데이터 사용에 동의하지 않으시면 아래에서 삭제를 고르실 수 있고, 불이익은 전혀 없습니다.'};
 
@@ -763,7 +762,10 @@ $('#sEnd').onclick=async()=>{const end=study.active;
 $('#copyUrl').onclick=()=>{navigator.clipboard?.writeText(shareLink()).then(()=>toast('링크를 복사했어요'),()=>{$('#shareUrl').select();toast('Ctrl+C로 복사하세요')})};
 /* ---- researcher: quota progress + next-study notification list ---- */
 async function loadQuota(){if(!study)return;const{count}=await sb.from('gaze_sessions').select('id',{count:'exact',head:true}).eq('study_id',study.id);const n=count||0,N=+study.settings.targetN||0;
-  $('#quotaNow').textContent=N?`현재 ${n} / ${N}명 ${n>=N?'· 마감됨':''}`:`현재 ${n}명 · 제한 없음`;$('#quotaNow').className='tag'+(N&&n>=N?' bad':'')}
+  $('#quotaNow').textContent=N?`현재 ${n} / ${N}명 ${n>=N?'· 마감됨':''}`:`현재 ${n}명 · 제한 없음`;$('#quotaNow').className='tag'+(N&&n>=N?' bad':'');
+  const{data:rw}=await sb.from('gaze_rewards').select('status').eq('study_id',study.id);const left=(rw||[]).filter(r=>r.status==='available').length,owe=CONTACTS?.filter?.(c=>c.wants_reward&&!c.sent).length||0;
+  const remain=N?Math.max(0,N-n):null,gap=remain==null?null:Math.max(0,remain-left);
+  $('#quotaPlan').innerHTML=N?`남은 자리 <b>${remain}</b>명 · 남은 기프티콘 <b>${left}</b>장`+(gap?` → 앞으로 <b>${gap}</b>명은 연락처로 추후 발송`:'')+(owe?` · 이미 받은 추후 발송 연락처 ${owe}건`:''):`남은 기프티콘 ${left}장`}
 let WAIT=[];
 async function loadWaitlist(){const{data,error}=await sb.from('gaze_waitlist').select('*').order('consented_at',{ascending:false});if(error){$('#wlTable').innerHTML=`<tr><td class="muted">${esc(error.message)}</td></tr>`;return}WAIT=data||[];renderWaitlist()}
 function renderWaitlist(){const today=new Date().toISOString().slice(0,10);
