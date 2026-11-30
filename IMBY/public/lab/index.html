@@ -207,6 +207,12 @@ body h1,body h2{color:var(--text2)}
 .pplogo{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);height:20px;width:auto;opacity:.85;pointer-events:none}
 #pp.dark .pplogo{display:none}
 @media print{.labfoot{display:none}}
+.rwgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.rwcell{position:relative;background:var(--panel);border:.5px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.rwcell img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;background:#222}
+.rwcell.granted img{opacity:.45}
+.rwcell .rwdel{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:6px;background:rgba(18,18,19,.8);color:var(--text2);display:none;align-items:center;justify-content:center}
+.rwcell:hover .rwdel{display:inline-flex}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -431,6 +437,15 @@ body h1,body h2{color:var(--text2)}
     <label>포함 기준: 데이터 손실 ≤ (%)</label><input type="number" data-s="lossMax">
     <label>보정 불량 시 재보정 (0=안 함, 1=한 번)</label><input type="number" min="0" max="1" data-s="maxRecal"><div class="h">확인 단계 정확도가 max(4.5°, 기준×1.5)보다 나쁘거나 손실이 40%를 넘을 때만 한 번 다시 보정합니다. 그 사이 값은 진행하고 포함 기준으로 판정해요.</div>
   </div>
+  <h2>참여 보상 기프티콘 <span class="muted small" style="font-weight:400" id="rwCount"></span></h2>
+  <div class="form">
+    <label>지급 방식</label><select data-sx="rewardMode"><option value="approve">연구자 승인 후 지급 (권장)</option><option value="auto">끝나면 바로 지급</option><option value="off">사용 안 함</option></select>
+    <div class="h">응답을 저장한 참가자에게 올려 둔 기프티콘 중 하나가 무작위로 배정돼요. 한 번 배정·지급된 기프티콘은 다른 사람에게 다시 가지 않아요. 승인 방식에서 거부하면 그 기프티콘은 미지급으로 돌아가 재사용돼요. "바로 지급"은 링크가 외부로 퍼지면 악용될 수 있어요.</div>
+  </div>
+  <label class="drop mt" id="rwDrop" style="height:96px"><div><b>기프티콘 이미지를 끌어다 놓거나 클릭</b>PNG · JPG · WEBP · GIF · 여러 장 가능 · 장당 10MB 이하</div><input type="file" id="rwFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label>
+  <div class="row mt"><b style="font-weight:500">승인 대기</b><div class="spacer"></div><button class="btn sm" id="rwReload">새로고침</button></div>
+  <div class="card tbl mt"><table id="rwPending"></table></div>
+  <div class="rwgrid mt" id="rwGrid"></div>
   <h2>모집 인원</h2>
   <div class="form">
     <label>목표 참가자 수</label><div class="row" style="gap:10px"><input type="number" min="0" data-s="targetN" style="width:120px"><span id="quotaNow" class="tag"></span></div><div class="h">0이면 제한 없음. 저장된 응답이 이 수에 도달하면 참가자 링크에 "이미 마감된 연구입니다" 안내가 나오고, 다음 연구 알림을 신청받아요.</div>
@@ -591,7 +606,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const COLORS=['#4cb782','#5e6ad2','#f2c94c','#eb5757','#26b5ce','#f2994a','#bb87fc'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
-const DEFSET={targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
+const DEFSET={rewardMode:'approve',targetN:0,imgDur:7,accMax:3,lossMax:25,maxRecal:2,distCm:60,stimScale:.85,rewardOn:1,retentionDays:90,rewardText:'참여 보상(기프티콘 등) 발송'};
 const DEFTXT={cover_text:'이 연구는 사람들이 화면 속 시각 정보(이미지와 영상)를 어떻게 인지하고 반응하는지 알아보는 연구입니다. 화면에 나오는 내용을 평소처럼 자연스럽게 봐 주시면 됩니다. 약 5–10분이 걸립니다.',
   debrief:'참여해 주셔서 감사합니다. 이 연구의 실제 목적은 광고를 볼 때 사람들의 시선이 화면의 어디에, 얼마나 오래 머무는지 측정하는 것이었습니다(시선 추적, eye tracking). 처음부터 목적을 자세히 알려드리면 평소와 다르게 화면을 보실 수 있어서, 참여 전에는 일반적인 인지 반응 연구로만 안내했습니다. 저장되는 정보는 화면 위 시선 좌표와 시간뿐이고, 얼굴 영상은 저장되지 않습니다. 목적을 알게 된 지금 데이터 사용에 동의하지 않으시면 아래에서 삭제를 고르실 수 있고, 불이익은 전혀 없습니다.'};
 
@@ -681,9 +696,10 @@ function counts(){$('#nStim').textContent=STIMS.length;$('#nSess').textContent=S
 
 /* ---- settings / share ---- */
 function shareLink(){return location.origin+location.pathname+'?s='+study.code}
-function renderSet(){setTimeout(()=>{loadQuota();loadWaitlist()},0);
+function renderSet(){setTimeout(()=>{loadQuota();loadWaitlist();loadRewards()},0);
   $('#shareUrl').value=shareLink();$('#shareCode').textContent=study.code;$('#sActive').checked=study.active;
   $$('#setForm [data-k]').forEach(i=>{i.value=study[i.dataset.k]??'';i.onchange=()=>saveStudy({[i.dataset.k]:i.value})});
+  $$('#v-set [data-sx]').forEach(i=>{i.value=study.settings[i.dataset.sx]||'approve';i.onchange=()=>{study.settings[i.dataset.sx]=i.value;saveStudy({settings:study.settings})}});
   $$('#v-set [data-st]').forEach(i=>{i.value=study.settings[i.dataset.st]??'';i.onchange=()=>{study.settings[i.dataset.st]=i.value;saveStudy({settings:study.settings})}});
   $$('#v-set .form:not(#setForm) [data-s]').forEach(i=>{i.value=study.settings[i.dataset.s];i.onchange=()=>{study.settings[i.dataset.s]=+i.value;saveStudy({settings:study.settings})}});
   $$('#setForm [data-s]').forEach(i=>{i.value=study.settings[i.dataset.s];i.onchange=()=>{study.settings[i.dataset.s]=+i.value;saveStudy({settings:study.settings})}});
@@ -703,6 +719,32 @@ function renderWaitlist(){const today=new Date().toISOString().slice(0,10);
   $$('[data-wdel]').forEach(b=>b.onclick=async()=>{if(!confirm('이 신청자 연락처를 영구 삭제할까요?'))return;const{error}=await sb.from('gaze_waitlist').delete().eq('id',b.dataset.wdel);if(error)return toast(error.message);loadWaitlist()})}
 $('#wlCsv').onclick=()=>{const L=['phone,instagram,source_study,consented_at,delete_after'];WAIT.forEach(w=>L.push([w.phone||'',w.instagram||'',csvq(STUDIES.find(s=>s.id===w.source_study)?.title||''),w.consented_at,w.delete_after].join(',')));dl('next_study_notify.csv',new Blob(['﻿'+L.join('\n')],{type:'text/csv'}))};
 $('#wlPurge').onclick=async()=>{const today=new Date().toISOString().slice(0,10),ids=WAIT.filter(w=>w.delete_after<=today).map(w=>w.id);if(!ids.length)return toast('보관 기한 지난 항목이 없어요');if(!confirm(`보관 기한이 지난 ${ids.length}건을 영구 삭제할까요?`))return;const{error}=await sb.from('gaze_waitlist').delete().in('id',ids);if(error)return toast(error.message);loadWaitlist()};
+
+/* ---- researcher: gift-card pool ---- */
+let RWS=[];
+async function loadRewards(){if(!study)return;const{data,error}=await sb.from('gaze_rewards').select('*').eq('study_id',study.id).order('created_at');if(error){$('#rwPending').innerHTML=`<tr><td class="muted">${esc(error.message)}</td></tr>`;return}RWS=data||[];renderRewards()}
+async function rwThumb(path){try{const{data}=await sb.storage.from(RW_BUCKET).createSignedUrl(path,3600);return data?.signedUrl||''}catch(e){return''}}
+async function renderRewards(){
+  const c={available:0,pending:0,granted:0};RWS.forEach(r=>c[r.status]++);
+  $('#rwCount').textContent=`남은 ${c.available} · 승인 대기 ${c.pending} · 지급 완료 ${c.granted} (전체 ${RWS.length})`;
+  const pend=RWS.filter(r=>r.status==='pending');
+  $('#rwPending').innerHTML='<tr><th>참가자</th><th>배정 시각</th><th>기프티콘</th><th></th></tr>'+(pend.map(r=>`<tr><td><b>${esc(r.participant_code||'—')}</b></td><td class="muted">${new Date(r.assigned_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><img data-rwimg="${esc(r.storage_path)}" style="height:40px;border-radius:4px;background:#222"></td><td style="white-space:nowrap"><button class="btn sm pri" data-rwok="${r.id}">수락</button> <button class="btn sm" data-rwno="${r.id}">거부</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">승인을 기다리는 참가자가 없어요</td></tr>');
+  $('#rwGrid').innerHTML=RWS.map(r=>`<div class="rwcell ${r.status}"><img data-rwimg="${esc(r.storage_path)}"><span class="tag ${r.status==='granted'?'ok':''}">${{available:'미지급',pending:'승인 대기',granted:'지급: '+esc(r.participant_code||'')}[r.status]}</span>${r.status==='available'?`<button class="rwdel" data-rwdel="${r.id}" title="삭제">${ICO_X}</button>`:''}</div>`).join('')||'<p class="muted small">아직 올린 기프티콘이 없어요</p>';
+  for(const im of $$('[data-rwimg]'))rwThumb(im.dataset.rwimg).then(u=>im.src=u);
+  $$('[data-rwok]').forEach(b=>b.onclick=()=>decideReward(b.dataset.rwok,true));
+  $$('[data-rwno]').forEach(b=>b.onclick=()=>{if(confirm('거부하면 이 기프티콘은 다시 미지급으로 돌아가고, 참가자의 수령 링크는 무효가 돼요. 계속할까요?'))decideReward(b.dataset.rwno,false)});
+  $$('[data-rwdel]').forEach(b=>b.onclick=async()=>{const r=RWS.find(x=>x.id===b.dataset.rwdel);if(!confirm('이 기프티콘 이미지를 삭제할까요?'))return;await sb.storage.from(RW_BUCKET).remove([r.storage_path]);const{error}=await sb.from('gaze_rewards').delete().eq('id',r.id);if(error)toast(error.message);loadRewards()});
+}
+async function decideReward(id,ok){const{error}=await sb.rpc('gaze_decide_reward',{p_id:id,p_accept:ok});if(error)return toast(error.message);toast(ok?'수락했어요. 참가자가 수령 링크에서 받을 수 있어요':'거부했어요. 기프티콘이 다시 미지급으로 돌아갔어요');loadRewards()}
+async function addRewardFiles(fl){let n=0;for(const f of fl){if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type)){toast(f.name+': PNG·JPG·WEBP·GIF만 가능해요');continue}if(f.size>10*1048576){toast(f.name+': 10MB 이하만 가능해요');continue}
+  const ext=(f.name.split('.').pop()||'png').toLowerCase().replace(/[^a-z0-9]/g,''),path=`${study.id}/${crypto.randomUUID()}.${ext}`;
+  const up=await sb.storage.from(RW_BUCKET).upload(path,f,{contentType:f.type});if(up.error){toast('업로드 실패: '+up.error.message);continue}
+  const{error}=await sb.from('gaze_rewards').insert({study_id:study.id,storage_path:path});if(error){toast(error.message);continue}n++}
+  if(n)toast(`기프티콘 ${n}장을 올렸어요`);loadRewards()}
+$('#rwFile').onchange=e=>{addRewardFiles([...e.target.files]);e.target.value=''};
+$('#rwDrop').ondragover=e=>{e.preventDefault();$('#rwDrop').classList.add('over')};$('#rwDrop').ondragleave=()=>$('#rwDrop').classList.remove('over');
+$('#rwDrop').ondrop=e=>{e.preventDefault();$('#rwDrop').classList.remove('over');addRewardFiles([...e.dataTransfer.files])};
+$('#rwReload').onclick=loadRewards;
 
 $('#consentDoc').onclick=()=>study&&openConsentDoc();
 $('#delStudy').onclick=()=>study&&deleteStudy(study);
@@ -1431,9 +1473,10 @@ runParticipant=async function(code,st,SET){
   if(!keep){await contactStep(code,st,SET);return end('<h3>삭제되었습니다</h3><p>이번 참여 데이터는 저장되지 않았습니다. 참여해 주셔서 감사합니다.</p>');}
   showMsg('저장 중…','');hideCard();
   S.events=S.events.concat(ISSUE_LOG);
-  let err=null;for(let t=0;t<3;t++){const{error}=await sb.rpc('gaze_submit_session',{p_code:code,p:{...S,consent:true}});err=error;if(!error)break;await wait(1500)}
+  let err=null,sessionId=null;for(let t=0;t<3;t++){const{data,error}=await sb.rpc('gaze_submit_session',{p_code:code,p:{...S,consent:true}});err=error;if(!error){sessionId=data;break}await wait(1500)}
   hideMsg();
   if(err){await contactStep(code,st,SET);dl('response_'+pid+'.json',new Blob([JSON.stringify({code,...S})],{type:'application/json'}));return end('<h3>저장에 실패했어요</h3><p>응답 파일이 다운로드되었습니다. 연구자에게 이 파일을 보내 주세요.</p>')}
+  await rewardStep(code,SET,sessionId);
   await contactStep(code,st,SET);
   end('<h3>감사합니다</h3><p>참여가 모두 끝났습니다. 창을 닫으셔도 됩니다.</p>');
 };
@@ -1498,6 +1541,36 @@ async function closedScreen(code,st){
     [{t:'괜찮아요',v:0},{t:'알림 신청',v:1,pri:1,check:()=>submitWaitlist(code)}]);
   await screenCard(r?'<h3>신청되었습니다</h3><p>다음 연구가 열리면 남겨 주신 연락처로 안내드릴게요. 감사합니다.</p>':'<h3>감사합니다</h3><p>창을 닫으셔도 됩니다.</p>',[]);
 }
+/* ---- gift-card reward: assigned after a saved session; shown now (auto) or via personal claim link (approve) ---- */
+const RW_BUCKET='gaze-rewards';
+const claimUrl=tok=>location.origin+location.pathname+'?claim='+tok;
+async function rewardImageCard(path,title){
+  let url='';try{const{data}=await sb.storage.from(RW_BUCKET).createSignedUrl(path,3600);url=data?.signedUrl||''}catch(e){}
+  return {url,html:`<h3>${title}</h3><p>아래 이미지를 저장해 주세요. 이 화면을 닫아도 받은 수령 링크로 다시 볼 수 있어요.</p>
+    <div style="text-align:center;margin:12px 0"><img src="${url}" alt="참여 보상" style="max-width:100%;max-height:46vh;border-radius:10px;border:1px solid #2c2c2f"></div>`}}
+async function downloadReward(url){try{const b=await (await fetch(url)).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='reward.'+((b.type.split('/')[1]||'png').replace('jpeg','jpg'));a.click()}catch(e){window.open(url,'_blank')}}
+async function rewardStep(code,SET,sessionId){
+  if((SET.rewardMode||'approve')==='off'||!sessionId)return;
+  let r=null;try{const{data,error}=await sb.rpc('gaze_assign_reward',{p_code:code,p_session:sessionId});if(!error)r=data}catch(e){}
+  if(!r||r.status==='none')return;
+  if(r.status==='granted'&&r.path){const c=await rewardImageCard(r.path,'참여 보상이 도착했어요 🎁'.replace(' 🎁',''));
+    await screenCard(c.html+`<div class="box" style="font-size:13px">수령 링크 (다시 보기용): <span style="word-break:break-all;color:#cfcfd2">${claimUrl(r.token)}</span></div>`,
+      [{t:'링크 복사',v:2,check:()=>{navigator.clipboard?.writeText(claimUrl(r.token));toast('링크를 복사했어요');return false}},{t:'이미지 저장',v:3,check:()=>{downloadReward(c.url);return false}},{t:'다음',v:1,pri:1}]);return}
+  if(r.status==='pending'){
+    await screenCard(`<h3>참여 보상 안내</h3><p>참여 보상이 준비되어 있어요. <b>연구자 확인 후</b> 아래 수령 링크에서 받을 수 있어요.</p>
+      <div class="box" style="font-size:13.5px"><b>내 수령 링크</b><br><span style="word-break:break-all;color:#cfcfd2">${claimUrl(r.token)}</span></div>
+      <p class="small" style="color:#999">이 링크를 꼭 저장해 두세요(복사하거나 화면을 캡처해 주세요). 링크를 아는 사람만 보상을 열 수 있어요.</p>`,
+      [{t:'링크 복사',v:2,check:()=>{navigator.clipboard?.writeText(claimUrl(r.token));toast('링크를 복사했어요');return false}},{t:'다음',v:1,pri:1}]);
+  }
+}
+async function claimMode(tok){
+  document.title='참여 보상';$('#auth').classList.add('hide');$('#app').classList.add('hide');$('#curtain').style.display='block';pp.style.display='block';$('#ppAbort').style.display='none';
+  let r=null;try{const{data}=await sb.rpc('gaze_claim_reward',{p_token:tok});r=data}catch(e){}
+  if(!r||r.status==='invalid'||r.status==='available')return screenCard('<h3>유효하지 않은 수령 링크예요</h3><p>링크가 잘못되었거나, 연구자 확인 결과 지급 대상이 아닌 것으로 처리되었어요. 문의가 있으시면 연구자에게 연락해 주세요.</p>',[]);
+  if(r.status==='pending')return screenCard(`<h3>확인 중이에요</h3><p>연구자가 참여를 확인하면 이 링크에서 보상을 받을 수 있어요. 잠시 후 다시 열어 주세요.</p>${r.contact?`<p class="small" style="color:#999">문의: ${esc(r.contact)}</p>`:''}`,[{t:'새로고침',v:1,pri:1}]).then(()=>location.reload());
+  const c=await rewardImageCard(r.path,'참여 보상');
+  return screenCard(c.html,[{t:'이미지 저장',v:1,pri:1,check:()=>{downloadReward(c.url);return false}}]);
+}
 async function ensureCamera(){
   pstep(5);
   if(!navigator.mediaDevices?.getUserMedia){await screenCard('<h3>카메라를 사용할 수 없는 브라우저예요</h3><p>PC의 Chrome 또는 Edge 최신 버전으로 같은 링크를 열어 주세요.</p>',[]);return false}
@@ -1557,6 +1630,7 @@ async function present(stim,i){
 /* =================== boot =================== */
 (async()=>{
   const q=new URLSearchParams(location.search);
+  if(q.has('claim')){claimMode((q.get('claim')||'').trim());return}
   if(q.has('s')){participantMode((q.get('s')||'').trim());return}
   const{data}=await sb.auth.getSession();enterResearcher(data.session);
   sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')enterResearcher(session)});
