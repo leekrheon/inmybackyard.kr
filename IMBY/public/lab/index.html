@@ -534,7 +534,7 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
   <h2>5. 영역별 지표 <span class="muted small" style="font-weight:400">평균 ± 표준편차, 95% 신뢰구간(부트스트랩)</span></h2>
   <p class="muted small" id="aoiMode" style="margin:-4px 0 10px"></p>
   <div class="card" style="padding:4px 8px;overflow:auto"><table id="repAoi"></table></div>
-  <p class="muted small mt">TTFF는 영역을 본 참가자만으로 계산(n 표시) · 방문 수 = 영역에 새로 들어온 횟수 · 95% CI는 부트스트랩 백분위수(2,000회 재표집, n<3이면 생략)</p>
+  <p class="muted small mt">TTFF·첫 고정 지속은 자극 시작 0.1초 이후 새로 시작된 고정 기준이며 영역을 본 참가자만으로 계산(n 표시) · 방문 수 = 영역에 새로 들어온 횟수 · 95% CI는 부트스트랩 백분위수(2,000회 재표집, n<3이면 생략)</p>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
     <div class="card"><b style="font-weight:500">체류 시간 비율 (% of fixation time)</b><canvas class="chart" id="chDwell"></canvas></div>
     <div class="card"><b style="font-weight:500">첫 고정까지 시간 <abbr title="Time To First Fixation: 자극이 나타난 뒤 그 영역을 처음 고정하기까지 걸린 시간">TTFF</abbr> (초)</b><canvas class="chart" id="chTtff"></canvas></div>
@@ -900,7 +900,7 @@ $('#rwReload').onclick=loadRewards;
 /* ---- report: post-exposure responses ---- */
 const normTxt=t=>String(t||'').toLowerCase().replace(/[\s\-_.·,'"()（）]/g,'');
 // automatic recall scoring: any comma-separated alias of the correct brand found in the answer (or vice versa, min 2 chars)
-function recallHit(ans,brand){const a=normTxt(ans);if(!a||!brand)return null;return brand.split(',').map(normTxt).filter(b=>b.length>=2).some(b=>a.includes(b)||(a.length>=2&&b.includes(a)))}
+function recallHit(ans,brand){const a=normTxt(ans);if(!a||!brand)return null;return brand.split(',').map(normTxt).filter(b=>b.length>=2).some(b=>a.includes(b)||(a.length>=Math.max(2,Math.ceil(b.length*.6))&&b.includes(a)))}
 // responses where the participant said the ad did not display properly are left out of the summary
 function surveyRows(stim){return SESS.filter(passes).flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey&&(t.survey.vis||'ok')==='ok').map(t=>({s,t,v:t.survey})))}
 let SV_I=0,SV_STIM=null;
@@ -1201,9 +1201,9 @@ async function selectStim(){
   $('#kpis').innerHTML=[['분석 참가자',nP+'명'],['총 고정 수',fx.length],['평균 고정 시간',fx.length?(fx.reduce((a,f)=>a+f.d,0)/fx.length*1000).toFixed(0)+'ms':'—'],['자극 안 유효 시선',tot?(val/tot*100).toFixed(0)+'%':'—']].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
   $('#legNote').textContent=nP?`· 고정 시간 가중 · 커널 σ ${KERNEL==='acc'?'평균 '+sig.toFixed(1):'1.0'}° ${nP<10?'· 참가자가 적어 해석에 주의':''}`:'· 데이터 없음';
   $('#aoiTable').innerHTML='<tr><th>영역</th><th>주시한 참가자 비율</th><th>첫 고정까지(TTFF)</th><th>평균 체류 시간</th><th>체류 비율</th><th>평균 고정 수</th></tr>'+
-    (resStim.aois.map(a=>{const per=rows.map(r=>{const h=r.fix.filter(f=>inA(a,f.x,f.y)),all=r.fix.reduce((p,f)=>p+f.d,0),dw=h.reduce((p,f)=>p+f.d,0);return{hit:h.length>0,ttff:h.length?h[0].t:null,dwell:dw,share:all?dw/all:0,n:h.length}});
-      const n=per.length||1,hits=per.filter(p=>p.hit),avg=f=>per.reduce((p,x)=>p+f(x),0)/n,e=!per.length;
-      return`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${a.color};margin-right:8px"></span>${esc(a.name)}</td><td>${e?'—':(hits.length/n*100).toFixed(0)+'%'}</td><td>${hits.length?(hits.reduce((p,x)=>p+x.ttff,0)/hits.length).toFixed(2)+'s':'—'}</td><td>${e?'—':avg(p=>p.dwell).toFixed(2)+'s'}</td><td>${e?'—':(avg(p=>p.share)*100).toFixed(0)+'%'}</td><td>${e?'—':avg(p=>p.n).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">이 자극물에 지정한 AOI가 없다</td></tr>');
+    (resStim.aois.map(a=>{const per=rows.map(r=>{const h=r.fix.filter(f=>inA(a,f.x,f.y)),all=r.fix.reduce((p,f)=>p+f.d,0),dw=h.reduce((p,f)=>p+f.d,0),fn=h.find(f=>f.t>=ONSET_S);return{hit:h.length>0,ttff:fn?fn.t:null,dwell:dw,share:all?dw/all:null,n:h.length}});
+      const n=per.length||1,hits=per.filter(p=>p.hit),tt=per.filter(p=>p.ttff!=null),sh=per.filter(p=>p.share!=null),avg=f=>per.reduce((p,x)=>p+f(x),0)/n,e=!per.length;
+      return`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${a.color};margin-right:8px"></span>${esc(a.name)}</td><td>${e?'—':(hits.length/n*100).toFixed(0)+'%'}</td><td>${tt.length?(tt.reduce((p,x)=>p+x.ttff,0)/tt.length).toFixed(2)+'s':'—'}</td><td>${e?'—':avg(p=>p.dwell).toFixed(2)+'s'}</td><td>${sh.length?(sh.reduce((p,x)=>p+x.share,0)/sh.length*100).toFixed(0)+'%':'—'}</td><td>${e?'—':avg(p=>p.n).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">이 자극물에 지정한 AOI가 없다</td></tr>');
   if(resStim.type==='video'){const el=resMedia,loop=()=>{if(!el.isConnected)return;drawRes();el.requestVideoFrameCallback?el.requestVideoFrameCallback(loop):requestAnimationFrame(loop)};el.onseeked=drawRes;el.onloadeddata=()=>{drawRes();loop()}}
   else{if(resMedia.complete)drawRes();else resMedia.onload=drawRes}
 }
@@ -1391,11 +1391,16 @@ function bootCI(v,B=2000){const n=v.length;let h=2166136261;for(const x of v){h^
 function stats(a){const v=a.filter(x=>x!=null&&isFinite(x)),n=v.length;if(!n)return{n:0};const m=v.reduce((p,x)=>p+x,0)/n,sd=n>1?Math.sqrt(v.reduce((p,x)=>p+(x-m)**2,0)/(n-1)):0,s=v.slice().sort((p,q)=>p-q);
   const[lo,hi]=n>=3?bootCI(v):[null,null];return{n,m,sd,lo,hi,med:median(s)}}
 // per-participant AOI metrics (fixation-based; Holmqvist et al. 2011 terminology)
+// A fixation already running at stimulus onset (carried over from the central fixation cross) is not a response to
+// the stimulus: first-look measures (TTFF, first fixation duration, first fixation start) ignore fixations that start
+// before ONSET_S. Dwell measures keep all fixations. (Holmqvist et al., 2011, ch. 7)
+const ONSET_S=.1;
 function aoiMetrics(stim,sess,trial){
   const fix=fixations(trial,sess),tot=fix.reduce((p,f)=>p+f.d,0);
   return effAois(stim).map(a=>{const h=fix.map((f,i)=>({...f,i,in:inA(a,f.x,f.y)}));let visits=0,prev=false;h.forEach(f=>{if(f.in&&!prev)visits++;prev=f.in});
     const hit=h.filter(f=>f.in),dw=hit.reduce((p,f)=>p+f.d,0);
-    return{aoi:a.name,color:a.color,hit:hit.length>0,ttff:hit.length?hit[0].t:null,ffd:hit.length?hit[0].d:null,dwell:dw,dwellPct:tot?dw/tot*100:0,fixCount:hit.length,visits}})}
+    const firstNew=hit.find(f=>f.t>=ONSET_S);
+    return{aoi:a.name,color:a.color,hit:hit.length>0,ttff:firstNew?firstNew.t:null,ffd:firstNew?firstNew.d:null,dwell:dw,dwellPct:tot?dw/tot*100:null,fixCount:hit.length,visits}})}
 function repRows(stim){const out=[];SESS.filter(passes).forEach(s=>s.trials.filter(t=>t.stimId===stim.id).forEach(t=>out.push({s,t,m:aoiMetrics(stim,s,t),fix:fixations(t,s)})));return out}
 const f2=(x,d=2)=>x==null||!isFinite(x)?'—':x.toFixed(d);
 function renderReport(){
@@ -1455,12 +1460,12 @@ function hotspots(stim,R,win){
   cand.sort((a,b)=>b.v-a.v);const dpu=degPerUnit(R),out=[];
   for(const c of cand){if(out.some(o=>Math.hypot((o.x-c.x)*dpu,(o.y-c.y)*dpu*stim.h/stim.w)<3))continue;out.push(c);if(out.length===3)break}
   return out.map(c=>{const near=f=>Math.hypot((f.x-c.x)*dpu,(f.y-c.y)*dpu*stim.h/stim.w)<=2;
-    const per=R.map(r=>{const h=r.fix.filter(f=>near(f)&&(!win||(f.t+f.d>=win[0]&&f.t<=win[1])));return{hit:h.length>0,first:h.length?h[0].t:null,dwell:h.reduce((a,f)=>a+f.d,0)}});
-    const hits=per.filter(p=>p.hit);return{...c,rel:c.v/mx*100,pct:hits.length/R.length*100,first:hits.length?hits.reduce((a,p)=>a+p.first,0)/hits.length:null,dwell:per.reduce((a,p)=>a+p.dwell,0)/R.length,where:gridName(c.x,c.y)}});
+    const per=R.map(r=>{const h=r.fix.filter(f=>near(f)&&(!win||(f.t+f.d>=win[0]&&f.t<=win[1]))),hn=h.find(f=>f.t>=ONSET_S);return{hit:h.length>0,first:hn?hn.t:null,dwell:h.reduce((a,f)=>a+f.d,0)}});
+    const hits=per.filter(p=>p.hit),fh=per.filter(p=>p.first!=null);return{...c,rel:c.v/mx*100,pct:hits.length/R.length*100,first:fh.length?fh.reduce((a,p)=>a+p.first,0)/fh.length:null,dwell:per.reduce((a,p)=>a+p.dwell,0)/R.length,where:gridName(c.x,c.y)}});
 }
 function globalMetrics(R){
   const dpu=degPerUnit(R),per=R.map(r=>{const f=r.fix;let amp=[];for(let i=1;i<f.length;i++)amp.push(Math.hypot((f[i].x-f[i-1].x)*r.t.rect.w,(f[i].y-f[i-1].y)*r.t.rect.h)/(r.s.geom.ppd||40));
-    return{n:f.length,dur:f.length?f.reduce((a,x)=>a+x.d,0)/f.length*1000:null,amp:amp.length?amp.reduce((a,b)=>a+b,0)/amp.length:null,first:f.length?f[0].t:null}});
+    return{n:f.length,dur:f.length?f.reduce((a,x)=>a+x.d,0)/f.length*1000:null,amp:amp.length?amp.reduce((a,b)=>a+b,0)/amp.length:null,first:(f.find(x=>x.t>=ONSET_S)||{}).t??null}});
   return{n:stats(per.map(p=>p.n)),dur:stats(per.map(p=>p.dur)),amp:stats(per.map(p=>p.amp)),first:stats(per.map(p=>p.first)),dpu};
 }
 // attentional synchrony: mean pairwise distance between viewers' gaze per 0.5 s bin (Smith & Mital, 2013; Dorr et al., 2010)
@@ -1620,8 +1625,11 @@ function barCI(sel,d,unit){const{x,W,H}=cv2d(sel),L=44,B=22;if(!d.length){x.fill
     x.fillStyle=PAL.fg;x.textAlign='center';x.textBaseline='top';x.fillText(v.l.length>10?v.l.slice(0,9)+'…':v.l,cx,H-B+5)});
   chartHover(sel,{L,B,at:(px,pw)=>{const v=d[Math.min(d.length-1,Math.floor(px/pw*d.length))];if(!v)return null;
     return`<b>${esc(v.l)}</b><br>`+(v.n?`평균 <b>${f2(v.m,2)}${unit}</b>`+(v.n>1&&v.hi!=null?`<br><span class="muted">95% CI ${f2(v.lo,2)}–${f2(v.hi,2)}${unit}</span>`:'')+`<br><span class="muted">n=${v.n}</span>`:'데이터 없음')}})}
-function tsData(stim,R,bin=.5){const nb=Math.max(1,Math.ceil(stimDur(stim)/bin));return effAois(stim).map(a=>{const arr=new Array(nb).fill(0);
-  R.forEach(r=>{const seen=new Set();r.t.samples.forEach(s=>{if(s.ok&&inA(a,s.x,s.y))seen.add(Math.min(nb-1,Math.floor(s.t/bin)))});seen.forEach(b=>arr[b]++)});return{a,p:arr.map(v=>R.length?v/R.length*100:0)}})}
+// % of participants (with valid gaze in that 0.5 s bin) whose gaze was in the AOI during the bin
+function tsData(stim,R,bin=.5){const nb=Math.max(1,Math.ceil(stimDur(stim)/bin)),den=new Array(nb).fill(0);
+  R.forEach(r=>{const has=new Set();r.t.samples.forEach(s=>{if(s.ok)has.add(Math.min(nb-1,Math.floor(s.t/bin)))});has.forEach(b=>den[b]++)});
+  return effAois(stim).map(a=>{const arr=new Array(nb).fill(0);
+  R.forEach(r=>{const seen=new Set();r.t.samples.forEach(s=>{if(s.ok&&inA(a,s.x,s.y))seen.add(Math.min(nb-1,Math.floor(s.t/bin)))});seen.forEach(b=>arr[b]++)});return{a,p:arr.map((v,b)=>den[b]?v/den[b]*100:0)}})}
 function lineTs(sel,stim,R){const{x,W,H}=cv2d(sel),L=40,B=22,D=tsData(stim,R);axes(x,W,H,L,B,100,'%');
   D.forEach(({a,p})=>{x.strokeStyle=a.color;x.lineWidth=1.8;x.beginPath();p.forEach((v,i)=>{const X=L+(W-L)*(i+.5)/p.length,Y=H-B-(H-B-10)*v/100;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
   const Dur=stimDur(stim);timeAxis(x,W,H,L,B,Dur);
