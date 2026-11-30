@@ -222,6 +222,16 @@ body h1,body h2{color:var(--text2)}
 .lkopt input:checked+span{background:#f7f8f8;color:#121213;border-color:#f7f8f8}
 .lkends{display:flex;justify-content:space-between;font-size:12px;color:#8b8b90;margin-top:6px}
 .svans{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.svchip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--surface2);border:.5px solid var(--line2);font-size:12px;color:var(--text2);white-space:nowrap}
+.svchip.ok{border-color:#3d6b54;color:#bfe6cf}
+.svone{border-top:.5px solid var(--line);margin-top:4px;padding:12px 10px 10px}
+.svnav{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.svnav b{font-weight:600;font-size:13.5px}
+.svnav .btn{width:30px;padding:0;font-size:16px;line-height:24px}
+.svgrid{display:grid;grid-template-columns:90px 1fr;gap:8px 14px;align-items:center;font-size:12.5px}
+.svdots{display:inline-flex;gap:3px}
+.svdots i{font-style:normal;width:22px;height:22px;border-radius:5px;display:inline-grid;place-items:center;font-size:11px;color:var(--muted3);background:var(--panel);border:.5px solid var(--line)}
+.svdots i.on{background:var(--text);color:var(--frame);border-color:var(--text);font-weight:600}
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
@@ -776,17 +786,33 @@ const normTxt=t=>String(t||'').toLowerCase().replace(/[\s\-_.·,'"()（）]/g,''
 // automatic recall scoring: any comma-separated alias of the correct brand found in the answer (or vice versa, min 2 chars)
 function recallHit(ans,brand){const a=normTxt(ans);if(!a||!brand)return null;return brand.split(',').map(normTxt).filter(b=>b.length>=2).some(b=>a.includes(b)||(a.length>=2&&b.includes(a)))}
 function surveyRows(stim){return SESS.filter(passes).flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey).map(t=>({s,t,v:t.survey})))}
+let SV_I=0,SV_STIM=null;
 function renderSurvey(stim){
   const R=surveyRows(stim),box=$('#repSurvey');if(!box)return;
-  if(!R.length){box.innerHTML='<p class="muted small">이 자극물에 대한 시청 후 응답이 아직 없어요.</p>';return}
-  const sc=R.map(r=>recallHit(r.v.recall,stim.brand)),scored=sc.filter(x=>x!==null),hits=scored.filter(Boolean).length,dk=R.filter(r=>r.v.recallDK).length;
+  if(SV_STIM!==stim.id){SV_I=0;SV_STIM=stim.id}
+  if(!R.length){box.innerHTML='<p class="muted small" style="padding:10px 4px">이 자극물에 대한 시청 후 응답이 아직 없어요.</p>';return}
+  const sc=R.map(r=>recallHit(r.v.recall,stim.brand)),hits=sc.filter(x=>x===true).length,dk=R.filter(r=>r.v.recallDK).length;
   const cell=k=>{const st=stats(R.map(r=>r.v[k]).filter(Boolean));return st.n?`${f2(st.m)} ± ${f2(st.sd)}<br><span class="muted small">[${f2(st.lo)}, ${f2(st.hi)}] · n=${st.n}</span>`:'—'};
+  const answers=R.map((r,k)=>`<span class="svchip ${sc[k]===true?'ok':''}" title="${esc(r.s.pid)}">${r.v.recallDK?'<span class="muted">모름</span>':esc(r.v.recall)}</span>`).join('');
+  SV_I=Math.min(SV_I,R.length-1);const r=R[SV_I],h=sc[SV_I];
+  const dots=v=>`<span class="svdots">${[1,2,3,4,5,6,7].map(n=>`<i class="${n===v?'on':''}">${n}</i>`).join('')}</span>`;
   box.innerHTML=`<table><tr><th>지표</th><th>결과</th><th>문항</th></tr>
-    <tr><td>브랜드 비보조 회상</td><td>${stim.brand?`<b>${f2(R.length?(hits+0)/R.length*100:0,0)}%</b> 정답 <span class="muted small">(${hits}/${R.length}, 모름 ${dk})</span>`:'<span class="muted small">정답 브랜드명을 "자극물 · AOI"에서 입력하면 자동 채점돼요</span>'}</td><td class="muted small">방금 본 광고는 어떤 브랜드의 광고였나요? (주관식)</td></tr>
+    <tr><td>브랜드 비보조 회상</td><td>${stim.brand?`<b>${f2(hits/R.length*100,0)}%</b> 정답 <span class="muted small">(${hits}/${R.length}, 모름 ${dk})</span>`:'<span class="muted small">정답 브랜드명을 입력하면 자동 채점돼요</span>'}<div class="svans">${answers}</div></td><td class="muted small">방금 본 광고는 어떤 브랜드의 광고였나요? (주관식)</td></tr>
     <tr><td>광고 태도</td><td>${cell('aad')}</td><td class="muted small">이 광고는 전반적으로 어땠나요? (1 매우 나쁘다 – 7 매우 좋다)</td></tr>
     <tr><td>브랜드 태도</td><td>${cell('ab')}</td><td class="muted small">광고에 나온 브랜드에 호감이 간다. (1–7)</td></tr>
     <tr><td>구매 의도</td><td>${cell('pi')}</td><td class="muted small">광고에 나온 브랜드의 제품을 구매할 의향이 있다. (1–7)</td></tr></table>
-    <details class="mt"><summary class="muted small" style="cursor:pointer">회상 응답 원문 보기 (${R.length}건)</summary><div class="svans">${R.map((r,k)=>`<span class="tag ${sc[k]===true?'ok':''}">${esc(r.s.pid)}: ${r.v.recallDK?'모름':esc(r.v.recall)}</span>`).join(' ')}</div></details>`;
+    <div class="svone">
+      <div class="svnav"><button class="btn sm" id="svPrev" ${SV_I===0?'disabled':''} aria-label="이전 참가자">‹</button><b>${esc(r.s.pid)}</b><span class="muted small">${SV_I+1} / ${R.length}</span><button class="btn sm" id="svNext" ${SV_I===R.length-1?'disabled':''} aria-label="다음 참가자">›</button></div>
+      <div class="svgrid">
+        <span class="muted">브랜드 회상</span><span><b>${r.v.recallDK?'모름':esc(r.v.recall)}</b> ${h===true?'<span class="tag ok">정답</span>':h===false?'<span class="tag">오답</span>':''}</span>
+        <span class="muted">광고 태도</span>${dots(r.v.aad)}
+        <span class="muted">브랜드 태도</span>${dots(r.v.ab)}
+        <span class="muted">구매 의도</span>${dots(r.v.pi)}
+        <span class="muted">응답 시간</span><span>${r.v.rtMs?(r.v.rtMs/1000).toFixed(1)+'초':'—'}</span>
+      </div>
+    </div>`;
+  $('#svPrev').onclick=()=>{SV_I=Math.max(0,SV_I-1);renderSurvey(stim)};
+  $('#svNext').onclick=()=>{SV_I=Math.min(R.length-1,SV_I+1);renderSurvey(stim)};
 }
 $('#svCsv').onclick=()=>{const L=['participant,stimulus,trial_order,recall_answer,recall_dont_know,recall_correct,ad_attitude_1to7,brand_attitude_1to7,purchase_intention_1to7,response_ms'];
   STIMS.forEach(st=>surveyRows(st).forEach(r=>{const h=recallHit(r.v.recall,st.brand);L.push([csvq(r.s.pid),csvq(st.name),r.t.order,csvq(r.v.recall||''),r.v.recallDK?1:0,h==null?'':h?1:0,r.v.aad,r.v.ab,r.v.pi,r.v.rtMs||''].join(','))}));
