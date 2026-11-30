@@ -274,13 +274,14 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
 .chart{width:100%;height:200px;display:block;margin-top:8px}
 .ck{width:auto;height:auto;accent-color:#fff}
 .print-head,.wm{display:none}
-.print-cover,.print-only,#repHeatPrint{display:none}
+.print-cover,.print-only,#repHeatPrint,.nm-mask{display:none}
 @media print{
   @page{size:A4;margin:14mm 13mm 15mm;@bottom-left{content:"Logical Creative Laboratory · Eye-Tracking Report";font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}@bottom-right{content:counter(page) " / " counter(pages);font:8pt "Pretendard Variable",Pretendard,sans-serif;color:#8a8a8a}}
   html,body{overflow:visible!important;height:auto!important;background:#fff!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:9.5pt;letter-spacing:-.015em}
   #v-rep,#v-rep *{letter-spacing:-.015em}
   .side,.top,.btn,#auth,#pp,#curtain,.toast,#gcLang,.noprint,#repStim,#v-rep>.sub,#v-rep h1{display:none!important}
   .print-only{display:inline!important}
+  .nm-full{display:none!important}.nm-mask{display:inline!important}
   .app,.main,.body{display:block!important;height:auto!important;overflow:visible!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
   .view{display:none!important}
   #v-rep{display:block!important;padding:0!important;max-width:none}
@@ -745,7 +746,8 @@ function loadMediaUrl(kind,url){return new Promise(res=>{
 
 /* =================== RESEARCHER =================== */
 let user=null,STUDIES=[],study=null,STIMS=[],SESS=[],urlCache=new Map(),signup=false;
-// privacy: show only the surname (first character) of a participant's name everywhere in the researcher UI and exports
+// privacy: the researcher UI shows full names; the printed PDF shows only the surname (nameCell)
+const nameCell=n=>`<span class="nm-full">${esc(n)}</span><span class="nm-mask">${esc(maskName(n))}</span>`;
 const maskName=n=>{n=String(n??'').trim();return n?n[0]+'*'.repeat(Math.max(2,[...n].length-1)):n};
 async function signedUrl(path){if(urlCache.has(path))return urlCache.get(path);const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(path,3600*6);if(error)throw error;urlCache.set(path,data.signedUrl);return data.signedUrl}
 $('#aSw').onclick=()=>{signup=!signup;$('#signupOnly').classList.toggle('hide',!signup);$('#aGo').textContent=signup?'회원가입':'로그인';$('#authSub').textContent=signup?'연구자 계정 만들기':'연구자 로그인';$('#swTxt').textContent=signup?'이미 계정이 있나요?':'계정이 없나요?';$('#aSw').textContent=signup?'로그인':'회원가입';$('#aErr').textContent=''};
@@ -860,7 +862,7 @@ async function renderRewards(){
   const c={available:0,pending:0,granted:0};RWS.forEach(r=>c[r.status]++);
   $('#rwCount').textContent=`남은 ${c.available} · 승인 대기 ${c.pending} · 지급 완료 ${c.granted} (전체 ${RWS.length})`;
   const pend=RWS.filter(r=>r.status==='pending');
-  $('#rwPending').innerHTML='<tr><th>참가자</th><th>배정 시각</th><th>기프티콘</th><th></th></tr>'+(pend.map(r=>`<tr><td><b>${esc(maskName(r.participant_code)||'—')}</b></td><td class="muted">${new Date(r.assigned_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><img data-rwimg="${esc(r.storage_path)}" style="height:40px;border-radius:4px;background:#222"></td><td style="white-space:nowrap"><button class="btn sm pri" data-rwok="${r.id}">수락</button> <button class="btn sm" data-rwno="${r.id}">거부</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">승인을 기다리는 참가자가 없다</td></tr>');
+  $('#rwPending').innerHTML='<tr><th>참가자</th><th>배정 시각</th><th>기프티콘</th><th></th></tr>'+(pend.map(r=>`<tr><td><b>${esc(r.participant_code||'—')}</b></td><td class="muted">${new Date(r.assigned_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><img data-rwimg="${esc(r.storage_path)}" style="height:40px;border-radius:4px;background:#222"></td><td style="white-space:nowrap"><button class="btn sm pri" data-rwok="${r.id}">수락</button> <button class="btn sm" data-rwno="${r.id}">거부</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">승인을 기다리는 참가자가 없다</td></tr>');
   $('#rwGrid').innerHTML=RWS.map(r=>`<div class="rwcell ${r.status}"><img data-rwimg="${esc(r.storage_path)}"><span class="tag ${r.status==='granted'?'ok':''}">${{available:'미지급',pending:'승인 대기',granted:'지급: '+esc(r.participant_code||'')}[r.status]}</span>${r.status==='available'?`<button class="rwdel" data-rwdel="${r.id}" title="삭제">${ICO_X}</button>`:''}</div>`).join('')||'<p class="muted small">아직 올린 기프티콘이 없다</p>';
   for(const im of $$('[data-rwimg]'))rwThumb(im.dataset.rwimg).then(u=>im.src=u);
   $$('[data-rwok]').forEach(b=>b.onclick=()=>decideReward(b.dataset.rwok,true));
@@ -1044,7 +1046,7 @@ async function loadResults(){
   const{data:ss,error}=await sb.from('gaze_sessions').select('*').eq('study_id',study.id).order('created_at');if(error)return toast(error.message);
   const ids=ss.map(s=>s.id);let trials=[];
   for(let i=0;i<ids.length;i+=50){const{data}=await sb.from('gaze_trials').select('*').in('session_id',ids.slice(i,i+50));trials=trials.concat(data||[])}
-  SESS=ss.map(s=>({id:s.id,pid:maskName(s.participant_code),excluded:s.excluded,note:s.note,date:s.created_at,geom:s.geom,quality:s.quality,calibrations:s.calibrations,events:s.events,
+  SESS=ss.map(s=>({id:s.id,pid:s.participant_code,excluded:s.excluded,note:s.note,date:s.created_at,geom:s.geom,quality:s.quality,calibrations:s.calibrations,events:s.events,
     trials:trials.filter(t=>t.session_id===s.id).map(t=>({stimId:t.stimulus_id,order:t.ord,rect:t.rect,samples:t.samples,survey:t.survey}))}));
   counts();renderResults();renderPeople();loadContacts();
 }
@@ -1320,7 +1322,7 @@ const f2=(x,d=2)=>x==null||!isFinite(x)?'—':x.toFixed(d);
 function renderReport(){
   if(!study)return;$('#printMeta').innerHTML=`Logical Creative Laboratory<br>${esc(study.title)} · ${new Date().toLocaleDateString('ko-KR')}`;const inc=SESS.filter(passes),Q=k=>stats(inc.map(s=>s.quality?.[k]));
   $('#repKpi').innerHTML=[['응답 / 포함',`${SESS.length} / ${inc.length}`],['정확도 M (SD)',`${f2(Q('accDeg').m)}° (${f2(Q('accDeg').sd)})`],['정밀도 M (SD)',`${f2(Q('precDeg').m)}° (${f2(Q('precDeg').sd)})`],['데이터 손실 M',`${f2(Q('loss').m,1)}%`]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b style="font-size:17px">${v}</b></div>`).join('');
-  $('#repPart').innerHTML='<tr><th class="noprint">포함</th><th>성함</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr class="${s.excluded?'off':''}"><td class="noprint"><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${esc(s.pid)}${s.excluded?' <span class="tag">제외</span>':''}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
+  $('#repPart').innerHTML='<tr><th class="noprint">포함</th><th>성함</th><th>정확도</th><th>정밀도</th><th>손실</th><th>보정</th><th>메모</th></tr>'+SESS.map(s=>{const q=s.quality||{};return`<tr class="${s.excluded?'off':''}"><td class="noprint"><input type="checkbox" class="ck" data-inc="${s.id}" ${s.excluded?'':'checked'}></td><td>${nameCell(s.pid)}${s.excluded?' <span class="tag">제외</span>':''}</td><td>${f2(q.accDeg)}°</td><td>${f2(q.precDeg)}°</td><td>${f2(q.loss,0)}%</td><td>${s.calibrations}</td><td><input data-note="${s.id}" value="${esc(s.note||'')}" placeholder="제외 사유 등" style="height:26px;width:100%"></td></tr>`}).join('');
   $$('[data-inc]').forEach(c=>c.onchange=async()=>{await setExcluded(c.dataset.inc,!c.checked);renderReport()});
   $$('[data-note]').forEach(i=>i.onchange=async()=>{const s=SESS.find(x=>x.id===i.dataset.note);s.note=i.value;const{error}=await sb.from('gaze_sessions').update({note:i.value}).eq('id',s.id);if(error)toast(error.message)});
   const sel=$('#repStim'),prev=sel.value;sel.innerHTML=STIMS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(prev&&STIMS.some(s=>s.id===prev))sel.value=prev;sel.onchange=renderStimReport;renderStimReport();
