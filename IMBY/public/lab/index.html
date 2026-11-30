@@ -225,6 +225,11 @@ body h1,body h2{color:var(--text2)}
 .svans{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .svchip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--surface2);border:.5px solid var(--line2);font-size:12px;color:var(--text2);white-space:nowrap}
 .svchip.ok{border-color:#3d6b54;color:#bfe6cf}
+.svrev{margin-top:14px;padding-top:12px;border-top:.5px solid var(--line)}
+.svrevh{display:flex;align-items:center;margin-bottom:8px}
+.svone .svnav .spacer{flex:1}
+.svbad{color:var(--text)}
+.svflag{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;background:rgba(242,201,76,.14);color:#e2c25a;vertical-align:1px}
 .svlay{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
 .svsum{width:100%}.svsum td:first-child{width:42%}.svq{margin-top:4px;line-height:1.5;font-weight:400}
 .svone{border-left:.5px solid var(--line);padding:12px 16px;position:sticky;top:12px}
@@ -887,6 +892,27 @@ function recallHit(ans,brand){const a=normTxt(ans);if(!a||!brand)return null;ret
 // responses where the participant said the ad did not display properly are left out of the summary
 function surveyRows(stim){return SESS.filter(passes).flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey&&(t.survey.vis||'ok')==='ok').map(t=>({s,t,v:t.survey})))}
 let SV_I=0,SV_STIM=null;
+const VIS_TXT={ok:'정상적으로 보였다',blank:'파랗거나 검게 나왔다',audio:'소리만 나왔다',partial:'끊기거나 일부만 보였다'};
+function uaShort(ua){if(!ua)return'기록 없음 (기능 도입 전)';const b=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'기타';
+  const o=/Windows/.test(ua)?'Windows':/Mac OS X/.test(ua)?'Mac':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':'기타';return`${b} · ${o}`}
+function reviewOf(r,stim){const s=r.s,q=s.quality||{},S=study.settings,smp=r.t.samples||[],ok=smp.filter(x=>x.ok),
+    dur=+r.t.rect?.vdur||+stim.dur||0,hz=dur?smp.length/dur:0,inside=ok.length?ok.filter(x=>x.x>=0&&x.x<=1&&x.y>=0&&x.y<=1).length/ok.length*100:0,
+    iss=(s.events||[]).filter(e=>e.type==='issue'),vis=r.v.vis;
+  const rows=[
+    ['정확도',`${f2(q.accDeg)}° <span class="muted small">(≤ ${S.accMax}°)</span>`,q.accDeg>S.accMax,'측정된 시선과 실제 본 점의 평균 거리'],
+    ['정밀도',`${f2(q.precDeg)}° <span class="muted small">(보통 ≤ 0.5°)</span>`,q.precDeg>1,'측정값의 흔들림. 1°를 넘으면 히트맵이 번진다'],
+    ['데이터 손실',`${f2(q.loss,1)}% <span class="muted small">(≤ ${S.lossMax}%)</span>`,q.loss>S.lossMax,'시선이 잡히지 않은 표본 비율'],
+    ['시선 표본',`${f2(hz,1)}회/초 <span class="muted small">(${smp.length}개 · 정상 ≈30)</span>`,hz<10,'10회/초 미만이면 절전 모드 등으로 측정이 거의 안 된 것'],
+    ['광고 안 시선',`${f2(inside,0)}%`,inside<70,'시선이 광고 영역 안에 있었던 비율'],
+    ['보정 횟수',`${s.calibrations}회`,false,''],
+    ['이슈',iss.length?[...new Set(iss.map(e=>e.code))].map(c=>`<span class="issue" title="${esc((ISSUE_TXT[c]||c)+'\n'+iss.filter(e=>e.code===c).map(e=>e.detail).join('\n'))}">${c}</span>`).join(' '):'없음',iss.some(e=>/VIDEO|GAZE|TAB|FS-EXIT|STIM|IMAGE/.test(e.code)),'코드에 마우스를 올리면 상세'],
+    ['환경',uaShort(s.geom?.ua),false,''],
+    ['참여 시각',new Date(s.date).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),false,'']];
+  const visBad=vis&&vis!=='ok',flags=rows.filter(x=>x[2]).map(x=>x[0]).concat(visBad?['광고 표시']:[]);
+  return{rows,
+    vis:vis?`${VIS_TXT[vis]||vis}${visBad?' <span class="svflag">확인</span>':''}`:'<span class="muted">— (문항 도입 전 참여)</span>',
+    status:s.excluded?'<span class="tag">제외됨</span>':'<span class="tag ok">포함</span>',
+    verdict:flags.length?`<span class="svflag">확인 필요 ${flags.length}</span>`:'<span class="muted small">특이 사항 없음</span>'}}
 function renderSurvey(stim){
   const R=surveyRows(stim),box=$('#repSurvey');if(!box)return;
   if(SV_STIM!==stim.id){SV_I=0;SV_STIM=stim.id}
@@ -900,7 +926,8 @@ function renderSurvey(stim){
       <div class="lk7ax"><span>1</span><span>4 보통</span><span>7</span></div>
       <span class="muted small">± ${f2(st.sd)} · 95% CI [${f2(st.lo)}, ${f2(st.hi)}] · n=${st.n}</span></div>`};
   const answers=R.map((r,k)=>`<span class="svchip ${sc[k]===true?'ok':''}" title="${esc(r.s.pid)}">${r.v.recallDK?'<span class="muted">모름</span>':esc(r.v.recall)}</span>`).join('');
-  SV_I=Math.min(SV_I,R.length-1);const r=R[SV_I],h=sc[SV_I];
+  const ALL=SESS.flatMap(s=>s.trials.filter(t=>t.stimId===stim.id&&t.survey).map(t=>({s,t,v:t.survey})));
+  SV_I=Math.min(SV_I,ALL.length-1);const r=ALL[SV_I],h=recallHit(r.v.recall,stim.brand),rv=reviewOf(r,stim);
   const dots=v=>`<span class="svdots">${[1,2,3,4,5,6,7].map(n=>`<i class="${n===v?'on':''}">${n}</i>`).join('')}</span>`;
   // left: summary (question text under each measure) · right: one participant at a time
   const q=(name,txt)=>`<td><b style="font-weight:500">${name}</b><div class="muted small svq">${txt}</div></td>`;
@@ -911,17 +938,24 @@ function renderSurvey(stim){
     <tr>${q('구매 의도','광고에 나온 브랜드의 제품을 구매할 의향이 있다. (1–7)')}<td>${cell('pi')}</td></tr></table>
     <div class="svone">
       <div class="muted small" style="margin-bottom:8px">참가자별 응답</div>
-      <div class="svnav"><button class="btn sm" id="svPrev" ${SV_I===0?'disabled':''} aria-label="이전 참가자">‹</button><b>${esc(r.s.pid)}</b><span class="muted small">${SV_I+1} / ${R.length}</span><button class="btn sm" id="svNext" ${SV_I===R.length-1?'disabled':''} aria-label="다음 참가자">›</button></div>
+      <div class="svnav"><button class="btn sm" id="svPrev" ${SV_I===0?'disabled':''} aria-label="이전 참가자">‹</button><b>${esc(r.s.pid)}</b><span class="muted small">${SV_I+1} / ${ALL.length}</span><span class="spacer"></span>${rv.status}<button class="btn sm" id="svNext" ${SV_I===ALL.length-1?'disabled':''} aria-label="다음 참가자">›</button></div>
       <div class="svgrid">
+        <span class="muted">광고 표시</span><span>${rv.vis}</span>
         <span class="muted">브랜드 회상</span><span><b>${r.v.recallDK?'모름':esc(r.v.recall)}</b> ${h===true?'<span class="tag ok">정답</span>':h===false?'<span class="tag">오답</span>':''}</span>
         <span class="muted">광고 태도</span>${dots(r.v.aad)}
         <span class="muted">브랜드 태도</span>${dots(r.v.ab)}
         <span class="muted">구매 의도</span>${dots(r.v.pi)}
         <span class="muted">응답 시간</span><span>${r.v.rtMs?(r.v.rtMs/1000).toFixed(1)+'초':'—'}</span>
       </div>
+      <div class="svrev">
+        <div class="svrevh"><span class="muted small">제외 검토</span><span class="spacer"></span>${rv.verdict}</div>
+        <div class="svgrid">${rv.rows.map(([k,v,bad,hint])=>`<span class="muted">${k}</span><span class="${bad?'svbad':''}" ${hint?`title="${esc(hint)}"`:''}>${v}${bad?` <span class="svflag">확인</span>`:''}</span>`).join('')}</div>
+        <button class="btn sm mt" id="svExcl" style="width:100%">${r.s.excluded?'분석에 다시 포함':'분석에서 제외'}</button>
+      </div>
     </div></div>`;
+  $('#svExcl').onclick=async()=>{await setExcluded(r.s.id,!r.s.excluded);renderReport()};
   $('#svPrev').onclick=()=>{SV_I=Math.max(0,SV_I-1);renderSurvey(stim)};
-  $('#svNext').onclick=()=>{SV_I=Math.min(R.length-1,SV_I+1);renderSurvey(stim)};
+  $('#svNext').onclick=()=>{SV_I=Math.min(ALL.length-1,SV_I+1);renderSurvey(stim)};
 }
 $('#svCsv').onclick=()=>{const L=['participant,stimulus,trial_order,recall_answer,recall_dont_know,recall_correct,ad_attitude_1to7,brand_attitude_1to7,purchase_intention_1to7,response_ms'];
   STIMS.forEach(st=>surveyRows(st).forEach(r=>{const h=recallHit(r.v.recall,st.brand);L.push([csvq(r.s.pid),csvq(st.name),r.t.order,csvq(r.v.recall||''),r.v.recallDK?1:0,h==null?'':h?1:0,r.v.aad,r.v.ab,r.v.pi,r.v.rtMs||''].join(','))}));
