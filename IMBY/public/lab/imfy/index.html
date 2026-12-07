@@ -686,6 +686,30 @@ textarea::placeholder{color:var(--muted3)}
 .bot-text.md th{background:#1a1a1b;color:var(--text);font-weight:500}
 .bot-text.md pre{background:var(--panel);border:.5px solid #212224;border-radius:8px;padding:10px 12px;overflow:auto;font-size:12.5px;margin:0 0 12px}
 .step-detail:empty{display:none}
+
+/* ===== living orb: soft morphing blob, rhythm changes by state ===== */
+.bot-ic .orb{position:relative;width:22px;height:22px;border-radius:50%;background:none!important;animation:none!important;isolation:isolate;transition:filter .6s}
+.bot-ic .orb::before,.bot-ic .orb::after{content:"";position:absolute;inset:0;border-radius:44% 56% 54% 46%/50% 44% 56% 50%}
+.bot-ic .orb::before{background:conic-gradient(from 0deg,#fff,#8a8a90,#2a2a2d,#c9c9ce,#fff);animation:morph 8s ease-in-out infinite,spin 14s linear infinite}
+.bot-ic .orb::after{inset:2px;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 58%);filter:blur(1.2px);animation:morph 6s ease-in-out infinite reverse,spin 9s linear infinite reverse}
+:root[data-theme="light"] .bot-ic .orb::before{background:conic-gradient(from 0deg,#18181a,#8d8d93,#e3e3e6,#4a4a4f,#18181a)}
+@keyframes morph{0%,100%{border-radius:44% 56% 54% 46%/50% 44% 56% 50%;scale:1}25%{border-radius:56% 44% 46% 54%/56% 56% 44% 44%;scale:1.05}50%{border-radius:48% 52% 60% 40%/42% 54% 46% 58%;scale:.96}75%{border-radius:60% 40% 48% 52%/50% 40% 60% 50%;scale:1.03}}
+.bot-ic.thinking .orb{filter:drop-shadow(0 0 6px rgba(255,255,255,.35));animation:orbGlow 1.8s ease-in-out infinite!important}
+.bot-ic.thinking .orb::before{animation-duration:1.9s,2.6s}
+.bot-ic.thinking .orb::after{animation-duration:1.4s,1.8s}
+.bot-ic.writing .orb::before{animation-duration:3.2s,5s}
+.bot-ic.writing .orb::after{animation-duration:2.4s,3.6s}
+.bot-ic.writing .orb{animation:orbBob 1.1s ease-in-out infinite!important}
+@keyframes orbGlow{50%{filter:drop-shadow(0 0 10px rgba(255,255,255,.55))}}
+@keyframes orbBob{50%{translate:0 -1.5px}}
+.live-status{display:inline-flex;align-items:center;gap:6px;font-size:14px;background:linear-gradient(90deg,var(--muted) 30%,var(--text) 50%,var(--muted) 70%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.8s linear infinite}
+.live-status i{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--muted);animation:dotWave 1.2s ease-in-out infinite}
+.live-status i:nth-of-type(2){animation-delay:.15s}.live-status i:nth-of-type(3){animation-delay:.3s}
+.live-status i:first-of-type{margin-left:2px}
+@keyframes dotWave{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-3px);opacity:1}}
+.bot-text.streaming>:last-child::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--text);vertical-align:middle;animation:caret 1s ease-in-out infinite}
+@keyframes caret{50%{opacity:.2;scale:.6}}
+@media (prefers-reduced-motion:reduce){.bot-ic .orb::before,.bot-ic .orb::after,.bot-ic .orb,.live-status,.live-status i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -794,8 +818,6 @@ loadHistory();
   const b=document.createElement('div');b.className='msg bot done';
   b.innerHTML=`<div class="bot-ic"><div class="orb"></div></div><div class="bot-body"><div class="run-meta">${new Date(d.created_at).toLocaleString('ko-KR')}${d.elapsed_sec?` · ${Math.round(d.elapsed_sec)}s`:''}${d.cost_krw!=null?` · ${Math.round(d.cost_krw)}원`:''}</div><div class="bot-text md"></div></div>`;
   thread.appendChild(b);b.querySelector('.bot-text').innerHTML=md(d.final||'');
-  [['캠페인_아이디어.md',d.final],['참고_자료.md',d.brief]].forEach(([name,body])=>{if(!body)return;const c=document.createElement('button');c.className='file-card';
-    c.innerHTML=`<span class="file-ic">MD</span><span>${esc(name)}<small>눌러서 미리보기</small></span>`;const pv=document.createElement('pre');pv.className='inline-pv mono';pv.textContent=body;c.onclick=()=>pv.classList.toggle('open');b.querySelector('.bot-body').appendChild(c);c.after(pv);});
   scroll.scrollTo({top:0});}catch(e){toast('기록을 불러오지 못했어요');}}
 renderHistory();
 
@@ -898,6 +920,7 @@ function openThread(q){
   if(main.classList.contains('empty')){$('#welcome').classList.add('hide');main.classList.remove('empty');}
   const u=document.createElement('div');u.className='msg user';u.innerHTML=`<div class="bubble-user">${esc(q)}</div>`;thread.appendChild(u);
 }
+const STATUS=t=>`<span class="live-status">${t}<i></i><i></i><i></i></span>`;
 async function runChat(q){
   busy=true;cancel=false;send.classList.add('busy');
   if(main.classList.contains('empty')) $('#crumbTitle').textContent=q.slice(0,48);
@@ -908,7 +931,9 @@ async function runChat(q){
     <div class="actions"><button class="icon-btn" data-a="copy" title="복사"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div></div>`;
   thread.appendChild(b);toBottom();
   const txt=b.querySelector('.bot-text'); let acc='', error=null, limited=false;
-  const paint=()=>{txt.innerHTML=md(acc.replace(GEN_RE,'').replace(/\[\[IMFY_GENERATE[^\]]*$/,'').trim());toBottom();};
+  txt.innerHTML=STATUS('생각하는 중');
+  const ic=b.querySelector('.bot-ic');
+  const paint=()=>{if(ic.classList.contains('thinking')){ic.classList.replace('thinking','writing');txt.classList.add('streaming');}txt.innerHTML=md(acc.replace(GEN_RE,'').replace(/\[\[IMFY_GENERATE[^\]]*$/,'').trim());toBottom();};
   try{
     ctrl=new AbortController();
     const res=await fetch(API+'/api/chat',{method:'POST',headers:apiHeaders(true),signal:ctrl.signal,
@@ -928,7 +953,7 @@ async function runChat(q){
     if(cancel||e.name==='AbortError'){cancel=true;}
     else error=e.message||String(e);
   }
-  ctrl=null; b.querySelector('.bot-ic').classList.remove('thinking');
+  ctrl=null; ic.classList.remove('thinking','writing'); txt.classList.remove('streaming');
   if(acc.trim()){paint();chatMsgs.push({role:'assistant',content:acc.replace(GEN_RE,'').trim()});}
   else{chatMsgs.pop();await streamText(txt,cancel?'중지했어요.':`답하지 못했어요. ${error||''}`);}
   const g=acc.match(GEN_RE);
@@ -979,7 +1004,7 @@ async function runCampaign(q){
     if(!res.ok){let m='';try{m=(await res.json()).detail||''}catch(e){}
       if(res.status===429) limited=true;
       throw new Error(res.status===429?(m||'오늘 사용 한도를 넘었어요. 내일 다시 이용해 주세요.'):res.status===401?'접근 토큰이 필요해요':`서버 오류 (${res.status})`);}
-    ttl.textContent='아이디어를 만드는 중';
+    ttl.textContent='아이디어를 만드는 중';txt.innerHTML=STATUS('고민하는 중');
     await readSSE(res,(ev,d)=>{
       if(ev==='stage') start(d.stage,d.label);
       else if(ev==='result') result=d;
@@ -1002,11 +1027,7 @@ async function runCampaign(q){
 
   if(result){
     txt.innerHTML=md(result.final);
-    [['캠페인_아이디어.md',result.final],['참고_자료.md',result.brief]].forEach(([name,body])=>{if(!body)return;
-      const c=document.createElement('button');c.className='file-card';
-      c.innerHTML=`<span class="file-ic">MD</span><span>${esc(name)}<small>눌러서 미리보기</small></span>`;
-      const pv=document.createElement('pre');pv.className='inline-pv mono';pv.textContent=body;c.onclick=()=>pv.classList.toggle('open');
-      b.querySelector('.actions').before(c);c.after(pv);});
+    const ic=b.querySelector('.bot-ic');ic.classList.add('writing');setTimeout(()=>ic.classList.remove('writing'),1600);
   }else{
     await streamText(txt,cancel?'작업을 중지했어요.':`작업을 끝내지 못했어요. ${error||''}`);
     if(limited){const f=document.createElement('form');f.className='code-row';
