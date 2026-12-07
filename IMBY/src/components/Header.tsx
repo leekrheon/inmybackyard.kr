@@ -3,12 +3,19 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { getLenis } from '../lib/motion';
 import { EN_READY, useLang } from '../lib/i18n';
 
-/** 메뉴. 하위 메뉴 없이 각 메뉴가 한 페이지. external 은 SPA 밖 정적 페이지(/lab). */
-export const MENU: { label: string; to: string; external?: boolean }[] = [
+/** 메뉴. external 은 SPA 밖 정적 페이지(/lab). children 이 있으면 드롭다운. */
+type SubItem = { label: string; desc: string; to: string };
+export const MENU: { label: string; to: string; external?: boolean; children?: SubItem[] }[] = [
   { label: 'Work', to: '/work' },
   { label: 'About', to: '/about' },
   { label: 'Press', to: '/press' },
-  { label: 'Lab', to: '/lab/', external: true },
+  {
+    label: 'Lab', to: '/lab/', external: true,
+    children: [
+      { label: 'Eye-Tracking Lab', desc: '웹캠 시선 추적 연구', to: '/lab/' },
+      { label: 'IMFY', desc: 'AI 공익·CSR 캠페인 아이디어', to: '/lab/imfy/' },
+    ],
+  },
   { label: 'Contact', to: '/contact' },
 ];
 
@@ -52,6 +59,32 @@ function LangMenu() {
   );
 }
 
+/** Lab 드롭다운 — 마우스를 올리거나 눌러서 연다. 하위 항목은 SPA 밖 정적 페이지. */
+function LabMenu({ label, items }: { label: string; items: SubItem[] }) {
+  const [on, setOn] = useState(false);
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    const close = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOn(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOn(false); };
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', esc); };
+  }, [on]);
+  return (
+    <div className="hd__col hd__dd" ref={box} onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)}>
+      <button className="hd__top" onClick={() => setOn(true)} aria-expanded={on} aria-haspopup="menu">{label}</button>
+      <ul className={`hd__ddmenu ${on ? 'is-on' : ''}`} role="menu">
+        {items.map((c) => (
+          <li key={c.to} role="none">
+            <a role="menuitem" href={c.to}><b>{c.label}</b><span>{c.desc}</span></a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Header() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
@@ -72,7 +105,9 @@ export default function Header() {
             <img src="/brand/imby-logo-white.png" alt="IMBY" width="616" height="238" />
           </Link>
           <nav className="hd__nav" aria-label="Main menu">
-            {MENU.map((m) => (
+            {MENU.map((m) => m.children ? (
+              <LabMenu key={m.label} label={m.label} items={m.children} />
+            ) : (
               <div key={m.label} className="hd__col">
                 {m.external
                   ? <a href={m.to} className="hd__top">{m.label}</a>
@@ -99,6 +134,11 @@ export default function Header() {
               {m.external
                 ? <a href={m.to} className="mnav__top">{m.label}</a>
                 : <Link to={m.to} className="mnav__top">{m.label}</Link>}
+              {m.children && (
+                <div className="mnav__subs">
+                  {m.children.map((c) => <a key={c.to} href={c.to}>{c.label}</a>)}
+                </div>
+              )}
             </div>
           ))}
         </nav>

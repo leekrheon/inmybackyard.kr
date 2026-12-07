@@ -71,3 +71,13 @@
 .totop { position: fixed; right: var(--margin); bottom: 28px; z-index: 50; width: 36px; height: 36px; color: var(--white); mix-blend-mode: difference; display: grid; place-items: center; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.3s, transform 0.4s var(--ease); }
 .totop svg { width: 24px; height: 24px; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .totop.is-on { opacity: 1; transform: none; pointer-events: auto; }
+
+/* Lab 드롭다운 (Eye-Tracking Lab / IMFY) */
+.hd__dd { position: relative; }
+.hd__dd > .hd__top { background: none; border: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; padding: 0; }
+.hd__ddmenu { position: absolute; left: -16px; top: calc(100% - 14px); min-width: 230px; padding: 6px 0; list-style: none; background: #111; border: 1px solid #262626; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity 0.2s, transform 0.25s; z-index: 10; }
+.hd__ddmenu.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.hd__ddmenu a { display: grid; gap: 2px; padding: 10px 16px; color: var(--g1); transition: color 0.2s, background-color 0.2s; }
+.hd__ddmenu a:hover, .hd__ddmenu a:focus-visible { color: var(--white); background: #1a1a1a; }
+.hd__ddmenu b { font-size: 14px; font-weight: 600; color: var(--white); }
+.hd__ddmenu span { font-size: 12px; font-weight: 500; white-space: nowrap; }

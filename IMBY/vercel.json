@@ -4,6 +4,11 @@
       "source": "/lab",
       "destination": "/lab/",
       "permanent": true
+    },
+    {
+      "source": "/lab/imfy",
+      "destination": "/lab/imfy/",
+      "permanent": true
     }
   ],
   "rewrites": [
