@@ -756,8 +756,8 @@ const ICON={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const API=(window.IMFY_API ?? '').replace(/\/$/,'');            // same origin by default
 const apiToken=()=>{try{return localStorage.getItem('imfy_token')||''}catch(e){return ''}};
 const accessCode=()=>{try{return localStorage.getItem('imfy_code')||''}catch(e){return ''}};
-/* Creative crew (backend stages) */
-const CREW={research:'리서처',creative:'크리에이티브'};
+/* backend stages (labels come from the server) */
+
 const STAGE={plan:'research',search:'research',brief:'research',ideate:'creative',originality_search:'creative',verify:'creative'};
 /* Welcome */
 function renderGreet(){
@@ -795,7 +795,7 @@ loadHistory();
   const b=document.createElement('div');b.className='msg bot done';
   b.innerHTML=`<div class="bot-ic"><div class="orb"></div></div><div class="bot-body"><div class="run-meta">${new Date(d.created_at).toLocaleString('ko-KR')}${d.elapsed_sec?` · ${Math.round(d.elapsed_sec)}s`:''}${d.cost_krw!=null?` · ${Math.round(d.cost_krw)}원`:''}</div><div class="bot-text md"></div></div>`;
   thread.appendChild(b);b.querySelector('.bot-text').innerHTML=md(d.final||'');
-  [['캠페인_아이디어.md',d.final],['리서치_브리프.md',d.brief]].forEach(([name,body])=>{if(!body)return;const c=document.createElement('button');c.className='file-card';
+  [['캠페인_아이디어.md',d.final],['참고_자료.md',d.brief]].forEach(([name,body])=>{if(!body)return;const c=document.createElement('button');c.className='file-card';
     c.innerHTML=`<span class="file-ic">MD</span><span>${esc(name)}<small>눌러서 미리보기</small></span>`;const pv=document.createElement('pre');pv.className='inline-pv mono';pv.textContent=body;c.onclick=()=>pv.classList.toggle('open');b.querySelector('.bot-body').appendChild(c);c.after(pv);});
   scroll.scrollTo({top:0});}catch(e){toast('기록을 불러오지 못했어요');}}
 renderHistory();
@@ -934,7 +934,7 @@ async function runChat(q){
   else{chatMsgs.pop();await streamText(txt,cancel?'중지했어요.':`답하지 못했어요. ${error||''}`);}
   const g=acc.match(GEN_RE);
   if(g){const topic=g[1].trim()||q;const cta=document.createElement('div');cta.className='gen-cta';
-    cta.innerHTML=`<span>이 내용으로 <b>아이디어를 생성</b>할까요?</span><button type="button">아이디어 생성</button><small>${esc(topic.slice(0,140))} · 리서치→아이디어 6단계, 하루 생성 횟수 1회 차감</small>`;
+    cta.innerHTML=`<span>이 내용으로 <b>아이디어를 생성</b>할까요?</span><button type="button">아이디어 생성</button><small>${esc(topic.slice(0,140))} · 하루 생성 횟수 1회 차감</small>`;
     cta.querySelector('button').onclick=e=>{if(busy)return;e.target.disabled=true;runCampaign(chatContext(topic));};
     b.querySelector('.actions').before(cta);}
   if(limited) toast('오늘 대화 한도를 넘었어요');
@@ -970,7 +970,7 @@ async function runCampaign(q){
     el.querySelector('.step-time').textContent=((Date.now()-ts)/1000).toFixed(1)+'s';el.querySelector('.step-detail').textContent=detail;renderTasks(plan);cur=null;};
   const start=(k,label)=>{finish('ok');const step=plan.find(p=>p.k===k)||{k,a:STAGE[k]||'research'};
     const el=document.createElement('div');el.className='step run';
-    el.innerHTML=`<div class="dot"></div><div class="step-main"><div class="step-row"><span><b class="who">${CREW[step.a]}</b>${esc(label)}</span><span class="step-time"></span></div><div class="step-detail mono"></div></div>`;
+    el.innerHTML=`<div class="dot"></div><div class="step-main"><div class="step-row"><span>${esc(label)}</span><span class="step-time"></span></div><div class="step-detail mono"></div></div>`;
     stepsEl.appendChild(el);step.s='run';cur={el,step,ts:Date.now()};renderTasks(plan);toBottom();};
 
   try{
@@ -980,7 +980,7 @@ async function runCampaign(q){
     if(!res.ok){let m='';try{m=(await res.json()).detail||''}catch(e){}
       if(res.status===429) limited=true;
       throw new Error(res.status===429?(m||'오늘 사용 한도를 넘었어요. 내일 다시 이용해 주세요.'):res.status===401?'접근 토큰이 필요해요':`서버 오류 (${res.status})`);}
-    ttl.textContent='에이전트 2명이 작업 중';
+    ttl.textContent='아이디어를 만드는 중';
     await readSSE(res,(ev,d)=>{
       if(ev==='stage') start(d.stage,d.label);
       else if(ev==='result') result=d;
@@ -996,14 +996,14 @@ async function runCampaign(q){
   }
   clearInterval(tick); ctrl=null;
   const secs=((Date.now()-t0)/1000).toFixed(1);
-  ttl.textContent=cancel?'중지됨':error?'실행 실패':'에이전트 2명 협업 완료';
+  ttl.textContent=cancel?'중지됨':error?'실행 실패':'아이디어 완성';
   meta.textContent=secs+'s'+(result?` · ${Math.round(result.cost_krw)}원`:'');
   b.querySelector('.bot-ic').classList.remove('thinking');
   if(result) setTimeout(()=>trace.classList.add('closed'),600);
 
   if(result){
     txt.innerHTML=md(result.final);
-    [['캠페인_아이디어.md',result.final],['리서치_브리프.md',result.brief]].forEach(([name,body])=>{if(!body)return;
+    [['캠페인_아이디어.md',result.final],['참고_자료.md',result.brief]].forEach(([name,body])=>{if(!body)return;
       const c=document.createElement('button');c.className='file-card';
       c.innerHTML=`<span class="file-ic">MD</span><span>${esc(name)}<small>눌러서 미리보기</small></span>`;
       const pv=document.createElement('pre');pv.className='inline-pv mono';pv.textContent=body;c.onclick=()=>pv.classList.toggle('open');
