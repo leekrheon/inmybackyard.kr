@@ -917,10 +917,29 @@ const GEN_RE=/\[\[IMFY_GENERATE:([\s\S]*?)\]\]/;
 function submit(){
   const q=input.value.trim(); if(!q||busy) return;
   input.value='';autosize();
-  if(imgMode){setImg(false);runImage(q,chatContext(q));}
+  if(imgMode||(!genMode&&IMG_RE.test(q))){setImg(false);runImage(q,imageContext(q));}
   else if(genMode){setGen(false);runCampaign(chatContext(q));} else runChat(q);
 }
 /* When generation follows a conversation, carry the gist of it as the brief */
+let lastIdeas='';
+const IMG_RE=/((이미지|그림|시안|사진|목업|mock ?-?up|비주얼|포스터)[^\n]{0,14}(만들|그려|뽑|생성|보여|제작))|(그려\s*(줘|주세요|봐))|(시각화)/i;
+function ideaSections(t){return (t||'').split(/\n(?=##\s*안\s*\d+)/).filter(x=>/^##\s*안\s*\d+/.test(x.trim()));}
+function imageContext(q){
+  const secs=ideaSections(lastIdeas), n=(q.match(/(\d+)\s*(번|안)/)||[])[1];
+  if(secs.length){const pick=n&&secs.find(x=>new RegExp('^##\\s*안\\s*'+n+'\\b').test(x.trim()));
+    return q+'\n\n[이미지로 만들 아이디어]\n'+(pick||secs[0]).slice(0,3500);}
+  const lastBot=[...chatMsgs].reverse().find(m=>m.role==='assistant');
+  return lastBot?q+'\n\n[직전 대화 내용]\n'+lastBot.content.slice(0,2500):chatContext(q);
+}
+function remember(user,bot){chatMsgs.push({role:'user',content:user.slice(0,1500)},{role:'assistant',content:bot.slice(0,4000)});}
+function imageButtons(host,ideas){
+  const secs=ideaSections(ideas); if(!secs.length) return;
+  const row=document.createElement('div');row.className='gen-cta';
+  row.innerHTML='<span>마음에 드는 안을 <b>광고 시안 이미지</b>로 만들어 볼까요?</span>'+secs.map((x,i)=>`<button type="button" data-i="${i}">안 ${(x.match(/안\s*(\d+)/)||[])[1]||i+1} 시안</button>`).join('')+'<small>한 장에 하루 이미지 횟수 1회 차감 · "2번 이미지로 만들어줘"처럼 말해도 돼요</small>';
+  row.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{if(busy)return;const x=secs[+bt.dataset.i];
+    runImage(`안 ${(x.match(/안\s*(\d+)/)||[])[1]||''} 시안 이미지로 만들어줘`,x.slice(0,3500));});
+  host.before(row);
+}
 function chatContext(q){
   const prior=chatMsgs.filter(m=>m.role==='user').map(m=>m.content).slice(-4);
   if(!prior.length) return q;
@@ -951,6 +970,7 @@ async function runImage(q,idea){
     const a=document.createElement('a');a.href=d.image;a.download=`IMFY_${d.id}.png`;a.className='ad-dl';
     a.textContent=`원본 저장 (PNG) · ${Math.round(d.elapsed_sec)}s · ${Math.round(d.cost_krw)}원`;box.appendChild(a);
     setTimeout(()=>ic.classList.remove('writing'),1600);
+    remember(q,`[광고 시안 이미지를 만들어 보여 줌] ${d.title||''} / 케이스 ${d.case||''} / 카피: ${d.copy||''}`);
   }catch(e){
     ic.classList.remove('thinking');
     txt.textContent=(cancel||e.name==='AbortError')?'중지했어요.':`시안을 만들지 못했어요. ${e.message||e}`;
@@ -1064,6 +1084,8 @@ async function runCampaign(q){
 
   if(result){
     txt.innerHTML=md(result.final);
+    lastIdeas=result.final; remember(q.split('\n\n[앞선 대화')[0],result.final);
+    imageButtons(b.querySelector('.actions'),result.final);
     const ic=b.querySelector('.bot-ic');ic.classList.add('writing');setTimeout(()=>ic.classList.remove('writing'),1600);
   }else{
     await streamText(txt,cancel?'작업을 중지했어요.':`작업을 끝내지 못했어요. ${error||''}`);
