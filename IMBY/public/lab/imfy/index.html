@@ -710,6 +710,11 @@ textarea::placeholder{color:var(--muted3)}
 .bot-text.streaming>:last-child::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--text);vertical-align:middle;animation:caret 1s ease-in-out infinite}
 @keyframes caret{50%{opacity:.2;scale:.6}}
 @media (prefers-reduced-motion:reduce){.bot-ic .orb::before,.bot-ic .orb::after,.bot-ic .orb,.live-status,.live-status i{animation:none!important}}
+
+.ad-shot{margin-top:10px}
+.ad-img{display:block;width:100%;max-width:720px;border-radius:10px;border:.5px solid var(--line);animation:msgIn .6s var(--ease)}
+.ad-dl{display:inline-block;margin-top:8px;font-size:12px;color:var(--muted);text-decoration:none}
+.ad-dl:hover{color:var(--text)}
 </style>
 </head>
 <body>
@@ -750,6 +755,7 @@ textarea::placeholder{color:var(--muted3)}
         <div class="c-row">
           <button class="icon-btn" title="파일 첨부"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg></button>
           <button class="icon-btn gen-toggle" id="genToggle" type="button" aria-pressed="false" aria-label="아이디어 생성" title="아이디어 생성 (켜고 보내면 하루 횟수 1회 차감)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+          <button class="icon-btn gen-toggle" id="imgToggle" type="button" aria-pressed="false" aria-label="광고 시안 이미지" title="광고 시안 이미지 (켜고 보내면 하루 3장까지)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg></button>
           <div class="spacer"></div>
           <button class="send" id="send" title="실행">
             <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
@@ -903,12 +909,16 @@ let ctrl=null;
 let genMode=false, chatMsgs=[], chatSession=null;
 const genToggle=$('#genToggle');
 function setGen(on){genMode=!!on;genToggle.classList.toggle('on',genMode);genToggle.setAttribute('aria-pressed',String(genMode));}
-genToggle.onclick=()=>{setGen(!genMode);toast(genMode?'다음 전송은 아이디어 생성으로 실행돼요':'대화 모드');input.focus();};
+genToggle.onclick=()=>{setGen(!genMode);if(genMode)setImg(false);toast(genMode?'다음 전송은 아이디어 생성으로 실행돼요':'대화 모드');input.focus();};
+let imgMode=false; const imgToggle=$('#imgToggle');
+function setImg(on){imgMode=!!on;imgToggle.classList.toggle('on',imgMode);imgToggle.setAttribute('aria-pressed',String(imgMode));}
+imgToggle.onclick=()=>{setImg(!imgMode);if(imgMode)setGen(false);toast(imgMode?'다음 전송은 광고 시안 이미지로 만들어요':'대화 모드');input.focus();};
 const GEN_RE=/\[\[IMFY_GENERATE:([\s\S]*?)\]\]/;
 function submit(){
   const q=input.value.trim(); if(!q||busy) return;
   input.value='';autosize();
-  if(genMode){setGen(false);runCampaign(chatContext(q));} else runChat(q);
+  if(imgMode){setImg(false);runImage(q,chatContext(q));}
+  else if(genMode){setGen(false);runCampaign(chatContext(q));} else runChat(q);
 }
 /* When generation follows a conversation, carry the gist of it as the brief */
 function chatContext(q){
@@ -919,6 +929,33 @@ function chatContext(q){
 function openThread(q){
   if(main.classList.contains('empty')){$('#welcome').classList.add('hide');main.classList.remove('empty');}
   const u=document.createElement('div');u.className='msg user';u.innerHTML=`<div class="bubble-user">${esc(q)}</div>`;thread.appendChild(u);
+}
+async function runImage(q,idea){
+  busy=true;cancel=false;send.classList.add('busy');
+  if(main.classList.contains('empty')) $('#crumbTitle').textContent=q.slice(0,48);
+  openThread(q);
+  const b=document.createElement('div');b.className='msg bot';
+  b.innerHTML=`<div class="bot-ic thinking"><div class="orb"></div></div><div class="bot-body"><div class="bot-text md">${STATUS('시안을 그리는 중')}</div><div class="ad-shot"></div></div>`;
+  thread.appendChild(b);toBottom();
+  const ic=b.querySelector('.bot-ic'), txt=b.querySelector('.bot-text'), box=b.querySelector('.ad-shot');
+  try{
+    ctrl=new AbortController();
+    const res=await fetch(API+'/api/images',{method:'POST',headers:apiHeaders(true),signal:ctrl.signal,body:JSON.stringify({idea})});
+    if(!res.ok){let m='';try{m=(await res.json()).detail||''}catch(e){}
+      throw new Error(res.status===429?(m||'오늘 이미지 한도를 넘었어요.'):m||`서버 오류 (${res.status})`);}
+    const d=await res.json();
+    ic.classList.replace('thinking','writing');
+    txt.innerHTML=md(`**${d.title||'광고 시안'}**${d.copy?` — "${d.copy}"`:''}`);
+    const img=new Image();img.src=d.image;img.alt=d.title||'광고 시안';img.className='ad-img';
+    img.onload=toBottom;box.appendChild(img);
+    const a=document.createElement('a');a.href=d.image;a.download=`IMFY_${d.id}.png`;a.className='ad-dl';
+    a.textContent=`원본 저장 (PNG) · ${Math.round(d.elapsed_sec)}s · ${Math.round(d.cost_krw)}원`;box.appendChild(a);
+    setTimeout(()=>ic.classList.remove('writing'),1600);
+  }catch(e){
+    ic.classList.remove('thinking');
+    txt.textContent=(cancel||e.name==='AbortError')?'중지했어요.':`시안을 만들지 못했어요. ${e.message||e}`;
+  }
+  ctrl=null;busy=false;send.classList.remove('busy');toBottom();
 }
 const STATUS=t=>`<span class="live-status">${t}<i></i><i></i><i></i></span>`;
 async function runChat(q){
