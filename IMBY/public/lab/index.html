@@ -791,6 +791,30 @@ async function enterResearcher(session){
   const md=user.user_metadata||{};
   await sb.from('gaze_researchers').upsert({id:user.id,display_name:md.display_name||null,affiliation:md.affiliation||null},{onConflict:'id',ignoreDuplicates:true});
   await loadStudies();
+  await importFromImfy();
+}
+const HO={open:()=>new Promise((res,rej)=>{const r=indexedDB.open('imby-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('items');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}),
+  async put(k,v){const db=await HO.open();return new Promise((res,rej)=>{const t=db.transaction('items','readwrite');t.objectStore('items').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
+  async take(k){const db=await HO.open();return new Promise((res,rej)=>{const t=db.transaction('items','readwrite'),s=t.objectStore('items'),g=s.get(k);g.onsuccess=()=>{if(g.result!==undefined)s.delete(k)};t.oncomplete=()=>res(g.result);t.onerror=()=>rej(t.error)})}};
+async function importFromImfy(){
+  let it=null;try{it=await HO.take('imfy')}catch(e){}
+  if(!it||!it.blob)return;
+  toast('IMFY 시안으로 새 연구를 만드는 중…');
+  const{data:st,error}=await sb.from('gaze_studies').insert({owner:user.id,title:('IMFY · '+it.title).slice(0,80),cover_text:DEFTXT.cover_text,debrief:DEFTXT.debrief,contact:user.email}).select().single();
+  if(error){HO.put('imfy',it).catch(()=>{});return toast(error.message)}
+  const path=`${st.id}/${crypto.randomUUID()}.png`;
+  const up=await sb.storage.from(BUCKET).upload(path,it.blob,{contentType:'image/png',upsert:false});
+  if(up.error)return toast('업로드 실패: '+up.error.message);
+  const m=await loadMediaUrl('image',URL.createObjectURL(it.blob));
+  // IMFY always places the IMBY logo bottom-left (3% margin, 24% width, 2000x333 artwork)
+  const lw=.24,lh=lw*m.w*333/2000/m.h,mg=.03*m.w/m.h;
+  const aois=[{x:.03,y:Math.max(0,1-mg-lh),w:lw,h:lh,name:'IMBY 로고',color:COLORS[0]}];
+  const{data:row,error:e2}=await sb.from('gaze_stimuli').insert({study_id:st.id,name:(it.copy||it.title||'IMFY 시안').slice(0,60)+'.png',kind:'image',storage_path:path,w:m.w,h:m.h,dur:DEFSET.imgDur,aois,sort:0}).select().single();
+  if(e2)return toast(e2.message);
+  STUDIES.push(st);await openStudy(st);go('stim');
+  const s2=STIMS.find(x=>x.id===row.id);if(s2)openAoi(s2);
+  history.replaceState(null,'',location.pathname);
+  toast('IMFY 시안을 자극물로 등록했어요 — 광고 장치·카피 영역을 드래그로 추가하세요');
 }
 async function loadStudies(){
   const{data,error}=await sb.from('gaze_studies').select('*').order('created_at');if(error)return toast(error.message);

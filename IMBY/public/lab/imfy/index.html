@@ -715,6 +715,7 @@ textarea::placeholder{color:var(--muted3)}
 .ad-img{display:block;width:100%;max-width:720px;border-radius:10px;border:.5px solid var(--line);animation:msgIn .6s var(--ease)}
 .ad-dl{display:inline-block;margin-top:8px;font-size:12px;color:var(--muted);text-decoration:none}
 .ad-dl:hover{color:var(--text)}
+.ad-lab{margin-left:12px;padding:6px 12px;border-radius:8px;background:var(--text);color:var(--frame,#fff);font-size:12.5px;font-weight:500}
 </style>
 </head>
 <body>
@@ -949,6 +950,15 @@ function openThread(q){
   if(main.classList.contains('empty')){$('#welcome').classList.add('hide');main.classList.remove('empty');}
   const u=document.createElement('div');u.className='msg user';u.innerHTML=`<div class="bubble-user">${esc(q)}</div>`;thread.appendChild(u);
 }
+const HO={open:()=>new Promise((res,rej)=>{const r=indexedDB.open('imby-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('items');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}),
+  async put(k,v){const db=await HO.open();return new Promise((res,rej)=>{const t=db.transaction('items','readwrite');t.objectStore('items').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
+  async take(k){const db=await HO.open();return new Promise((res,rej)=>{const t=db.transaction('items','readwrite'),s=t.objectStore('items'),g=s.get(k);g.onsuccess=()=>{if(g.result!==undefined)s.delete(k)};t.oncomplete=()=>res(g.result);t.onerror=()=>rej(t.error)})}};
+async function sendToLab(d){
+  try{const blob=await (await fetch(d.image)).blob();
+    await HO.put('imfy',{blob,title:d.title||'광고 시안',copy:d.copy||'',case:d.case||'',id:d.id,at:Date.now()});
+    window.open('/lab/?from=imfy','_blank');toast('Lab에서 시선추적 연구로 열어요');
+  }catch(e){toast('Lab으로 보내지 못했어요');}
+}
 async function runImage(q,idea){
   busy=true;cancel=false;send.classList.add('busy');
   if(main.classList.contains('empty')) $('#crumbTitle').textContent=q.slice(0,48);
@@ -969,6 +979,7 @@ async function runImage(q,idea){
     img.onload=toBottom;box.appendChild(img);
     const a=document.createElement('a');a.href=d.image;a.download=`IMFY_${d.id}.png`;a.className='ad-dl';
     a.textContent=`원본 저장 (PNG) · ${Math.round(d.elapsed_sec)}s · ${Math.round(d.cost_krw)}원`;box.appendChild(a);
+    const lb=document.createElement('button');lb.type='button';lb.className='ad-lab';lb.textContent='Lab에서 시선 테스트 →';lb.onclick=()=>sendToLab(d);box.appendChild(lb);
     setTimeout(()=>ic.classList.remove('writing'),1600);
     remember(q,`[광고 시안 이미지를 만들어 보여 줌] ${d.title||''} / 케이스 ${d.case||''} / 카피: ${d.copy||''}`);
   }catch(e){
