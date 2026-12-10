@@ -9,13 +9,8 @@ export const MENU: { label: string; to: string; external?: boolean; children?: S
   { label: 'Work', to: '/work' },
   { label: 'About', to: '/about' },
   { label: 'Press', to: '/press' },
-  {
-    label: 'Lab', to: '/lab/', external: true,
-    children: [
-      { label: 'Eye-Tracking Lab', desc: '웹캠 시선 추적 연구', to: '/lab/' },
-      { label: 'IMFY', desc: 'AI 공익·CSR 캠페인 아이디어', to: '/lab/imfy/' },
-    ],
-  },
+  // Lab 은 하나의 입구: IMFY 로 들어가 상단 토글로 Eye-Tracking 과 오간다 (public/lab/switch.js)
+  { label: 'Lab', to: '/lab/imfy/', external: true },
   { label: 'Contact', to: '/contact' },
 ];
 

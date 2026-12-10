@@ -24,6 +24,13 @@
   });
   const mount = () => {
     const bar = document.querySelector(here === 'imfy' ? '.topbar' : '.main > .top');
+    // Eye-Tracking login screen: show the toggle at the top of the page too
+    const auth = here === 'eye' && document.getElementById('auth');
+    if (auth) {
+      const n2 = nav.cloneNode(true);
+      n2.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50';
+      auth.appendChild(n2);
+    }
     if (!bar) return;
     const sp = bar.querySelector('.spacer');
     sp ? sp.after(nav) : bar.appendChild(nav);
