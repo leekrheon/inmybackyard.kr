@@ -196,6 +196,11 @@ textarea::placeholder{color:var(--muted)}
 .gen-cta b{font-weight:600}.gen-cta small{color:var(--muted);flex-basis:100%}
 .gen-cta button{padding:7px 13px;border-radius:8px;background:var(--text);color:var(--frame,#fff);font-size:13px;font-weight:500}
 .gen-cta button:disabled{opacity:.45;cursor:default}
+.refine-box{flex-basis:100%;display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.refine-box.on{display:flex}
+.refine-box .chip{background:transparent;color:var(--text);border:1px solid var(--line)}
+.refine-box .chip.on{background:var(--text);color:var(--frame,#fff)}
+.refine-box input{flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font-size:13px}
 .pill{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:7px;border:1px solid var(--line);font-size:13px;color:var(--muted);transition:all .3s var(--ease);position:relative}
 .pill:hover{color:var(--text)}
 .pill.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
@@ -940,6 +945,38 @@ function imageButtons(host,ideas){
   row.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{if(busy)return;const x=secs[+bt.dataset.i];
     runImage(`안 ${(x.match(/안\s*(\d+)/)||[])[1]||''} 시안 이미지로 만들어줘`,x.slice(0,3500));});
   host.before(row);
+  refineButtons(row,secs);
+}
+const REFINE_CHIPS=[['clarity','전달력 높이기'],['feasibility','실현성 높이기'],['relevance','렐러번스 강화']];
+function refineButtons(after,secs){
+  const row=document.createElement('div');row.className='gen-cta';
+  row.innerHTML='<span>아쉬운 점이 있으면 <b>다시 다듬기</b></span>'+secs.map((x,i)=>`<button type="button" class="pick" data-i="${i}">안 ${(x.match(/안\s*(\d+)/)||[])[1]||i+1} 다듬기</button>`).join('')
+    +'<div class="refine-box">'+REFINE_CHIPS.map(c=>`<button type="button" class="chip" data-f="${c[0]}">${c[1]}</button>`).join('')
+    +'<input type="text" maxlength="600" placeholder="예: 카피가 길어요 / 설치 장소를 지하철역으로"><button type="button" class="go">다듬기</button></div><small>대화 1회 차감 · 문제와 사물은 유지하고 피드백만 반영해요</small>';
+  let sel=null,focus=null;const box=row.querySelector('.refine-box');
+  row.querySelectorAll('.pick').forEach(bt=>bt.onclick=()=>{sel=+bt.dataset.i;row.querySelectorAll('.pick').forEach(b=>b.style.opacity=b===bt?1:.5);box.classList.add('on');box.querySelector('input').focus();});
+  box.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{focus=focus===c.dataset.f?null:c.dataset.f;box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.f===focus));});
+  const go=()=>{if(busy||sel===null)return;const fb=box.querySelector('input').value.trim();if(!fb&&!focus){toast('어떻게 다듬을지 골라 주세요');return;}
+    const x=secs[sel],n=(x.match(/안\s*(\d+)/)||[])[1]||sel+1;runRefine(`안 ${n} 다시 다듬기: ${fb||REFINE_CHIPS.find(c=>c[0]===focus)[1]}`,x.slice(0,3800),fb,focus);};
+  box.querySelector('.go').onclick=go;box.querySelector('input').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go();};
+  after.after(row);
+}
+async function runRefine(q,idea,feedback,focus){
+  busy=true;cancel=false;send.classList.add('busy');openThread(q);
+  const b=document.createElement('div');b.className='msg bot';
+  b.innerHTML=`<div class="bot-ic thinking"><div class="orb"></div></div><div class="bot-body"><div class="bot-text md">${STATUS('피드백대로 다듬는 중')}</div><div class="actions"></div></div>`;
+  thread.appendChild(b);toBottom();
+  const ic=b.querySelector('.bot-ic'),txt=b.querySelector('.bot-text');
+  try{ctrl=new AbortController();
+    const res=await fetch(API+'/api/ideas/refine',{method:'POST',headers:apiHeaders(true),signal:ctrl.signal,body:JSON.stringify({idea,feedback,focus})});
+    if(!res.ok){let m='';try{m=(await res.json()).detail||''}catch(e){}throw new Error(res.status===429?(m||'오늘 대화 한도를 넘었어요.'):m||`서버 오류 (${res.status})`);}
+    const d=await res.json();ic.classList.replace('thinking','writing');
+    txt.innerHTML=md(d.idea)+`<p class="muted" style="font-size:12px;opacity:.6">${Math.round(d.elapsed_sec)}s · ${Math.round(d.cost_krw)}원</p>`;
+    imageButtons(b.querySelector('.actions'),d.idea);
+    remember(q,'[다듬은 아이디어]\n'+d.idea);
+    setTimeout(()=>ic.classList.remove('writing'),1600);
+  }catch(e){ic.classList.remove('thinking');txt.textContent=(cancel||e.name==='AbortError')?'중지했어요.':`다듬지 못했어요. ${e.message||e}`;}
+  ctrl=null;busy=false;send.classList.remove('busy');toBottom();
 }
 function chatContext(q){
   const prior=chatMsgs.filter(m=>m.role==='user').map(m=>m.content).slice(-4);
