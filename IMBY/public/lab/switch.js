@@ -18,11 +18,22 @@
   }
   const css = `
 @view-transition{navigation:auto}
-::view-transition-old(root){animation:labsw-out .32s ${EASE} both}
-::view-transition-new(root){animation:labsw-in .46s ${EASE} both}
-::view-transition-group(lab-switch){animation-duration:.5s;animation-timing-function:${EASE}}
-@keyframes labsw-out{to{opacity:0;filter:blur(6px);transform:scale(.985)}}
-@keyframes labsw-in{from{opacity:0;filter:blur(6px);transform:scale(1.012)}}
+/* shared shell: the sidebar frame, logo and main panel stay put; only what is inside them changes */
+.app>.side{view-transition-name:lab-side}
+.app>.main{view-transition-name:lab-main}
+.side .lab-brand,.side .brandlogo{view-transition-name:lab-logo}
+::view-transition-group(*){animation-duration:.5s;animation-timing-function:${EASE}}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-old(lab-logo),::view-transition-new(lab-logo){animation:none}
+::view-transition-old(lab-side),::view-transition-old(lab-main){animation:labsw-out .26s ${EASE} both}
+::view-transition-new(lab-side),::view-transition-new(lab-main){animation:labsw-in .5s ${EASE} .06s both}
+::view-transition-old(lab-switch){animation:none;opacity:0}
+::view-transition-new(lab-switch){animation:none}
+@keyframes labsw-out{to{opacity:0;filter:blur(4px);transform:translateY(-6px)}}
+@keyframes labsw-in{from{opacity:0;filter:blur(4px);transform:translateY(8px)}}
+/* arriving with a researcher session: show the app shell at once instead of the login card */
+html.labsw-pre #app.hide{display:flex!important}
+html.labsw-pre #auth{display:none!important}
 html.labsw-leave body{opacity:0;filter:blur(6px);transform:scale(.985);transition:opacity .3s ${EASE},filter .3s ${EASE},transform .3s ${EASE}}
 html.labsw-enter body{animation:labsw-in .5s ${EASE} both}
 .lab-switch{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;
@@ -44,6 +55,17 @@ html.labsw-enter body{animation:labsw-in .5s ${EASE} both}
   // arrival: fade in (fallback path; with View Transitions the browser already animates)
   let from = null; try { from = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {}
   const hasVT = 'onpagereveal' in window;
+  // pre-shown app shell (see head script in /lab/index.html): hand control back once the real auth check decides
+  if (document.documentElement.classList.contains('labsw-pre')) {
+    const drop = () => document.documentElement.classList.remove('labsw-pre');
+    const watch = () => {
+      const els = ['auth', 'app'].map(id => document.getElementById(id)).filter(Boolean);
+      const mo = new MutationObserver(() => { drop(); mo.disconnect(); });
+      els.forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['class'] }));
+    };
+    document.readyState === 'loading' ? addEventListener('DOMContentLoaded', watch) : watch();
+    setTimeout(drop, 4000);
+  }
   if (from && from !== here && !hasVT) {
     document.documentElement.classList.add('labsw-enter');
     setTimeout(() => document.documentElement.classList.remove('labsw-enter'), 600);
@@ -73,11 +95,10 @@ html.labsw-enter body{animation:labsw-in .5s ${EASE} both}
         e.preventDefault();
         try { sessionStorage.setItem(KEY, here); } catch (_) {}
         document.querySelectorAll('.lab-switch').forEach(n => n._place && n._place(a.dataset.k, true));
-        // let the thumb glide, then hand off to the next page
-        setTimeout(() => {
-          if (hasVT) location.href = a.href;
-          else { document.documentElement.classList.add('labsw-leave'); setTimeout(() => { location.href = a.href; }, 280); }
-        }, 260);
+        // View Transitions: go now — the next page keeps gliding the thumb from here.
+        // Otherwise let the thumb glide, fade out, then hand off.
+        if (hasVT) location.href = a.href;
+        else setTimeout(() => { document.documentElement.classList.add('labsw-leave'); setTimeout(() => { location.href = a.href; }, 280); }, 240);
       });
     });
     return nav;
