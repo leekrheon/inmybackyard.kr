@@ -1,40 +1,113 @@
-/* IMBY Lab product switcher: IMFY <-> Eye-Tracking (segmented pill in each app's top bar) */
+/* IMBY Lab product switcher: LOGICAL CREATIVE (IMFY) <-> EYE-TRACKING
+   - segmented pill with a sliding thumb (spring easing)
+   - smooth page change: cross-document View Transitions where supported, otherwise a fade/blur hand-off
+   - the thumb starts where it was on the previous page and glides into place on arrival */
 (function () {
   const here = /\/lab\/imfy\/?/.test(location.pathname) ? 'imfy' : 'eye';
+  const ITEMS = [
+    { k: 'imfy', href: '/lab/imfy/', label: 'LOGICAL CREATIVE' },
+    { k: 'eye', href: '/lab/', label: 'EYE-TRACKING' }
+  ];
+  const EASE = 'cubic-bezier(.22,1,.36,1)';
+  const KEY = 'imby-lab-switch-from';
+
+  if (!document.querySelector('link[data-pretendard]')) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.pretendard = '';
+    l.href = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css';
+    document.head.appendChild(l);
+  }
   const css = `
-.lab-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.18);font:600 12.5px/1 system-ui,-apple-system,'Pretendard',sans-serif;letter-spacing:-.2px;flex:none}
-.lab-switch a{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;color:inherit;opacity:.6;text-decoration:none;transition:background .18s,opacity .18s,box-shadow .18s;white-space:nowrap}
-.lab-switch a:hover{opacity:.9}
-.lab-switch a[aria-current="page"]{opacity:1;background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.14)}
-.lab-switch svg{width:14px;height:14px}
-@media (max-width:560px){.lab-switch a{padding:7px 10px}.lab-switch .ls-t{display:none}}`;
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:labsw-out .32s ${EASE} both}
+::view-transition-new(root){animation:labsw-in .46s ${EASE} both}
+::view-transition-group(lab-switch){animation-duration:.5s;animation-timing-function:${EASE}}
+@keyframes labsw-out{to{opacity:0;filter:blur(6px);transform:scale(.985)}}
+@keyframes labsw-in{from{opacity:0;filter:blur(6px);transform:scale(1.012)}}
+html.labsw-leave body{opacity:0;filter:blur(6px);transform:scale(.985);transition:opacity .3s ${EASE},filter .3s ${EASE},transform .3s ${EASE}}
+html.labsw-enter body{animation:labsw-in .5s ${EASE} both}
+.lab-switch{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;
+  background:rgba(127,127,127,.13);border:1px solid rgba(127,127,127,.2);view-transition-name:lab-switch;flex:none;
+  font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1;
+  -webkit-user-select:none;user-select:none}
+.lab-switch .ls-thumb{position:absolute;top:3px;bottom:3px;left:3px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 4px 14px rgba(0,0,0,.12);
+  transition:transform .55s ${EASE},width .55s ${EASE};will-change:transform}
+.lab-switch.no-anim .ls-thumb{transition:none}
+.lab-switch a{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:999px;color:inherit;
+  text-decoration:none;white-space:nowrap;opacity:.55;transition:opacity .35s ${EASE},color .35s ${EASE}}
+.lab-switch a:hover{opacity:.85}
+.lab-switch a.on{opacity:1;color:#111}
+.lab-switch a:focus-visible{outline:2px solid #2f7bff;outline-offset:2px}
+@media (max-width:560px){.lab-switch{font-size:10.5px}.lab-switch a{padding:8px 11px}}
+@media (prefers-reduced-motion:reduce){.lab-switch .ls-thumb,.lab-switch a{transition:none}html.labsw-leave body{transition:none}::view-transition-old(root),::view-transition-new(root){animation:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-  const ic = {
-    imfy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
-    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
-  };
-  const nav = document.createElement('nav');
-  nav.className = 'lab-switch'; nav.setAttribute('aria-label', 'Lab 도구 전환');
-  nav.innerHTML =
-    `<a href="/lab/imfy/" ${here === 'imfy' ? 'aria-current="page"' : ''}>${ic.imfy}<span>IMFY</span></a>` +
-    `<a href="/lab/" ${here === 'eye' ? 'aria-current="page"' : ''}>${ic.eye}<span>Eye<span class="ls-t">-Tracking</span></span></a>`;
-  // keyboard: Ctrl/Cmd + . toggles between the two tools
+
+  // arrival: fade in (fallback path; with View Transitions the browser already animates)
+  let from = null; try { from = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {}
+  const hasVT = 'onpagereveal' in window;
+  if (from && from !== here && !hasVT) {
+    document.documentElement.classList.add('labsw-enter');
+    setTimeout(() => document.documentElement.classList.remove('labsw-enter'), 600);
+  }
+
+  function build() {
+    const nav = document.createElement('nav');
+    nav.className = 'lab-switch'; nav.setAttribute('aria-label', 'Lab 도구 전환');
+    nav.innerHTML = '<span class="ls-thumb" aria-hidden="true"></span>' + ITEMS.map(i =>
+      `<a href="${i.href}" data-k="${i.k}"${i.k === here ? ' aria-current="page"' : ''}>${i.label}</a>`).join('');
+    const thumb = nav.querySelector('.ls-thumb');
+    const place = (k, anim) => {
+      const a = nav.querySelector(`a[data-k="${k}"]`); if (!a || !a.offsetWidth) return;
+      nav.classList.toggle('no-anim', !anim);
+      thumb.style.width = a.offsetWidth + 'px';
+      thumb.style.transform = `translateX(${a.offsetLeft - 3}px)`;
+      nav.querySelectorAll('a').forEach(x => x.classList.toggle('on', x.dataset.k === k));
+    };
+    nav._place = place;
+    nav.querySelectorAll('a').forEach(a => {
+      a.addEventListener('pointerenter', () => { // warm the next page so the switch feels instant
+        if (a.dataset.k === here || document.querySelector(`link[rel=prefetch][href="${a.href}"]`)) return;
+        const p = document.createElement('link'); p.rel = 'prefetch'; p.href = a.href; document.head.appendChild(p);
+      }, { once: true });
+      a.addEventListener('click', e => {
+        if (a.dataset.k === here || e.metaKey || e.ctrlKey || e.shiftKey || e.button) { if (a.dataset.k === here) e.preventDefault(); return; }
+        e.preventDefault();
+        try { sessionStorage.setItem(KEY, here); } catch (_) {}
+        document.querySelectorAll('.lab-switch').forEach(n => n._place && n._place(a.dataset.k, true));
+        // let the thumb glide, then hand off to the next page
+        setTimeout(() => {
+          if (hasVT) location.href = a.href;
+          else { document.documentElement.classList.add('labsw-leave'); setTimeout(() => { location.href = a.href; }, 280); }
+        }, 260);
+      });
+    });
+    return nav;
+  }
+
   addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); nav.querySelector('a:not([aria-current])').click(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); const n = document.querySelector('.lab-switch'); n && n.querySelector('a:not([aria-current])').click(); }
   });
+  // back/forward cache restore: undo the leave fade
+  addEventListener('pageshow', e => { if (e.persisted) { document.documentElement.classList.remove('labsw-leave'); document.querySelectorAll('.lab-switch').forEach(n => n._place(here, false)); } });
+
+  const mounted = [];
   const mount = () => {
     const bar = document.querySelector(here === 'imfy' ? '.topbar' : '.main > .top');
-    // Eye-Tracking login screen: show the toggle at the top of the page too
     const auth = here === 'eye' && document.getElementById('auth');
     if (auth) {
-      const n2 = nav.cloneNode(true);
-      n2.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50';
-      auth.appendChild(n2);
+      const n2 = build(); n2.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;view-transition-name:none';
+      auth.appendChild(n2); mounted.push(n2);
     }
-    if (!bar) return;
-    const sp = bar.querySelector('.spacer');
-    sp ? sp.after(nav) : bar.appendChild(nav);
+    if (bar) { const n = build(); const sp = bar.querySelector('.spacer'); sp ? sp.after(n) : bar.appendChild(n); mounted.push(n); }
+    const start = () => mounted.forEach(n => {
+      n._place(from && from !== here ? from : here, false);
+      requestAnimationFrame(() => requestAnimationFrame(() => n._place(here, true)));
+    });
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+    // panels shown later (login -> app) need the thumb measured again
+    // (only while the thumb was never measured, so it doesn't cut the arrival glide)
+    if ('ResizeObserver' in window) mounted.forEach(n => new ResizeObserver(() => {
+      const t = n.querySelector('.ls-thumb'); if (!t.style.width) n._place(here, false);
+    }).observe(n));
   };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', mount) : mount();
-  window.IMBY_LAB_SWITCH = nav;
 })();
