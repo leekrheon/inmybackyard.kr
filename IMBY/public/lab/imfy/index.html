@@ -1025,6 +1025,7 @@ async function runChat(q){
       const c=d&&d.choices&&d.choices[0]&&d.choices[0].delta&&d.choices[0].delta.content;
       if(c){acc+=c;paint();}
     });
+    if(error&&/refused/.test(error)) error='AI 안전 필터가 이 요청을 거절했어요. 표현을 조금 바꿔 다시 시도해 주세요. ('+error+')';
     if(error) throw new Error(error);
     if(!acc.trim()) throw new Error('응답을 받지 못했어요');
   }catch(e){
@@ -1088,6 +1089,7 @@ async function runCampaign(q){
       else if(ev==='result') result=d;
       else if(ev==='error') error=d.message||'오류';
     });
+    if(error&&/refused/.test(error)) error='AI 안전 필터가 이 요청을 거절했어요. 표현을 조금 바꿔 다시 시도해 주세요. ('+error+')';
     if(error) throw new Error(error);
     if(!result) throw new Error('결과를 받지 못했어요');
     finish('ok');
