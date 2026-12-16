@@ -9,11 +9,16 @@
       "source": "/lab/imfy",
       "destination": "/lab/imfy/",
       "permanent": true
+    },
+    {
+      "source": "/lab/opinion",
+      "destination": "/lab/opinion/",
+      "permanent": true
     }
   ],
   "rewrites": [
     {
-      "source": "/((?!lab/|lab$|media/|assets/|favicon.svg|og-image.jpg).*)",
+      "source": "/((?!api/|lab/|lab$|media/|assets/|favicon.svg|og-image.jpg).*)",
       "destination": "/index.html"
     }
   ],
