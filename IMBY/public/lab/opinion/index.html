@@ -49,9 +49,9 @@
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
 :root{
-  --black:#000000;--white:#ffffff;--yellow:#ffffff;--green:#4cb782;--red:#eb5757;
-  --g1:#111111;--g2:#1c1c1c;--g3:#2a2a2a;--g4:#737373;--g5:#a6a6a6;--g6:#cfcfcf;
-  --r:14px;--rs:8px;--ease:cubic-bezier(.22,1,.36,1);
+  --black:#0a0a0a;--white:#ffffff;--yellow:#ffffff;--green:#22c55e;--red:#ef4444;
+  --g1:#161616;--g2:#242424;--g3:#3a3a3a;--g4:#555555;--g5:#888888;--g6:#b0b0b0;
+  --r:16px;--rs:10px;--ease:cubic-bezier(.22,1,.36,1);
   --f:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --ls-tight:-0.035em;--ls-mid:-0.02em;--ls-base:-0.01em
 }
@@ -200,7 +200,7 @@ html{
 }
 .ls-inp::placeholder{color:var(--g4);letter-spacing:.5px;font-size:13px}
 .ls-inp:focus{border-color:var(--g4);box-shadow:0 0 0 3px rgba(255,255,255,.05);background:var(--g1)}
-.ls-inp.err{border-color:#d64a4a!important;animation:shake .38s ease}
+.ls-inp.err{border-color:#e04545!important;animation:shake .38s ease}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .ls-enter{
   position:absolute;right:0;top:0;bottom:0;width:50px;
@@ -380,7 +380,7 @@ html{
   bottom:0;left:220px;right:0;
   z-index:50;
   padding:0 40px 0;
-  background:rgba(0,0,0,.55);
+  background:rgba(10,10,10,.55);
   backdrop-filter:blur(24px) saturate(160%);
   -webkit-backdrop-filter:blur(24px) saturate(160%);
   border-top:none;
@@ -395,7 +395,7 @@ html{
   left:0;right:0;
   bottom:100%;
   height:90px;
-  background:linear-gradient(to bottom, transparent, rgba(0,0,0,.55));
+  background:linear-gradient(to bottom, transparent, rgba(10,10,10,.55));
   backdrop-filter:blur(24px) saturate(160%);
   -webkit-backdrop-filter:blur(24px) saturate(160%);
   -webkit-mask-image:linear-gradient(to bottom, transparent, black);
@@ -432,7 +432,7 @@ html{
 @keyframes spinR{to{transform:rotate(360deg)}}
 
 /* ERROR / PROGRESS */
-#errBox{display:none;font-size:13px;color:#eb5757;border:1px solid rgba(235,87,87,.2);background:rgba(235,87,87,.05);border-radius:var(--rs);padding:14px 18px;margin-bottom:24px}
+#errBox{display:none;font-size:13px;color:#ee5555;border:1px solid rgba(238,85,85,.2);background:rgba(238,85,85,.05);border-radius:var(--rs);padding:14px 18px;margin-bottom:24px}
 #progSec{display:none;margin-bottom:40px;background:#1c1c1c;border-radius:14px;padding:20px 24px}
 .prog-top{display:flex;justify-content:space-between;margin-bottom:10px}
 .prog-msg{font-size:13px;color:var(--g5)}
@@ -492,7 +492,7 @@ html{
 .vs-body{flex:1;min-width:0}
 .vs-txt{font-size:13px;color:var(--white);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vs-txt .hl-word{
-  background:rgba(235,87,87,.25);color:#f08a8a;
+  background:rgba(238,85,85,.25);color:#ff8888;
   border-radius:3px;padding:0 2px;font-weight:700;
 }
 .vs-meta{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
@@ -653,8 +653,8 @@ html{
 .tl-meta{display:flex;align-items:center;gap:10px}
 .tl-likes{font-size:11px;font-weight:700;color:var(--yellow)}
 .sb{font-size:10px;font-weight:700;letter-spacing:.3px;padding:3px 10px;border-radius:99px}
-.sb.Positive{background:rgba(76,183,130,.12);color:var(--green)}
-.sb.Negative{background:rgba(235,87,87,.12);color:var(--red)}
+.sb.Positive{background:rgba(34,197,94,.12);color:var(--green)}
+.sb.Negative{background:rgba(239,68,68,.12);color:var(--red)}
 .sb.Neutral{background:var(--g2);color:var(--g5)}
 
 /* WORDCLOUD */
@@ -744,14 +744,14 @@ html{
   bottom:96px; /* 검색창 높이 ~90px + 여백 */
   left:50%;transform:translateX(-50%) translateY(10px);
   background:rgba(16,16,16,0.96);
-  border:1px solid rgba(235,87,87,.5);
+  border:1px solid rgba(239,68,68,.5);
   border-radius:99px;
   padding:10px 20px 10px 16px;
   display:flex;align-items:center;gap:10px;
   font-size:13px;color:var(--white);z-index:999;
   opacity:0;pointer-events:none;
   transition:opacity .28s,transform .32s cubic-bezier(.16,1,.3,1);
-  box-shadow:0 4px 24px rgba(235,87,87,.18);
+  box-shadow:0 4px 24px rgba(239,68,68,.18);
   white-space:nowrap;
   backdrop-filter:blur(8px);
   -webkit-backdrop-filter:blur(8px);
@@ -867,8 +867,8 @@ html{
 .hp-item-date{font-size:10px;color:var(--g4)}
 .hp-item-cnt{font-size:10px;font-weight:700;background:rgba(255,255,255,.08);color:var(--yellow);border-radius:99px;padding:2px 8px;}
 .hp-item-sent{font-size:10px;font-weight:600;border-radius:99px;padding:2px 8px;}
-.hp-item-sent.pos{background:rgba(76,183,130,.1);color:var(--green)}
-.hp-item-sent.neg{background:rgba(235,87,87,.1);color:var(--red)}
+.hp-item-sent.pos{background:rgba(34,197,94,.1);color:var(--green)}
+.hp-item-sent.neg{background:rgba(239,68,68,.1);color:var(--red)}
 .hp-item-sent.neu{background:var(--g2);color:var(--g5)}
 .hp-arrow{color:var(--g3);flex-shrink:0;transition:color .15s,transform .15s}
 .hp-item:hover .hp-arrow{color:var(--g5);transform:translateX(3px)}
@@ -883,7 +883,7 @@ html{
   font-family:inherit;font-size:12px;font-weight:700;color:var(--g4);
   cursor:pointer;transition:all .18s;
 }
-.hp-clear-btn:hover{border-color:var(--red);color:var(--red);background:rgba(235,87,87,.05)}
+.hp-clear-btn:hover{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.05)}
 
 /* ── TIMESERIES ── */
 .ts-section{
@@ -980,8 +980,8 @@ html{
 .tsbp-likes{font-size:11px;color:var(--g5)}
 .tsbp-likes strong{color:var(--yellow)}
 .tsbp-sent{font-size:10px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:99px}
-.tsbp-sent.Positive{background:rgba(76,183,130,.12);color:var(--green)}
-.tsbp-sent.Negative{background:rgba(235,87,87,.12);color:var(--red)}
+.tsbp-sent.Positive{background:rgba(34,197,94,.12);color:var(--green)}
+.tsbp-sent.Negative{background:rgba(239,68,68,.12);color:var(--red)}
 .tsbp-sent.Neutral{background:var(--g2);color:var(--g5)}
 .tsbp-time{font-size:10px;color:var(--g4);margin-left:auto}
 .tsbp-empty{padding:28px;text-align:center;font-size:13px;color:var(--g4)}
@@ -1272,7 +1272,7 @@ html{
     right:0 !important;
     z-index:50 !important;
     padding:0 0 env(safe-area-inset-bottom,0) !important;
-    background:rgba(0,0,0,.7) !important;
+    background:rgba(10,10,10,.7) !important;
     backdrop-filter:blur(24px) saturate(160%) !important;
     -webkit-backdrop-filter:blur(24px) saturate(160%) !important;
     border-radius:0 !important;
@@ -1549,7 +1549,7 @@ html{
   #sbOptRow{background:rgba(28,28,28,.4) !important;}
   #mobileTopBar{
     border-bottom:none !important;
-    background:rgba(0,0,0,.95) !important;
+    background:rgba(10,10,10,.95) !important;
     backdrop-filter:blur(12px) !important;
     -webkit-backdrop-filter:blur(12px) !important;
   }
@@ -1796,52 +1796,12 @@ html{
 .ob-done:hover{background:#d9d9d9}
 
 /* ==========================================================
-   IMBY Lab layer — inmybackyard.kr 디자인 규칙 적용
-   흑백 모노톤 · 포인트 색 없음 · Pretendard 1종 · 자간 3단계
+   IMBY Lab layer — 원본 Opinion UI 유지, 포인트 색만 IMBY 흑백(노랑 → 흰색)
    ========================================================== */
-html,body{background:#000}
 body,button,input,select,textarea{font-family:var(--f)}
-body{letter-spacing:var(--ls-base);word-break:keep-all;overflow-wrap:anywhere}
 ::selection{background:#fff;color:#000}
-:focus-visible{outline:1px solid #fff;outline-offset:3px}
-h1,h2,h3,[class*="title"],[class*="-hdr"],[class*="greeting"]{letter-spacing:var(--ls-mid)}
-.ip-title,.ip-greeting,.ls-title,.sub-hdr-title,.ck-welcome{letter-spacing:var(--ls-tight)}
-[class*="-lbl"],[class*="label"],.page-nav-lbl,.sidebar-section-lbl{letter-spacing:.06em}
-/* buttons: IMBY pill */
-.ip-go-btn,.ob-next,.ob-done,.ob-skip,.terms-close-btn,.hp-clear-btn,.sub-back-btn,.menu-btn{border-radius:999px!important}
-.ip-go-btn,.ob-next,.ob-done,.terms-close-btn{background:#fff!important;color:#000!important;border:1px solid #fff!important;font-weight:600;transition:background .25s var(--ease),color .25s var(--ease)}
-.ip-go-btn:hover,.ob-next:hover,.ob-done:hover,.terms-close-btn:hover{background:transparent!important;color:#fff!important}
-/* segmented tabs: IMBY .seg (flat, square) */
-.terms-tab,.cnt-btn{border-radius:0!important}
-.terms-tab.active,.cnt-btn.active{background:#fff!important;color:#000!important;border-color:#fff!important}
-/* panels */
-.app-sidebar{background:#000!important;border-right:1px solid var(--g3)!important}
-.sidebar-logo,.sub-hdr{border-color:var(--g3)!important}
-.sidebar-item.active,.sidebar-item.on{background:#fff!important;color:#000!important}
-#lockScreen,#introPage,#checkOverlay{background:#000!important}
-.ls-slider{background:#0a0a0a;box-shadow:none;border:1px solid var(--g2)}
-mark{background:#fff!important;color:#000!important}
-
-/* IMBY wordmark */
-.op-wm{display:inline-flex;flex-direction:column;align-items:flex-start;gap:.5em;color:#fff;line-height:1}
-.op-wm b{font-weight:800;letter-spacing:-0.045em;font-size:1em}
-.op-wm small{font-size:max(10px,.2em);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--g4)}
-.op-wm--lock{font-size:56px;margin:0 auto;align-items:center}
-.op-wm--intro{font-size:44px;margin-bottom:44px;align-items:center;animation:aiUp .5s ease both}
-.op-wm--side{font-size:24px;gap:6px}
-/* lock screen: IMBY geometry */
-.ls-login-card{border-radius:6px!important;background:#0a0a0a!important;border:1px solid var(--g2)!important;box-shadow:none!important}
-.ls-slider{border-radius:4px!important}
-.ls-mode-btn,.ls-submit-btn,.ls-key-back{border-radius:999px!important;box-shadow:none!important;transform:none!important;font-weight:600!important;letter-spacing:0!important}
-.ls-mode-btn.yellow,.ls-submit-btn{background:#fff!important;color:#000!important;border:1px solid #fff!important}
-.ls-mode-btn.yellow:hover,.ls-submit-btn:hover{background:transparent!important;color:#fff!important}
-.ls-mode-btn.gray{background:transparent!important;color:#fff!important;border:1px solid var(--g3)!important}
-.ls-mode-btn.gray:hover{border-color:#fff!important}
-.ls-arrow{border-radius:50%}
-#floatingSearchBar #searchBarWrap{border-radius:6px!important}
 /* lab switcher slot (switch.js) */
 .op-switch-slot{position:fixed;top:16px;right:20px;z-index:950;color:#fff}
-.op-switch-slot .lab-switch{view-transition-name:lab-switch}
 @media (min-width:769px){body:has(#mainApp.on) .app-content{padding-top:56px}}
 @media (max-width:768px){body:has(#mainApp.on) .op-switch-slot{display:none}.op-switch-slot{left:0;right:0;display:flex;justify-content:center}}
 </style>
@@ -1852,8 +1812,8 @@ mark{background:#fff!important;color:#000!important}
 
 <!-- INTRO PAGE -->
 <div id="introPage">
-  <div class="op-wm op-wm--intro" role="img" aria-label="OPINION, IMBY Lab"><b>OPINION</b><small>IMBY Lab</small></div>
-  <div class="ip-brand" style="display:none">OPINION · IMBY Lab</div>
+  <img src="media/logo.png" alt="Opinion" style="height:52px;width:auto;margin-bottom:44px;animation:aiUp .5s ease both" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+  <div class="ip-brand" style="display:none">Opinion by IMBY</div>
   <div class="ip-greeting">어떤 영상의 분석이 필요하신가요?</div>
   <div class="ip-title" style="font-size:26px">Youtube 링크를 입력해주세요.</div>
   <div class="ip-form">
@@ -1881,8 +1841,8 @@ mark{background:#fff!important;color:#000!important}
 <!-- 경고 팝업 (검색창 위) -->
 <div id="warnToast">
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0">
-    <path d="M8 1L1 14h14L8 1z" stroke="#eb5757" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
-    <path d="M8 6v3.5M8 11v.5" stroke="#eb5757" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M8 1L1 14h14L8 1z" stroke="#ef4444" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+    <path d="M8 6v3.5M8 11v.5" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round"/>
   </svg>
   <span>API가 과도하게 소모될 수 있어요! 정밀 분석이 필요하신 게 맞죠?</span>
 </div>
@@ -2082,7 +2042,7 @@ mark{background:#fff!important;color:#000!important}
     <div class="ls-login-card">
       <!-- 로고 -->
       <div class="ls-logo-area" style="margin-bottom:28px">
-        <div class="op-wm op-wm--lock" role="img" aria-label="OPINION, IMBY Lab"><b>OPINION</b><small>IMBY Lab</small></div>
+        <img class="ls-logo-big" src="media/logo.png" alt="Opinion" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
         <div class="ls-logo-txt" style="display:none">Opinion</div>
       </div>
 
@@ -2100,7 +2060,7 @@ mark{background:#fff!important;color:#000!important}
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><line x1="11.5" y1="11.5" x2="21" y2="3"/><line x1="19" y1="5" x2="21" y2="7"/><line x1="16" y1="8" x2="18" y2="10"/></svg>
           Continue With API
         </button>
-        <div id="lsGuestQuickHint" style="font-size:11px;margin-top:-8px;text-align:center;min-height:14px;color:#eb5757;line-height:1.5"></div>
+        <div id="lsGuestQuickHint" style="font-size:11px;margin-top:-8px;text-align:center;min-height:14px;color:#ef4444;line-height:1.5"></div>
 
         <!-- 구분선 -->
         <div style="display:flex;align-items:center;gap:10px;width:100%;margin:2px 0">
@@ -2159,7 +2119,7 @@ mark{background:#fff!important;color:#000!important}
         <button class="ls-mode-btn yellow" style="width:100%;font-size:15px" onclick="tryGuestUnlock()">
           지금 바로 시작하기
         </button>
-        <div id="lsGuestHint" style="font-size:12px;margin-top:12px;text-align:center;min-height:18px;color:#eb5757"></div>
+        <div id="lsGuestHint" style="font-size:12px;margin-top:12px;text-align:center;min-height:18px;color:#ef4444"></div>
       </div>
 
       <!-- ④ IMBY MEMBERS 코드 입력 패널 -->
@@ -2186,7 +2146,7 @@ mark{background:#fff!important;color:#000!important}
         <button class="ls-submit-btn" id="lsMembersBtn" onclick="tryMembersUnlock()">
           시작하기
         </button>
-        <div id="lsMembersHint" style="font-size:12px;margin-top:12px;text-align:center;min-height:18px;color:#eb5757"></div>
+        <div id="lsMembersHint" style="font-size:12px;margin-top:12px;text-align:center;min-height:18px;color:#ef4444"></div>
       </div>
 
     </div><!-- /.ls-login-card -->
@@ -2234,7 +2194,7 @@ mark{background:#fff!important;color:#000!important}
 <!-- ══ LEFT SIDEBAR ══ -->
   <aside class="app-sidebar" id="appSidebar">
     <div class="sidebar-logo">
-      <div class="op-wm op-wm--side" role="img" aria-label="OPINION, IMBY Lab"><b>OPINION</b><small>IMBY Lab</small></div>
+      <img class="sidebar-logo-img" src="media/logo.png" alt="Opinion" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
       <span class="sidebar-logo-txt" style="display:none">Opinion</span>
       <!-- 모바일 닫기 버튼 (사이드바 내부) -->
       <button class="sidebar-close-btn" id="sidebarCloseBtn" onclick="closeMobileSidebar()" aria-label="닫기" style="display:none">
@@ -2352,8 +2312,8 @@ mark{background:#fff!important;color:#000!important}
           <button class="cnt-btn active" data-val="500" onclick="setCnt(this)">500</button>
           <button class="cnt-btn" data-val="1000" onclick="setCnt(this)">1000</button>
           <button class="cnt-btn" data-val="1500" onclick="setCnt(this)">1500</button>
-          <button class="cnt-btn cnt-btn-danger" id="btn3500_old" data-val="3500" onclick="setCnt(this)" style="color:#eb5757">3500</button>
-          <button class="cnt-btn cnt-btn-danger" id="btn5000_old" data-val="5000" onclick="setCnt(this)" style="color:#eb5757;display:none">5000</button>
+          <button class="cnt-btn cnt-btn-danger" id="btn3500_old" data-val="3500" onclick="setCnt(this)" style="color:#ef4444">3500</button>
+          <button class="cnt-btn cnt-btn-danger" id="btn5000_old" data-val="5000" onclick="setCnt(this)" style="color:#ef4444;display:none">5000</button>
         </div>
         <div id="sbDivider1_old"></div>
         <div id="sbOrderGroup_old">
@@ -2495,15 +2455,15 @@ mark{background:#fff!important;color:#000!important}
           <div class="stat-big-num" id="sN" style="color:var(--white)">0</div>
           <div class="stat-desc">분석에 사용된 전체 댓글 수</div>
         </div>
-        <div class="bubble-card fu" style="animation-delay:.08s;background:rgba(76,183,130,.12)">
-          <div class="stat-lbl" style="color:rgba(76,183,130,.6)">긍정</div>
+        <div class="bubble-card fu" style="animation-delay:.08s;background:rgba(34,197,94,.12)">
+          <div class="stat-lbl" style="color:rgba(34,197,94,.6)">긍정</div>
           <div class="stat-big-num" id="sP" style="color:var(--green)">0</div>
-          <div class="stat-desc" id="sPpct" style="color:rgba(76,183,130,.5)">—</div>
+          <div class="stat-desc" id="sPpct" style="color:rgba(34,197,94,.5)">—</div>
         </div>
-        <div class="bubble-card fu" style="animation-delay:.12s;background:rgba(235,87,87,.08)">
-          <div class="stat-lbl" style="color:rgba(235,87,87,.5)">부정</div>
+        <div class="bubble-card fu" style="animation-delay:.12s;background:rgba(239,68,68,.08)">
+          <div class="stat-lbl" style="color:rgba(239,68,68,.5)">부정</div>
           <div class="stat-big-num" id="sG" style="color:var(--red)">0</div>
-          <div class="stat-desc" id="sGpct" style="color:rgba(235,87,87,.4)">—</div>
+          <div class="stat-desc" id="sGpct" style="color:rgba(239,68,68,.4)">—</div>
         </div>
         <div class="bubble-card fu" style="animation-delay:.16s">
           <div class="stat-lbl">중립</div>
@@ -2654,8 +2614,8 @@ mark{background:#fff!important;color:#000!important}
           <button class="cnt-btn active" data-val="500" onclick="setCnt(this)">500</button>
           <button class="cnt-btn" data-val="1000" onclick="setCnt(this)">1000</button>
           <button class="cnt-btn" data-val="1500" onclick="setCnt(this)">1500</button>
-          <button class="cnt-btn cnt-btn-danger" id="btn3500" data-val="3500" onclick="setCnt(this)" style="color:#eb5757">3500</button>
-          <button class="cnt-btn cnt-btn-danger" id="btn5000" data-val="5000" onclick="setCnt(this)" style="color:#eb5757;display:none">5000</button>
+          <button class="cnt-btn cnt-btn-danger" id="btn3500" data-val="3500" onclick="setCnt(this)" style="color:#ef4444">3500</button>
+          <button class="cnt-btn cnt-btn-danger" id="btn5000" data-val="5000" onclick="setCnt(this)" style="color:#ef4444;display:none">5000</button>
         </div>
         <div id="sbDivider1"></div>
         <div id="sbOrderGroup">
@@ -3023,7 +2983,7 @@ async function tryUnlock(){
     const data=await res.json();
     if(!res.ok||data.error){
       shakeInput();
-      if(hint){hint.textContent='❌ 유효하지 않은 API KEY입니다. 다시 입력해주세요.';hint.style.color='#eb5757';}
+      if(hint){hint.textContent='❌ 유효하지 않은 API KEY입니다. 다시 입력해주세요.';hint.style.color='#ef4444';}
       if(btn){btn.disabled=false;btn.innerHTML='시작하기';}
       if(inp){inp.disabled=false;inp.focus();inp.select();}
       return;
@@ -3060,8 +3020,8 @@ function doUnlock(){
     if(cntSel) cntSel.value='500';
   } else if(_lsCurrentMode==='members'){
     // 멤버: 3500 보임, 5000 보임 (둘 다 빨간색)
-    if(btn3500){btn3500.style.display='';btn3500.style.color='#eb5757';}
-    if(btn5000){btn5000.style.display='';btn5000.style.color='#eb5757';}
+    if(btn3500){btn3500.style.display='';btn3500.style.color='#ef4444';}
+    if(btn5000){btn5000.style.display='';btn5000.style.color='#ef4444';}
   } else {
     // 일반 API KEY: 3500 보임, 5000 숨김
     if(btn3500) btn3500.style.display='';
@@ -3810,11 +3770,11 @@ function renderIndicatorList(pos,neg,neu,n,data){
     items=[
       {label:'댓글당 평균 좋아요',value:avg+'개',color:'var(--yellow)',bg:'rgba(255,255,255,.08)',icon:svgPulse},
       {label:'좋아요 있는 댓글',value:withL.toLocaleString()+' ('+pct(withL,n)+'%)',color:'var(--g6)',bg:'var(--g2)',icon:svgThumbUp},
-      {label:'긍정 댓글 좋아요',value:posLikes.toLocaleString()+' ('+posLikeRatio+'%)',color:'var(--green)',bg:'rgba(76,183,130,.1)',icon:svgThumbUp},
-      {label:'부정 댓글 최다 좋아요',value:mxNeg?mxNeg.likes.toLocaleString()+'개':'—',color:'var(--red)',bg:'rgba(235,87,87,.1)',icon:svgThumbDown},
+      {label:'긍정 댓글 좋아요',value:posLikes.toLocaleString()+' ('+posLikeRatio+'%)',color:'var(--green)',bg:'rgba(34,197,94,.1)',icon:svgThumbUp},
+      {label:'부정 댓글 최다 좋아요',value:mxNeg?mxNeg.likes.toLocaleString()+'개':'—',color:'var(--red)',bg:'rgba(239,68,68,.1)',icon:svgThumbDown},
       {label:'평균 댓글 길이',value:avgLen+'자',color:'var(--g5)',bg:'var(--g2)',icon:svgMinus},
-      {label:'긍정 비율',value:pp+'%',color:'var(--green)',bg:'rgba(76,183,130,.1)',icon:svgThumbUp},
-      {label:'부정 비율',value:np+'%',color:'var(--red)',bg:'rgba(235,87,87,.1)',icon:svgThumbDown},
+      {label:'긍정 비율',value:pp+'%',color:'var(--green)',bg:'rgba(34,197,94,.1)',icon:svgThumbUp},
+      {label:'부정 비율',value:np+'%',color:'var(--red)',bg:'rgba(239,68,68,.1)',icon:svgThumbDown},
       {label:'중립 비율',value:up+'%',color:'var(--g5)',bg:'var(--g2)',icon:svgMinus},
     ];
   } else {
@@ -3826,10 +3786,10 @@ function renderIndicatorList(pos,neg,neu,n,data){
     const svgHeart=`<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 13.5S2 9.5 2 5.5a3 3 0 015-2.2A3 3 0 0114 5.5c0 4-6 8-6 8z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const svgStar=`<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 2l1.8 3.6L14 6.3l-3 2.9.7 4.1L8 11.2 4.3 13.3l.7-4.1L2 6.3l4.2-.7z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     items=[
-      {label:'긍정 비율',value:pp+'%',color:'var(--green)',bg:'rgba(76,183,130,.1)',icon:svgThumbUp},
-      {label:'부정 비율',value:np+'%',color:'var(--red)',bg:'rgba(235,87,87,.1)',icon:svgThumbDown},
+      {label:'긍정 비율',value:pp+'%',color:'var(--green)',bg:'rgba(34,197,94,.1)',icon:svgThumbUp},
+      {label:'부정 비율',value:np+'%',color:'var(--red)',bg:'rgba(239,68,68,.1)',icon:svgThumbDown},
       {label:'중립 비율',value:up+'%',color:'var(--g5)',bg:'var(--g2)',icon:svgMinus},
-      {label:'좋아요 반응률',value:engRate+'%',color:engRate>30?'var(--green)':'var(--g5)',bg:engRate>30?'rgba(76,183,130,.1)':'var(--g2)',icon:svgHeart},
+      {label:'좋아요 반응률',value:engRate+'%',color:engRate>30?'var(--green)':'var(--g5)',bg:engRate>30?'rgba(34,197,94,.1)':'var(--g2)',icon:svgHeart},
       {label:'총 좋아요',value:totalLikes.toLocaleString()+'개',color:'var(--yellow)',bg:'rgba(255,255,255,.08)',icon:svgStar},
     ];
   }
@@ -4423,13 +4383,13 @@ function setCnt(btn){
     if(b.id==='orderBtnRel'||b.id==='orderBtnTime')return;
     b.classList.remove('active');
     // 3500·5000 버튼은 active 여부와 무관하게 빨간색 유지
-    if(parseInt(b.dataset.val)===3500||parseInt(b.dataset.val)===5000) b.style.color='#eb5757';
+    if(parseInt(b.dataset.val)===3500||parseInt(b.dataset.val)===5000) b.style.color='#ef4444';
     else b.style.color='';
   });
   btn.classList.add('active');
   _selectedCnt=parseInt(btn.dataset.val);
   if(_selectedCnt===3500||_selectedCnt===5000){
-    btn.style.color='#eb5757';
+    btn.style.color='#ef4444';
     const t=document.getElementById('warnToast');
     t.classList.add('show');
     clearTimeout(window._warnTimer);
@@ -4750,9 +4710,9 @@ function drawHourChart(labels,counts,sents){
 
     ctx.fillStyle='rgba(58,58,58,.8)';
     ctx.beginPath();roundRect(ctx,x,y,bw,neuH,3);ctx.fill();
-    ctx.fillStyle='rgba(235,87,87,.75)';
+    ctx.fillStyle='rgba(239,68,68,.75)';
     ctx.beginPath();roundRect(ctx,x,y+neuH,bw,negH,0);ctx.fill();
-    ctx.fillStyle='rgba(76,183,130,.8)';
+    ctx.fillStyle='rgba(34,197,94,.8)';
     ctx.beginPath();roundRect(ctx,x,y+neuH+negH,bw,posH,0);ctx.fill();
 
     // 인기 시점 — 막대 전체에 노란 테두리
@@ -4800,8 +4760,8 @@ function drawSentChart(labels,sents,filter){
   ctx.clearRect(0,0,W,H);
 
   const series=[];
-  if(filter==='all'||filter==='pos') series.push({key:'pos',color:'#4cb782',label:'긍정'});
-  if(filter==='all'||filter==='neg') series.push({key:'neg',color:'#eb5757',label:'부정'});
+  if(filter==='all'||filter==='pos') series.push({key:'pos',color:'#22c55e',label:'긍정'});
+  if(filter==='all'||filter==='neg') series.push({key:'neg',color:'#ef4444',label:'부정'});
   if(filter==='all'||filter==='neu') series.push({key:'neu',color:'#555555',label:'중립'});
 
   // 그리드
@@ -4875,7 +4835,7 @@ function hexToRgba(hex,a){
   const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
   return `rgba(${r},${g},${b},${a})`;
 }
-const var_black='#000000';
+const var_black='#0a0a0a';
 
 function roundRect(ctx,x,y,w,h,r){
   if(h<=0){h=0.5}
@@ -5617,14 +5577,14 @@ function showDashboard(){
 .terms-alert p strong{color:var(--yellow)}
 .terms-green-box{
   display:flex;align-items:flex-start;gap:10px;
-  background:rgba(76,183,130,.07);border:1px solid rgba(76,183,130,.2);
+  background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2);
   border-radius:10px;padding:13px 16px;margin-bottom:16px;
 }
 .terms-green-box p{font-size:12px;color:var(--g6);line-height:1.8;margin:0}
 .terms-green-box p strong{color:var(--green)}
 .terms-red-box{
   display:flex;align-items:flex-start;gap:10px;
-  background:rgba(235,87,87,.07);border:1px solid rgba(235,87,87,.18);
+  background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);
   border-radius:10px;padding:13px 16px;margin-bottom:16px;
 }
 .terms-red-box p{font-size:12px;color:var(--g6);line-height:1.8;margin:0}
@@ -5658,7 +5618,7 @@ function showDashboard(){
         </div>
         <div>
           <div class="terms-hdr-title">이용약관 및 개인정보 처리방침</div>
-          <div class="terms-hdr-sub">OPINION · IMBY Lab · 최종 수정 2026년 4월</div>
+          <div class="terms-hdr-sub">Opinion by IMBY · 최종 수정 2026년 4월</div>
         </div>
       </div>
       <button class="terms-close" onclick="closeTermsModal()">
@@ -5683,7 +5643,7 @@ function showDashboard(){
         </div>
 
         <div class="terms-h1">제1조 서비스 개요</div>
-        <div class="terms-p">Opinion(이하 '서비스')은 YouTube 영상의 댓글을 수집·분석하여 여론 동향을 시각화하는 웹 서비스입니다. 운영자는 OPINION · IMBY Lab이며, 문의는 <a href="mailto:support@inmybackyard.kr" style="color:var(--yellow);text-underline-offset:2px;text-decoration:underline">support@inmybackyard.kr</a>로 가능합니다. 서비스는 YouTube Data API v3를 통해 공개된 댓글 데이터를 조회하며, 비공개·삭제된 콘텐츠에는 접근하지 않습니다.</div>
+        <div class="terms-p">Opinion(이하 '서비스')은 YouTube 영상의 댓글을 수집·분석하여 여론 동향을 시각화하는 웹 서비스입니다. 운영자는 Opinion by IMBY이며, 문의는 <a href="mailto:support@inmybackyard.kr" style="color:var(--yellow);text-underline-offset:2px;text-decoration:underline">support@inmybackyard.kr</a>로 가능합니다. 서비스는 YouTube Data API v3를 통해 공개된 댓글 데이터를 조회하며, 비공개·삭제된 콘텐츠에는 접근하지 않습니다.</div>
 
         <div class="terms-h1" style="margin-top:18px">제2조 이용 자격 및 방법</div>
         <ul class="terms-ul">
