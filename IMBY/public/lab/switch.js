@@ -1,12 +1,13 @@
-/* IMBY Lab product switcher: LOGICAL CREATIVE (IMFY) <-> EYE-TRACKING
+/* IMBY Lab product switcher: LOGICAL CREATIVE (IMFY) <-> EYE-TRACKING <-> OPINION
    - segmented pill with a sliding thumb (spring easing)
    - smooth page change: cross-document View Transitions where supported, otherwise a fade/blur hand-off
    - the thumb starts where it was on the previous page and glides into place on arrival */
 (function () {
-  const here = /\/lab\/imfy\/?/.test(location.pathname) ? 'imfy' : 'eye';
+  const here = /\/lab\/imfy\/?/.test(location.pathname) ? 'imfy' : /\/lab\/opinion\/?/.test(location.pathname) ? 'opinion' : 'eye';
   const ITEMS = [
-    { k: 'imfy', href: '/lab/imfy/', label: 'LOGICAL CREATIVE' },
-    { k: 'eye', href: '/lab/', label: 'EYE-TRACKING' }
+    { k: 'imfy', href: '/lab/imfy/', label: 'LOGICAL CREATIVE', short: 'CREATIVE' },
+    { k: 'eye', href: '/lab/', label: 'EYE-TRACKING', short: 'EYE' },
+    { k: 'opinion', href: '/lab/opinion/', label: 'OPINION', short: 'OPINION' }
   ];
   const EASE = 'cubic-bezier(.22,1,.36,1)';
   const KEY = 'imby-lab-switch-from';
@@ -46,9 +47,10 @@ html.labsw-enter body{animation:labsw-in .5s ${EASE} both}
 .lab-switch a{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:999px;color:inherit;
   text-decoration:none;white-space:nowrap;opacity:.55;transition:opacity .35s ${EASE},color .35s ${EASE}}
 .lab-switch a:hover{opacity:.85}
+.lab-switch .ls-short{display:none}
 .lab-switch a.on{opacity:1;color:#111}
 .lab-switch a:focus-visible{outline:2px solid #2f7bff;outline-offset:2px}
-@media (max-width:560px){.lab-switch{font-size:10.5px}.lab-switch a{padding:8px 11px}}
+@media (max-width:560px){.lab-switch{font-size:10px;letter-spacing:.03em;grid-auto-columns:auto;max-width:calc(100vw - 24px)}.lab-switch a{padding:8px 11px}.lab-switch .ls-full{display:none}.lab-switch .ls-short{display:inline}}
 @media (prefers-reduced-motion:reduce){.lab-switch .ls-thumb,.lab-switch a{transition:none}html.labsw-leave body{transition:none}::view-transition-old(root),::view-transition-new(root){animation:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -75,7 +77,7 @@ html.labsw-enter body{animation:labsw-in .5s ${EASE} both}
     const nav = document.createElement('nav');
     nav.className = 'lab-switch'; nav.setAttribute('aria-label', 'Lab 도구 전환');
     nav.innerHTML = '<span class="ls-thumb" aria-hidden="true"></span>' + ITEMS.map(i =>
-      `<a href="${i.href}" data-k="${i.k}"${i.k === here ? ' aria-current="page"' : ''}>${i.label}</a>`).join('');
+      `<a href="${i.href}" data-k="${i.k}" aria-label="${i.label}"${i.k === here ? ' aria-current="page"' : ''}><span class="ls-full">${i.label}</span><span class="ls-short" aria-hidden="true">${i.short}</span></a>`).join('');
     const thumb = nav.querySelector('.ls-thumb');
     const place = (k, anim) => {
       const a = nav.querySelector(`a[data-k="${k}"]`); if (!a || !a.offsetWidth) return;
@@ -105,14 +107,14 @@ html.labsw-enter body{animation:labsw-in .5s ${EASE} both}
   }
 
   addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); const n = document.querySelector('.lab-switch'); n && n.querySelector('a:not([aria-current])').click(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); const n = document.querySelector('.lab-switch'); if (n) { const a = [...n.querySelectorAll('a')]; const i = a.findIndex(x => x.hasAttribute('aria-current')); a[(i + 1) % a.length].click(); } }
   });
   // back/forward cache restore: undo the leave fade
   addEventListener('pageshow', e => { if (e.persisted) { document.documentElement.classList.remove('labsw-leave'); document.querySelectorAll('.lab-switch').forEach(n => n._place(here, false)); } });
 
   const mounted = [];
   const mount = () => {
-    const bar = document.querySelector(here === 'imfy' ? '.topbar' : '.main > .top');
+    const bar = document.querySelector(here === 'imfy' ? '.topbar' : here === 'opinion' ? '#opSwitchSlot' : '.main > .top');
     const auth = here === 'eye' && document.getElementById('auth');
     if (auth) {
       const n2 = build(); n2.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;view-transition-name:none';
