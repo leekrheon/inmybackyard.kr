@@ -196,7 +196,7 @@ export const TEAM: TeamMember[] = [
     team: 'Creative',
     one_liner: 'Every good idea needs a reason it has to be that way.',
     education: 'Sogang University, Journalism & Strategic Communication',
-    career: ['Marketing Lead, Chamchi (politics-tech startup) · 9M+ SNS views', 'Co-founder & PM, GOONGNORI · Minister of Education Award', 'BZCF Fellowship, 3rd cohort', 'Hanseong Son Jae-han Scholarship Foundation, 10th', 'ADsP Certified'],
+    career: ['Marketing Lead, Chamchi (politics-tech startup) · 9M+ SNS views', 'Co-founder & PM, GOONGNORI · Minister of Education Award', 'BZCF Fellowship, 3rd cohort', 'Hanseong Son Jae-han Scholarship Foundation, 10th'],
     link_url: 'mailto:support@inmybackyard.kr',
     photo_url: '/media/team-juheon-3.jpg',
     sort_order: 1,

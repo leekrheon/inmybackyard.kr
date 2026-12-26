@@ -55,3 +55,7 @@
 .nh__list a:hover { background: var(--white); color: var(--black); }
 @media (max-width: 900px) { .nh { grid-template-columns: 1fr; } .nh__big { font-size: 13vw; } }
 
+/* What we believe 본문: 한 문장에 한 줄, 문장 사이는 줄 간격보다 조금 더 띄운다 */
+.nl__d.nl__d--lines { max-width: 40em; }
+.nl__d--lines span { display: block; word-break: keep-all; text-wrap: pretty; }
+.nl__d--lines span + span { margin-top: 0.5em; }

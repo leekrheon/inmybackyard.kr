@@ -63,7 +63,8 @@ function NumberedList({ title, items, id, photos }: { title: [string, string]; i
             <span className="nl__no tnum">{String(i + 1).padStart(2, '0')}</span>
             <div className="nl__body">
               <h3 className="nl__t">{it.t}</h3>
-              <p className="nl__d">{it.d}</p>
+              {/* 마침표마다 줄을 바꿔 한 문장씩 읽히게 */}
+              <p className="nl__d nl__d--lines">{it.d.split(/(?<=[.?!])\s+/).map((l) => <span key={l}>{l} </span>)}</p>
               {it.proof && <p className="nl__proof">{it.proof}</p>}
               {it.img && <div className="nl__img"><img src={it.img} alt="" loading="lazy" /></div>}
               {it.fx && (
@@ -90,7 +91,7 @@ const PHILOSOPHY: Item[] = [
   },
   {
     t: 'People don’t share ads, they share stories.',
-    d: '사람들은 광고를 공유하지 않습니다. 재밌는 장면을 공유합니다. 그래서 우리는 얼마나 많이 보여줄지보다, 왜 찍어서 올리고 싶어질지를 먼저 고민합니다. 돈으로 산 도달은 집행이 끝나면 멈추지만, 사람들이 스스로 옮긴 이야기는 계속 퍼집니다. 함께하는 사람들도 마찬가지입니다. 섭외하기보다, 먼저 같이 하고 싶어지는 판을 깝니다.',
+    d: '사람들은 광고를 공유하지 않습니다. 재밌는 장면을 공유합니다. 그래서 우리는 얼마나 많이 보여줄지보다, 왜 찍어서 올리고 싶어질지를 먼저 고민합니다. 돈으로 산 도달은 집행이 끝나면 멈추지만, 사람들이 스스로 옮긴 이야기는 계속 퍼집니다.',
     fx: { src: '/media/fx-heart.png' },
   },
   {
@@ -144,10 +145,10 @@ function Hiring() {
         <p className="nh__d">IMBY의 방식에 공감하고, 무엇을 말할지부터 함께 고민할 동료를 찾습니다. 연차와 직무보다 태도를 봅니다. 같은 뒷마당에서 함께 일해요.</p>
         <ul className="nh__list">
           {data.length > 0 ? data.map((o) => (
-            <li key={o.id}><span>{[o.title, o.experience, 'Open'].filter(Boolean).join(' / ')}</span><a href="mailto:support@inmybackyard.kr?subject=IMBY%20%EC%A7%80%EC%9B%90">Apply</a></li>
+            <li key={o.id}><span>{[o.title, o.experience, 'Open'].filter(Boolean).join(' / ')}</span><Link to={`/contact/join?role=${encodeURIComponent(o.title)}`}>Apply</Link></li>
           )) : (
             <>
-              <li><span>상시 지원 / 포트폴리오 / Open</span><a href="mailto:support@inmybackyard.kr?subject=IMBY%20%EC%A7%80%EC%9B%90">Apply</a></li>
+              <li><span>상시 지원 / 포트폴리오 / Open</span><Link to="/contact/join">Apply</Link></li>
               <li><span>커피챗 / 합류 고민 / Open</span><Link to="/contact/coffee-chat">Coffee Chat</Link></li>
             </>
           )}

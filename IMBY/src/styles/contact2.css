@@ -1,11 +1,11 @@
 /* =====================================================================
    Contact — About · Work 와 같은 결: 왼쪽 고정 헤드라인, 오른쪽 번호 목록.
-   상자·테두리·채운 버튼 없이 글자와 가는 선만 쓴다.
+   글자와 가는 선만 쓰고, 채운 버튼은 마지막 '보내기' 하나뿐이다.
    ===================================================================== */
 
-/* Client / Coffee Chat — 큰 글자 두 개, 고른 쪽만 흰색 */
+/* Client / Coffee Chat / Join — 큰 글자, 고른 쪽만 흰색 */
 .cx { display: flex; gap: clamp(28px, 4vw, 64px); margin-bottom: 0; padding-bottom: clamp(20px, 2vw, 28px); background: none; border: 0; border-bottom: 1px solid #262626; }
-.cx button { display: inline-flex; align-items: baseline; gap: 12px; padding: 0; background: none; color: #4a4a4a; transition: color 0.3s; }
+.cx button { display: inline-flex; align-items: baseline; gap: 12px; padding: 0; background: none; color: #6b6b6b; transition: color 0.3s; }
 .cx button span { font-size: clamp(1.75rem, 3.2vw, 3rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
 .cx button em { font-style: normal; font-size: 13px; font-weight: 600; color: inherit; }
 .cx button:hover { background: none; color: #9a9a9a; }
@@ -17,12 +17,14 @@
 .ct { grid-template-columns: 5fr 7fr; gap: 0 var(--gutter); padding-top: clamp(64px, 7vw, 112px); padding-bottom: 0; }
 .ct__aside { gap: 0; top: calc(var(--header-h) + 32px); }
 .ct__h { font-size: clamp(2rem, 3.2vw, 3rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.12; word-break: keep-all; }
-.ct__lead { max-width: 24em; margin-top: clamp(20px, 2vw, 28px); font-size: clamp(1rem, 1.25vw, 1.125rem); font-weight: 500; line-height: 1.85; color: #cfcfcf; word-break: keep-all; }
+.ct__lead { max-width: 24em; margin-top: clamp(20px, 2vw, 28px); font-size: clamp(1rem, 1.25vw, 1.125rem); font-weight: 500; line-height: 1.75; color: #cfcfcf; word-break: keep-all; text-wrap: balance; }
 .ct__mail { justify-self: start; margin-top: clamp(28px, 3vw, 44px); font-size: 15px; font-weight: 600; border-bottom: 1px solid currentColor; padding-bottom: 2px; transition: opacity 0.25s; }
 .ct__mail:hover { opacity: 0.6; }
 
 .ct__form { gap: 0; }
-.ct__step { position: relative; display: grid; grid-template-columns: 96px 1fr; column-gap: 0; row-gap: 22px; margin: 0; padding: 0 0 clamp(44px, 4.4vw, 64px); border: 0; border-bottom: 1px solid #262626; margin-bottom: clamp(32px, 3vw, 48px); min-width: 0; }
+.ct__step { position: relative; display: grid; grid-template-columns: 96px 1fr; column-gap: 0; row-gap: 20px; margin: 0; padding: 0 0 clamp(32px, 3vw, 44px); border: 0; border-bottom: 1px solid #262626; margin-bottom: clamp(28px, 2.4vw, 36px); min-width: 0; }
+/* 마지막 단계와 보내기는 한 묶음 */
+.ct__step:has(+ .ct__send) { border-bottom: 0; margin-bottom: 0; }
 .ct__step > * { grid-column: 2; }
 .ct__no { grid-column: 1; grid-row: 1; float: none; padding: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--g2); }
 .ct__q { grid-row: 1; font-size: clamp(1.25rem, 1.8vw, 1.625rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.3; }
@@ -30,21 +32,24 @@
 
 /* 선택지: 상자 없이 글자만. 고르면 흰색 + 밑줄 */
 .chips { gap: 12px clamp(20px, 2vw, 32px); }
-.chip { height: auto; padding: 4px 0; border: 0; border-bottom: 1px solid transparent; background: none; font-size: 16px; font-weight: 600; color: #6b6b6b; }
+.chip { height: auto; padding: 4px 0; border: 0; border-bottom: 1px solid transparent; background: none; font-size: 16px; font-weight: 600; color: #8a8a8a; }
 .chip:hover { color: #cfcfcf; border-color: transparent; }
 .chip.is-on { background: none; color: #fff; border-color: #fff; }
 
 /* 입력칸: 밑줄 하나 */
 .fields { gap: 28px var(--gutter); }
-.field { gap: 6px; }
-.field__l { font-size: 13px; font-weight: 600; color: var(--g2); }
-.field input, .field textarea { padding: 10px 0 12px; background: transparent; border: 0; border-bottom: 1px solid #3a3a3a; font-size: 17px; font-weight: 500; color: #fff; }
-.field textarea { min-height: 140px; line-height: 1.7; }
+.field { gap: 0; }
+.field__l { font-size: 13px; font-weight: 600; color: #8a8a8a; }
+.field input, .field textarea { padding: 8px 0 10px; background: transparent; border: 0; border-bottom: 1px solid #3a3a3a; font-size: 17px; font-weight: 500; color: #fff; }
+.field textarea { min-height: 112px; line-height: 1.7; }
 .field input:focus, .field textarea:focus { border-color: #fff; }
-.field textarea::placeholder { color: #4d4d4d; }
+.field textarea::placeholder, .field input::placeholder { color: #6b6b6b; }
 
 .ct__send { display: grid; gap: 28px; justify-items: start; padding-left: 96px; padding-bottom: clamp(96px, 10vw, 150px); }
-.agree { font-size: 13px; color: var(--g2); }
+.agree { font-size: 13px; color: #8a8a8a; }
+.ct__send .pill, .ct__send .pill:hover { height: 56px; padding: 0 32px; background: #fff; color: #000; font-size: 16px; font-weight: 700; }
+.ct__send .pill:hover { opacity: 0.85; }
+.ct__send .pill:disabled { opacity: 0.4; }
 .ct__done { gap: 0; padding-bottom: clamp(96px, 10vw, 150px); }
 
 @media (max-width: 900px) {
@@ -55,18 +60,46 @@
 }
 @media (max-width: 560px) { .fields { grid-template-columns: 1fr; } }
 
-/* ---------- Coffee Chat: 같은 결로 — 회색 상자 대신 가는 선과 글자 ---------- */
-.cc { padding-top: clamp(64px, 7vw, 112px); gap: clamp(56px, 6vw, 88px); }
-.cc__intro p:first-child { font-size: clamp(1.25rem, 1.8vw, 1.625rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.4; }
-.cc__step { gap: 28px; padding-top: 0; }
-.cc__h { font-size: clamp(1.25rem, 1.8vw, 1.625rem); font-weight: 700; letter-spacing: -0.03em; }
+/* ---------- Coffee Chat: Client 와 같은 구성 (왼쪽 고정 안내 · 오른쪽 번호 목록) ---------- */
+.ccf__order { max-width: 24em; margin-top: clamp(28px, 3vw, 44px); border-top: 1px solid #262626; }
+.ccf__order > div { display: grid; grid-template-columns: 64px 1fr; padding: 14px 0; border-bottom: 1px solid #262626; font-size: 15px; line-height: 1.6; }
+.ccf__order dt { font-size: 13px; font-weight: 600; line-height: 24px; color: var(--g2); }
+.ccf__order dd { display: grid; margin: 0; font-weight: 600; }
+.ccf__order em { font-style: normal; font-weight: 500; color: #9a9a9a; }
 
-.menu { gap: 0 var(--gutter); }
-.menu__item { min-height: 0; padding: 18px 0 22px; background: none; color: #6b6b6b; border-top: 1px solid #2a2a2a; transition: color 0.25s, border-color 0.25s; }
-.menu__item:hover { background: none; color: #cfcfcf; }
-.menu__item.is-on { background: none; color: #fff; border-top-color: #fff; }
-.menu__price { border-top: 0; padding-top: 16px; text-align: left; justify-self: start; }
+.ccf__menu { border-top: 1px solid #262626; }
+.ccf__menu li { border-bottom: 1px solid #262626; }
+.ccf__menu button { display: grid; grid-template-columns: 9em 1fr; align-items: baseline; gap: 4px 20px; width: 100%; padding: 16px 0; text-align: left; color: #8a8a8a; transition: color 0.25s, padding 0.35s var(--ease); }
+.ccf__menu strong { font-size: 18px; font-weight: 700; letter-spacing: -0.03em; }
+.ccf__menu span { font-size: 15px; font-weight: 600; }
+.ccf__menu em { display: block; margin-top: 2px; font-style: normal; font-size: 14px; font-weight: 500; line-height: 1.6; opacity: 0.75; word-break: keep-all; }
+.ccf__menu button:hover { color: #cfcfcf; }
+.ccf__menu button.is-on { padding-left: 16px; color: #fff; box-shadow: inset 2px 0 #fff; }
 
-.cal__cell { background: transparent; border: 1px solid #1f1f1f; }
-.cal__cell:hover { background: #151515; }
-.cal__cell.is-on { background: #fff; border-color: #fff; }
+.ccf__cal { display: grid; grid-template-columns: calc(50% + 26px) 1fr; }
+.ccf__week { display: grid; grid-template-columns: 52px repeat(5, minmax(0, 1fr)); }
+.ccf__week + .ccf__week { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ccf__week + .ccf__week .ccf__slot { display: none; }
+.ccf__date { display: grid; gap: 2px; padding-bottom: 12px; text-align: center; font-size: 12px; font-weight: 600; color: #8a8a8a; }
+.ccf__date b { font-size: 14px; font-weight: 700; color: #fff; }
+.ccf__slot { align-self: center; font-size: 13px; font-weight: 600; color: #8a8a8a; }
+.ccf__cell { height: 44px; margin: 0 -1px -1px 0; border: 1px solid #2e2e2e; transition: background 0.2s; }
+.ccf__cell:hover:not(:disabled) { background: #1f1f1f; }
+.ccf__cell.is-on, .ccf__cell.is-on:hover { background: #fff; }
+.ccf__cell:disabled { opacity: 0.45; cursor: default; }
+.ccf button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+@media (max-width: 900px) { .ccf__order { display: none; } }
+@media (max-width: 700px) {
+  .ccf__cal { grid-template-columns: 1fr; row-gap: 28px; }
+  .ccf__week + .ccf__week { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); }
+  .ccf__week + .ccf__week .ccf__slot { display: block; }
+}
+@media (max-width: 560px) {
+  .ct__step { grid-template-columns: 1fr; row-gap: 14px; }
+  .ct__step > * { grid-column: 1; grid-row: auto; }
+  .ct__no { padding: 0; }
+  .ct__send { padding-left: 0; }
+  .ct__send .pill, .ct__send .pill:hover { width: 100%; justify-content: center; }
+  .ccf__menu button { grid-template-columns: 1fr; }
+}

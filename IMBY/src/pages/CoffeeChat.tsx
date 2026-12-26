@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import { useLang } from '../lib/i18n';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -11,6 +11,7 @@ const MENU = [
   { id: 'tea', name: 'Earl Grey', kr: '얼그레이', topic: 'IMBY 합류 고민', desc: '함께 일하는 건 어떤지, 어떤 사람을 찾는지.', topicEn: 'Thinking of joining IMBY', descEn: 'What it’s like to work with us, and who we’re looking for.' },
 ] as const;
 type MenuId = (typeof MENU)[number]['id'];
+const MAX_SLOTS = 6;
 const SLOTS = ['오전', '점심', '오후', '저녁'];
 const SLOTS_EN: Record<string, string> = { 오전: 'AM', 점심: 'Lunch', 오후: 'PM', 저녁: 'Eve' };
 
@@ -41,8 +42,11 @@ export function CoffeeChatForm() {
   const [err, setErr] = useState('');
   const [receipt, setReceipt] = useState<{ no: string; name: string } | null>(null);
   const m = MENU.find((x) => x.id === menu)!;
+  const modeLabel = (md: 'offline' | 'online') => (md === 'offline' ? t('오프라인 · 서울', 'In person · Seoul') : t('온라인 · 화상', 'Online · Video'));
+  // 고른 시간을 날짜 순으로
+  const picked = days.flatMap((d) => SLOTS.map((s) => ({ key: `${d.key} ${s}`, label: `${d.label} ${d.dow} ${slotLabel(s)}` }))).filter((p) => slots.includes(p.key));
 
-  const toggleSlot = (k: string) => setSlots((s) => (s.includes(k) ? s.filter((x) => x !== k) : s.length >= 6 ? s : [...s, k]));
+  const toggleSlot = (k: string) => setSlots((s) => (s.includes(k) ? s.filter((x) => x !== k) : s.length >= MAX_SLOTS ? s : [...s, k]));
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -79,7 +83,7 @@ export function CoffeeChatForm() {
             <hr />
             <p className="receipt__no">No. {receipt.no}</p>
             <div className="receipt__row"><span>{t(m.kr, m.name)} — {t(m.topic, m.topicEn)}</span><span>₩0</span></div>
-            <div className="receipt__row"><span>{mode === 'offline' ? t('오프라인 · 서울', 'In person · Seoul') : t('온라인 · 화상', 'Online · Video')}</span><span>30min</span></div>
+            <div className="receipt__row"><span>{modeLabel(mode)}</span><span>30min</span></div>
             <div className="receipt__row"><span>{t('희망 시간', 'Time slots')}</span><span>{slots.length}</span></div>
             <hr />
             <div className="receipt__row receipt__total"><span>TOTAL</span><span>₩0</span></div>
@@ -88,69 +92,79 @@ export function CoffeeChatForm() {
           <Link to="/work" className="pill pill--lg">{t('Work 보기', 'See our work')}</Link>
         </section>
       ) : (
-        <form className="wrap cc" onSubmit={submit} noValidate>
-          <p className="cx__lead">{t('30분, 커피는 저희가 삽니다. 메뉴를 고르면 대화 주제가 정해집니다.', '30 minutes, coffee’s on us. The drink you pick sets the topic.')}</p>
+        <form className="wrap ct ccf" onSubmit={submit} noValidate>
+          <aside className="ct__aside">
+            <h2 className="ct__h">{t(<>30분,<br />커피는 저희가 삽니다.</>, <>30 minutes.<br />Coffee’s on us.</>)}</h2>
+            <p className="ct__lead">{t('메뉴를 고르면 대화 주제가 정해집니다.', 'The drink you pick sets the topic.')}</p>
+            {/* 고른 내용이 바로 적히는 주문서 */}
+            <dl className="ccf__order" aria-live="polite">
+              <div><dt>{t('메뉴', 'Menu')}</dt><dd>{t(m.kr, m.name)}<em>{t(m.topic, m.topicEn)}</em></dd></div>
+              <div><dt>{t('방식', 'Format')}</dt><dd>{modeLabel(mode)}</dd></div>
+              <div><dt>{t('시간', 'Time')}</dt><dd>{picked.length ? picked.map((p) => <span key={p.key} className="tnum">{p.label}</span>) : <span className="g2">{t('아직 고르지 않았어요', 'Not picked yet')}</span>}</dd></div>
+            </dl>
+          </aside>
 
-          <section className="cc__step">
-            <h3 className="cc__h"><span className="g2 tnum">01</span> {t('메뉴', 'Menu')}</h3>
-            <ul className="menu" role="radiogroup" aria-label={t('대화 주제', 'Topic')}>
-              {MENU.map((x) => (
-                <li key={x.id}>
-                  <button type="button" role="radio" aria-checked={menu === x.id} className={`menu__item ${menu === x.id ? 'is-on' : ''}`} onClick={() => setMenu(x.id)}>
-                    <span className="menu__name">{x.name}</span>
-                    {lang === 'ko' && <span className="menu__kr">{x.kr}</span>}
-                    <span className="menu__topic">{t(x.topic, x.topicEn)}</span>
-                    <span className="menu__desc">{t(x.desc, x.descEn)}</span>
-                    <span className="menu__price tnum">₩0</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <div className="ct__form">
+            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">01</span>
+              <p className="ct__q">{t('메뉴', 'Menu')} <span>{t('대화 주제', 'Your topic')}</span></p>
+              <ul className="ccf__menu" role="radiogroup" aria-label={t('대화 주제', 'Topic')}>
+                {MENU.map((x) => (
+                  <li key={x.id}>
+                    <button type="button" role="radio" aria-checked={menu === x.id} className={menu === x.id ? 'is-on' : ''} onClick={() => setMenu(x.id)}>
+                      <strong>{t(x.kr, x.name)}</strong>
+                      <span>{t(x.topic, x.topicEn)}<em>{t(x.desc, x.descEn)}</em></span>
+                    </button>
+                  </li>
+                ))}
+              </ul></fieldset>
 
-          <section className="cc__step">
-            <div className="cc__row">
-              <h3 className="cc__h"><span className="g2 tnum">02</span> {t('희망 시간', 'Preferred time')} <span className="g2 t-xxs tnum">({slots.length}/6)</span></h3>
+            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">02</span>
+              <p className="ct__q">{t('방식', 'Format')}</p>
               <div className="chips" role="radiogroup" aria-label={t('만남 방식', 'Format')}>
                 {(['offline', 'online'] as const).map((md) => (
-                  <button type="button" key={md} role="radio" aria-checked={mode === md} className={`chip ${mode === md ? 'is-on' : ''}`} onClick={() => setMode(md)}>
-                    {md === 'offline' ? t('오프라인 · 서울', 'In person · Seoul') : t('온라인 · 화상', 'Online · Video')}
-                  </button>
+                  <button type="button" key={md} role="radio" aria-checked={mode === md} className={`chip ${mode === md ? 'is-on' : ''}`} onClick={() => setMode(md)}>{modeLabel(md)}</button>
                 ))}
-              </div>
-            </div>
-            <div className="cal" role="group" aria-label={t('희망 시간', 'Preferred time')}>
-              <div />
-              {days.map((d) => (
-                <div key={d.key} className="cal__day"><span className="tnum">{d.label}</span><span className="g2">{d.dow}</span></div>
-              ))}
-              {SLOTS.map((s) => (
-                <div key={s} style={{ display: 'contents' }}>
-                  <div className="cal__slot g2">{slotLabel(s)}</div>
-                  {days.map((d) => {
-                    const k = `${d.key} ${s}`;
-                    const on = slots.includes(k);
-                    return <button type="button" key={k} className={`cal__cell ${on ? 'is-on' : ''}`} aria-pressed={on} aria-label={`${d.label}(${d.dow}) ${slotLabel(s)}`} onClick={() => toggleSlot(k)} />;
-                  })}
-                </div>
-              ))}
-            </div>
-          </section>
+              </div></fieldset>
 
-          <section className="cc__step">
-            <h3 className="cc__h"><span className="g2 tnum">03</span> {t('신청자 정보', 'About you')}</h3>
-            <div className="fields">
-              <label className="field"><span className="field__l">{t('이름 *', 'Name *')}</span><input name="name" required autoComplete="name" maxLength={60} /></label>
-              <label className="field"><span className="field__l">{t('소속 / 하는 일', 'Company / What you do')}</span><input name="affiliation" maxLength={120} /></label>
-              <label className="field"><span className="field__l">{t('이메일 *', 'Email *')}</span><input name="email" type="email" required autoComplete="email" maxLength={200} /></label>
-              <label className="field"><span className="field__l">{t('연락처', 'Phone')}</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} /></label>
-              <label className="field field--full"><span className="field__l">{t('미리 나누고 싶은 이야기', 'Anything we should know beforehand')}</span><textarea name="message" rows={4} maxLength={2000} /></label>
-              <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">03</span>
+              <p className="ct__q">{t('가능한 시간', 'When you’re free')} <span className="tnum">{t(`최대 ${MAX_SLOTS}개`, `Up to ${MAX_SLOTS}`)} · {slots.length}/{MAX_SLOTS}</span></p>
+              {/* 날짜 × 시간대 표. 좁은 화면에서는 5일씩 두 줄로 나뉜다 */}
+              <div className="ccf__cal">
+                {[days.slice(0, 5), days.slice(5)].map((week) => (
+                  <div key={week[0].key} className="ccf__week">
+                    <span className="ccf__slot" aria-hidden="true" />
+                    {week.map((d) => <p key={d.key} className="ccf__date" aria-hidden="true"><b className="tnum">{d.label}</b>{d.dow}</p>)}
+                    {SLOTS.map((s) => (
+                      <Fragment key={s}>
+                        <span className="ccf__slot" aria-hidden="true">{slotLabel(s)}</span>
+                        {week.map((d) => {
+                          const k = `${d.key} ${s}`;
+                          const on = slots.includes(k);
+                          return <button type="button" key={k} className={`ccf__cell ${on ? 'is-on' : ''}`} aria-pressed={on} aria-label={`${d.label} ${d.dow} ${slotLabel(s)}`} disabled={!on && slots.length >= MAX_SLOTS} onClick={() => toggleSlot(k)} />;
+                        })}
+                      </Fragment>
+                    ))}
+                  </div>
+                ))}
+              </div></fieldset>
+
+            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">04</span>
+              <p className="ct__q">{t('신청자 정보', 'About you')}</p>
+              <div className="fields">
+                <label className="field"><span className="field__l">{t('이름 *', 'Name *')}</span><input name="name" required autoComplete="name" maxLength={60} /></label>
+                <label className="field"><span className="field__l">{t('소속 / 하는 일', 'Company / What you do')}</span><input name="affiliation" maxLength={120} /></label>
+                <label className="field"><span className="field__l">{t('이메일 *', 'Email *')}</span><input name="email" type="email" required autoComplete="email" maxLength={200} /></label>
+                <label className="field"><span className="field__l">{t('연락처', 'Phone')}</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} /></label>
+                <label className="field field--full"><span className="field__l">{t('미리 나누고 싶은 이야기', 'Anything we should know beforehand')}</span><textarea name="message" rows={3} maxLength={2000} /></label>
+                <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+              </div></fieldset>
+
+            <div className="ct__send">
+              <label className="agree"><input type="checkbox" name="agree" /> <span>{t('일정 조율을 위한 개인정보(이름, 이메일, 연락처) 수집·이용에 동의합니다.', 'I agree to IMBY using my name, email and phone number to schedule this chat.')}</span></label>
+              {err && <p className="ct__err" role="alert">{err}</p>}
+              <button className="pill pill--lg" disabled={state === 'sending'}>{state === 'sending' ? t('신청 중…', 'Sending…') : t(`${m.kr} 주문하기`, `Order ${m.name}`)}</button>
             </div>
-            <label className="agree"><input type="checkbox" name="agree" /> <span>{t('일정 조율을 위한 개인정보(이름, 이메일, 연락처) 수집·이용에 동의합니다.', 'I agree to IMBY using my name, email and phone number to schedule this chat.')}</span></label>
-            {err && <p className="ct__err" role="alert">{err}</p>}
-            <button className="pill pill--lg pill--solid" disabled={state === 'sending'}>{state === 'sending' ? t('신청 중…', 'Sending…') : t(`${m.kr} 주문하기`, `Order ${m.name}`)}</button>
-          </section>
+          </div>
         </form>
       )}
     </>
