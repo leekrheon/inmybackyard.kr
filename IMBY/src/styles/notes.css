@@ -4,8 +4,10 @@
 .sq-cursor input:is([type='checkbox'], [type='range']) { cursor: pointer !important; }
 .sq { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; mix-blend-mode: difference; color: #fff; opacity: 0; will-change: transform; }
 .sq.is-on { opacity: 1; }
-.sq i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 1.5px solid #fff; transition: transform 0.25s var(--ease), background 0.2s; }
-.sq.is-link i { background: #fff; transform: rotate(45deg); }
+/* 평소에는 작은 빈 네모, 누를 수 있는 것 위에서는 색이 차며 커진다 */
+.sq i { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; }
+.sq i::before { content: ''; position: absolute; inset: 7px; border: 1.5px solid #fff; background: transparent; transition: inset 0.4s cubic-bezier(0.3, 1.7, 0.5, 1), background 0.2s; }
+.sq.is-link i::before { inset: 0; background: #fff; }
 .sq span { position: absolute; left: 16px; top: 8px; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 /* 두 줄이 한 칸에 겹쳐 있고, 같은 순간에 같은 탄성으로 한 줄씩 아래로 밀린다 */
 .sq .sq__hint { display: grid; }
@@ -14,7 +16,8 @@
 .sq__hint.is-gone { opacity: 0; transition: opacity 0.35s; }
 .sq__hint:not(.is-type) em { transform: translateY(110%); transition: transform 0.7s cubic-bezier(0.3, 1.7, 0.5, 1); }
 .sq__hint:not(.is-type) em + em { transform: none; }
-.sq.is-link span { visibility: hidden; }
+.sq.is-link span { left: 20px; top: 12px; }
+.sq.is-flip span { left: auto; right: 16px; }
 .sq__hint b { display: inline-block; width: 1px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #fff; animation: sqBlink 1s steps(1) infinite; }
 @keyframes sqBlink { 50% { opacity: 0; } }
 .sq-box { display: none; position: fixed; z-index: 999; border: 1px solid #fff; background: rgba(255, 255, 255, 0.12); mix-blend-mode: difference; pointer-events: none; }
@@ -62,4 +65,4 @@
 .sn__colors button:hover { filter: brightness(0.94); }
 .sn__mi { display: block; width: 100%; padding: 10px 14px; text-align: left; font-size: 13px; }
 .sn button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-@media (prefers-reduced-motion: reduce) { .sn { animation: none; } .sq i, .sq__hint em { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sn { animation: none; } .sq i::before, .sq__hint em { transition: none !important; animation: none !important; } }

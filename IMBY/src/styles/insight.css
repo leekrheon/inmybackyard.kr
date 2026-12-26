@@ -30,11 +30,12 @@
    섹션 높이 = 장면 수 × 화면 높이. 안쪽은 화면에 붙어 있고 장면만 바뀐다.
    ===================================================================== */
 .isx { position: relative; border-top: 1px solid #1f1f1f; }
-.isx__pin { position: sticky; top: var(--header-h); height: calc(100svh - var(--header-h)); display: grid; grid-template-columns: 5fr 7fr; gap: 0 var(--gutter); align-items: center; }
-.isx__side { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; padding-block: clamp(40px, 6vh, 72px); }
-.isx__title { font-size: clamp(2rem, 3.2vw, 3rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.12; word-break: keep-all; }
+.isx__pin { position: sticky; top: var(--header-h); height: calc(100svh - var(--header-h)); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr) auto; gap: clamp(20px, 3vh, 36px) var(--gutter); padding-top: clamp(32px, 5vh, 56px); padding-bottom: clamp(56px, 9vh, 88px); }
+.isx__side, .isx__main { display: contents; }
 
-.isx__steps { display: grid; gap: 0; max-width: 420px; }
+.isx__title { grid-area: 1 / 1; word-break: keep-all; }
+
+.isx__steps { grid-area: 2 / 1; display: grid; grid-auto-rows: 1fr; border-bottom: 1px solid #262626; }
 .isx__steps li { position: relative; border-top: 1px solid #262626; }
 .isx__steps button { display: grid; grid-template-columns: 1fr; align-items: baseline; width: 100%; padding: 16px 0 18px; text-align: left; color: #4a4a4a; transition: color 0.4s; }
 .isx__steps li.is-done button { color: #8a8a8a; }
@@ -44,13 +45,14 @@
 /* 진행 막대: 지금 장면을 읽는 만큼 위쪽 선이 흰색으로 차오른다 */
 .isx__bar { position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: #fff; transform-origin: left center; transform: scaleX(0); }
 
-.isx__main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; padding-block: clamp(24px, 4vh, 48px); min-height: 0; }
-.isx__stage { position: relative; min-height: 0; }
+.isx__stage { grid-area: 1 / 2; position: relative; min-height: 0; }
+.isx__copies { grid-area: 2 / 2; display: grid; padding: 10.5px 0 20px; }
 .isx__stage .brain { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s var(--ease); }
 .isx__stage .brain.is-ready { opacity: 1; }
 .isx__stage canvas { display: block; }
 
-.isx__copy { max-width: 36em; animation: isxIn 0.7s var(--ease) both; }
+.isx__copy { grid-area: 1 / 1; max-width: 42em; visibility: hidden; }
+.isx__copy.is-on { visibility: visible; animation: isxIn 0.7s var(--ease) both; }
 @keyframes isxIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .isx__no-big { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 12px; }
 .isx__no-big span { color: var(--g2); }
@@ -62,14 +64,13 @@
 .isx__hand em { font-style: normal; font-size: 12px; line-height: 1.55; color: #9a9a9a; word-break: keep-all; }
 
 @media (max-width: 900px) {
-  .isx__pin { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
-  .isx__side { padding-block: 20px 0; gap: 16px; }
-  .isx__title { font-size: 1.5rem; }
-  .isx__steps { display: flex; gap: 14px; max-width: none; }
+  .isx__pin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 16px; padding-block: 20px 24px; }
+  .isx__title, .isx__steps, .isx__stage, .isx__copies { grid-area: auto; }
+  .isx__steps { display: flex; gap: 14px; border: 0; }
   .isx__steps li { flex: 1; }
-  .isx__steps button { grid-template-columns: 1fr; padding: 10px 0 0; }
+  .isx__steps button { padding: 10px 0 0; }
   .isx__name { display: none; }
-  .isx__main { padding-block: 8px 24px; }
+  .isx__copies { padding: 0; }
   .isx__hand { display: none; }
   .isx__d { font-size: 14px; line-height: 1.7; }
 }

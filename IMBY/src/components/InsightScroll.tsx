@@ -6,6 +6,7 @@ import { INSIGHT_ITEMS, HANDOVER } from './InsightSystem';
 /**
  * 홈 — "제작은 무한해졌고, 인사이트는 희소해졌습니다." (스크롤 고정형)
  * 섹션이 화면에 고정되고, 스크롤에 따라 장면(네 가지)이 차례로 바뀐다. 번호는 쓰지 않는다.
+ * 한 네모를 2×2 로 나눈다: 위 = 헤드라인 | 그림, 아래 = 장면 목록 | 본문. 아래 두 칸은 같은 선에서 시작하고 끝난다.
  *  - 왼쪽: 헤드라인 + 장면 목록(누르면 그 장면으로 이동, 진행 막대가 차오름)
  *  - 오른쪽: 은색 픽셀 무리 하나가 빙산 → 펜 → 톱니 → 뫼비우스 띠로 흩어졌다 다시 짜이며 변신(MorphField) + 본문
  */
@@ -55,8 +56,6 @@ export default function InsightScroll() {
     if (l) l.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: 'smooth' });
   };
 
-  const it = INSIGHT_ITEMS[idx];
-
   return (
     <section className="isx" ref={root} style={{ height: `${n * 100 + 40}svh` }}>
       <div className="isx__pin wrap">
@@ -66,7 +65,7 @@ export default function InsightScroll() {
             {INSIGHT_ITEMS.map((x, i) => (
               <li key={x.fx} className={i === idx ? 'is-on' : i < idx ? 'is-done' : ''}>
                 <button onClick={() => go(i)}>
-                  <span className="isx__name">{x.t.replace('\n', ' ')}</span>
+                  <span className="isx__name">{x.n}</span>
                 </button>
                 <i className="isx__bar" style={{ transform: `scaleX(${i < scene ? 1 : i === scene ? local : 0})` }} />
               </li>
@@ -77,16 +76,21 @@ export default function InsightScroll() {
         <div className="isx__main">
           <div className="isx__stage">
             {/* 픽셀 무리 하나가 장면마다 흩어졌다가 다음 그림으로 다시 짜인다 */}
-            <MorphField srcs={INSIGHT_ITEMS.map((x) => x.fx)} progress={morph} zoom={1.2} />
+            <MorphField srcs={INSIGHT_ITEMS.map((x) => x.fx)} progress={morph} zoom={1.5} />
           </div>
-          <div className="isx__copy" key={idx}>
-            <h3 className="isx__t">{it.t.split('\n').map((l, k) => <span key={k}>{l}{k === 0 && <br />}</span>)}</h3>
-            <p className="isx__d">{it.d}</p>
-            {it.handover && (
-              <ul className="isx__hand">
-                {HANDOVER.map((h) => <li key={h.t}><strong>{h.t}</strong><em>{h.d}</em></li>)}
-              </ul>
-            )}
+          {/* 네 글을 한 칸에 겹쳐 두어 칸 높이가 늘 같다 — 장면이 바뀌어도 선과 그림이 움직이지 않는다 */}
+          <div className="isx__copies">
+            {INSIGHT_ITEMS.map((x, i) => (
+              <div className={`isx__copy ${i === idx ? 'is-on' : ''}`} aria-hidden={i !== idx} key={x.fx}>
+                <h3 className="isx__t">{x.t.split('\n').map((l, k) => <span key={k}>{l}{k === 0 && <br />}</span>)}</h3>
+                <p className="isx__d">{x.d}</p>
+                {x.handover && (
+                  <ul className="isx__hand">
+                    {HANDOVER.map((h) => <li key={h.t}><strong>{h.t}</strong><em>{h.d}</em></li>)}
+                  </ul>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       </div>

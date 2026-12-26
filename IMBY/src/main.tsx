@@ -31,6 +31,7 @@ import Press from './pages/Press';
 import Contact from './pages/Contact';
 import { lazy, Suspense } from 'react';
 const Admin = lazy(() => import('./pages/Admin'));
+import Privacy from './pages/Privacy';
 import NotFound from './pages/NotFound';
 
 const router = createBrowserRouter([
@@ -50,6 +51,7 @@ const router = createBrowserRouter([
       { path: '/contact/coffee-chat', element: <Contact /> },
       { path: '/contact/join', element: <Contact /> },
       { path: '/contact/careers', element: <Navigate to="/contact/join" replace /> },
+      { path: '/privacy', element: <Privacy /> },
       { path: '/admin', element: <Suspense fallback={null}><Admin /></Suspense> },
       { path: '*', element: <NotFound /> },
     ],

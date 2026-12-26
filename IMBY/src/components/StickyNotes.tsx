@@ -17,6 +17,7 @@ const MIN_W = 240, MIN_H = 200, BAR = 32;
 const NOTES_KEY = 'imby-notes', MAIL_KEY = 'imby-notes-mail', HINT_KEY = 'imby-notes-hint';
 // 여기서 시작한 드래그는 원래 하던 일(누르기·입력·글자 선택·로고 던지기)을 한다
 const KEEP = 'a, button, input, textarea, select, label, summary, iframe, video[controls], p, dd, [contenteditable], [role="button"], .lp__item, .wdc, .sn';
+const IDLE_MS = 2000; // 마우스가 이만큼 멈춰 있으면 문구를 다시 띄운다
 const FINE = '(hover: hover) and (pointer: fine)';
 
 const read = <T,>(k: string, fallback: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T; } catch { return fallback; } };
@@ -45,7 +46,7 @@ function keystrokes(text: string) {
   return out;
 }
 
-/** 커서 옆 문구: 커서가 처음 나타날 때 타자 치듯 묻고, 다음 줄이 위에서 밀고 내려온다. 다음 줄까지 본 사람에게는 다시 띄우지 않는다 */
+/** 커서 옆 문구: 커서가 처음 나타날 때 타자 치듯 묻고, 다음 줄이 위에서 밀고 내려온다. 첫인사는 한 번만 하고, 그 뒤에는 마우스가 잠시 멈췄을 때 다시 묻는다 */
 function Hint({ ask, tell, start, onSeen }: { ask: string; tell: string; start: boolean; onSeen: () => void }) {
   const [shown, setShown] = useState('');
   const [step, setStep] = useState<'type' | 'tell' | 'gone'>('type');
@@ -219,6 +220,8 @@ export default function StickyNotes() {
   const [seen, setSeen] = useState(false);
   const [hinted, setHinted] = useState(() => read(HINT_KEY, false));
   const endHint = useCallback(() => { write(HINT_KEY, true); setHinted(true); }, []);
+  const [idle, setIdle] = useState(false);
+  const endIdle = useCallback(() => setIdle(false), []);
   const cur = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const on = fine && !pathname.startsWith('/admin');
@@ -247,19 +250,38 @@ export default function StickyNotes() {
     if (!on) return;
     const html = document.documentElement, c = cur.current!, b = box.current!;
     html.classList.add('sq-cursor');
-    let from: { x: number; y: number } | null = null, rect: Box | null = null;
+    let from: { x: number; y: number } | null = null, rect: Box | null = null, last: PointerEvent | null = null;
 
+    // 움직이거나 스크롤하거나 자판을 치면 문구를 거두고 처음부터 다시 센다. 글을 쓰는 중에는 띄우지 않는다
+    let timer = 0;
+    const poke = () => {
+      window.clearTimeout(timer);
+      setIdle(false);
+      timer = window.setTimeout(() => {
+        const typing = document.activeElement?.closest('input, textarea, select, [contenteditable]');
+        if (last && !from && !typing && c.classList.contains('is-on')) setIdle(true);
+      }, IDLE_MS);
+    };
     const show = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
+      // 화면이 바뀌기만 해도 브라우저가 같은 자리의 이동을 보내므로 실제로 움직였을 때만 센다
+      if (!last || last.clientX !== e.clientX || last.clientY !== e.clientY) poke();
+      c.classList.toggle('is-flip', e.clientX > innerWidth - 230);
       setSeen(true);
-      const el = e.target instanceof Element ? e.target : null;
+      last = e;
+      paint(e.target instanceof Element ? e.target : null);
       c.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    };
+    const paint = (el: Element | null) => {
       // 글자 입력칸과 끼워 넣은 영상 위에서는 원래 커서를 쓴다
       c.classList.toggle('is-on', !el?.closest('input, textarea, select, [contenteditable], iframe'));
       c.classList.toggle('is-link', !from && !!el?.closest('a[href], button, label, .lp__item'));
     };
-    const hide = () => c.classList.remove('is-on');
+    // 마우스는 가만히 있고 화면만 움직여도 지금 아래에 있는 것에 맞춘다
+    const scrolled = () => { poke(); if (last && c.classList.contains('is-on')) paint(document.elementFromPoint(last.clientX, last.clientY)); };
+    const hide = () => { c.classList.remove('is-on'); window.clearTimeout(timer); setIdle(false); };
     const down = (e: PointerEvent) => {
+      poke();
       const el = e.target instanceof Element ? e.target : null;
       if (e.pointerType !== 'mouse' || e.button !== 0 || !el) return;
       if (!el.closest('.sn')) setActive('');
@@ -281,11 +303,12 @@ export default function StickyNotes() {
       stop();
       if (was && r && r.w > 24 && r.h > 24) add(r);
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') stop(); };
+    const key = (e: KeyboardEvent) => { poke(); if (e.key === 'Escape') stop(); };
     const noSelect = (e: Event) => { if (from) e.preventDefault(); };
 
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('scroll', scrolled, { passive: true });
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', stop);
     window.addEventListener('blur', stop);
@@ -294,9 +317,12 @@ export default function StickyNotes() {
     document.addEventListener('dragstart', noSelect);
     html.addEventListener('pointerleave', hide);
     return () => {
+      window.clearTimeout(timer);
+      setIdle(false);
       html.classList.remove('sq-cursor');
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointermove', move);
+      window.removeEventListener('scroll', scrolled);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', stop);
       window.removeEventListener('blur', stop);
@@ -308,6 +334,7 @@ export default function StickyNotes() {
   }, [on, add]);
 
   if (!on) return null;
+  const intro = pathname === '/' && !hinted && notes.length === 0;
   return (
     <>
       {notes.map((n) => (
@@ -320,7 +347,7 @@ export default function StickyNotes() {
         />
       ))}
       <div ref={box} className="sq-box" aria-hidden="true" />
-      <div ref={cur} className="sq" aria-hidden="true"><i />{pathname === '/' && !hinted && notes.length === 0 && <Hint ask={t('지금 떠오른 영감이 있나요?', 'Got an idea right now?')} tell={t('그렇다면 네모를 그려주세요.', 'Then draw a square.')} start={seen} onSeen={endHint} />}</div>
+      <div ref={cur} className="sq" aria-hidden="true"><i />{(intro || idle) && <Hint key={intro ? 'intro' : 'idle'} ask={t('지금 떠오른 영감이 있나요?', 'Got an idea right now?')} tell={t('그렇다면 네모를 그려주세요.', 'Then draw a square.')} start={intro ? seen : true} onSeen={intro ? endHint : endIdle} />}</div>
     </>
   );
 }

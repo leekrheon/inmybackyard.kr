@@ -9,7 +9,7 @@ import InsightScroll from '../components/InsightScroll';
 import { BrainField } from '../components/LazyGraphic';
 import HeroReel from '../components/HeroReel';
 import Typewriter from '../components/Typewriter';
-import WorkMosaic from '../components/WorkMosaic';
+import WorkPairs from '../components/WorkPairs';
 import { useDocTitle } from '../lib/useDocTitle';
 
 
@@ -61,7 +61,7 @@ function Kv() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01-2. Work — 제일기획 Work처럼 큰 이미지와 작은 캡션(제목 · 클라이언트)  */
+/* 01-2. Work — Work 페이지와 같은 배열로 여섯 작업(세 개씩 두 줄)  */
 /* ------------------------------------------------------------------ */
 function WorkGrid() {
   const { data } = useProjects();
@@ -72,7 +72,7 @@ function WorkGrid() {
         <h2 className="hw__title">Work</h2>
         <Link to="/work" className="pill">View all</Link>
       </div>
-      <WorkMosaic items={list} />
+      <WorkPairs items={list.slice(0, 6)} />
     </section>
   );
 }
@@ -83,7 +83,7 @@ function WorkGrid() {
 /* ------------------------------------------------------------------ */
 /* 05. Contact                                                          */
 /* ------------------------------------------------------------------ */
-/** 문장 아래에 세 갈래 길을 크게 놓는다. 올리면 흰 다섯 줄기가 위에서 떨어진다(About 의 사진 전환과 같은 몸짓) */
+/** 문장 아래에 세 갈래 길을 크게 놓는다. 올리면 줄 전체가 희게 바뀐다 */
 function ContactCta() {
   const { t } = useLang();
   const ways = [
@@ -101,7 +101,6 @@ function ContactCta() {
         {ways.map((w) => (
           <li key={w.to}>
             <Link to={w.to} className="hc__way">
-              <span className="hc__fall" aria-hidden="true"><i /><i /><i /><i /><i /></span>
               <strong>{w.name}</strong><em>{w.d}</em>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
             </Link>
@@ -114,7 +113,7 @@ function ContactCta() {
 
 export default function Home() {
   const { t } = useLang();
-  useDocTitle('IMBY 임비', t('Creative Insight Company. AI가 대체할 수 없는 창의적인 인사이트를 만듭니다.', 'Creative Insight Company. We create the creative insight AI cannot replace.'));
+  useDocTitle('IMBY 임비', t('사람의 인사이트로 광고를 만드는 크리에이티브 에이전시입니다.', 'Creative Insight Company. We create the creative insight AI cannot replace.'));
   useEffect(() => {
     const t = window.setTimeout(() => ScrollTrigger.refresh(), 400);
     return () => window.clearTimeout(t);

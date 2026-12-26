@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 
 /** 커피챗: 음료 = 대화 주제. IMBY만의 장치는 '메뉴판'과 '영수증' 두 군데에만. */
 const MENU = [
-  { id: 'americano', name: 'Americano', kr: '아메리카노', topic: '광고·업계 이야기', desc: '에이전시의 하루, 광고를 업으로 삼는다는 것.', topicEn: 'Advertising & the industry', descEn: 'A day at an agency, and what it means to make ads for a living.' },
+  { id: 'americano', name: 'Americano', kr: '아메리카노', topic: '광고·업계 이야기', desc: '에이전시에서 하루를 어떻게 보내는지, 광고 일은 어떤지.', topicEn: 'Advertising & the industry', descEn: 'A day at an agency, and what it means to make ads for a living.' },
   { id: 'latte', name: 'Latte', kr: '라떼', topic: '협업·프로젝트 탐색', desc: '브리프는 없지만 뭔가 같이 해보고 싶을 때.', topicEn: 'Exploring a collaboration', descEn: 'No brief yet, but you want to make something together.' },
   { id: 'ade', name: 'Lime Ade', kr: '라임 에이드', topic: '아이디어 잼', desc: '각자 꽂힌 아이디어를 들고 와서 30분 동안 굴려봅니다.', topicEn: 'Idea jam', descEn: 'Bring the idea you can’t stop thinking about and we’ll riff on it for 30 minutes.' },
   { id: 'tea', name: 'Earl Grey', kr: '얼그레이', topic: 'IMBY 합류 고민', desc: '함께 일하는 건 어떤지, 어떤 사람을 찾는지.', topicEn: 'Thinking of joining IMBY', descEn: 'What it’s like to work with us, and who we’re looking for.' },
@@ -105,7 +105,7 @@ export function CoffeeChatForm() {
           </aside>
 
           <div className="ct__form">
-            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">01</span>
+            <fieldset className="ct__step">
               <p className="ct__q">{t('메뉴', 'Menu')} <span>{t('대화 주제', 'Your topic')}</span></p>
               <ul className="ccf__menu" role="radiogroup" aria-label={t('대화 주제', 'Topic')}>
                 {MENU.map((x) => (
@@ -118,7 +118,7 @@ export function CoffeeChatForm() {
                 ))}
               </ul></fieldset>
 
-            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">02</span>
+            <fieldset className="ct__step">
               <p className="ct__q">{t('방식', 'Format')}</p>
               <div className="chips" role="radiogroup" aria-label={t('만남 방식', 'Format')}>
                 {(['offline', 'online'] as const).map((md) => (
@@ -126,7 +126,7 @@ export function CoffeeChatForm() {
                 ))}
               </div></fieldset>
 
-            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">03</span>
+            <fieldset className="ct__step">
               <p className="ct__q">{t('가능한 시간', 'When you’re free')} <span className="tnum">{t('원하는 만큼 선택', 'Pick as many as you like')}{slots.length > 0 && ` · ${t(`${slots.length}개`, `${slots.length} selected`)}`}</span></p>
               {/* 날짜 × 시간대 표. 좁은 화면에서는 5일씩 두 줄로 나뉜다 */}
               <div className="ccf__cal">
@@ -148,7 +148,7 @@ export function CoffeeChatForm() {
                 ))}
               </div></fieldset>
 
-            <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">04</span>
+            <fieldset className="ct__step">
               <p className="ct__q">{t('신청자 정보', 'About you')}</p>
               <div className="fields">
                 <label className="field"><span className="field__l">{t('이름 *', 'Name *')}</span><input name="name" required autoComplete="name" maxLength={60} /></label>
@@ -160,7 +160,7 @@ export function CoffeeChatForm() {
               </div></fieldset>
 
             <div className="ct__send">
-              <label className="agree"><input type="checkbox" name="agree" /> <span>{t('일정 조율을 위한 개인정보(이름, 이메일, 연락처) 수집·이용에 동의합니다.', 'I agree to IMBY using my name, email and phone number to schedule this chat.')}</span></label>
+              <label className="agree"><input type="checkbox" name="agree" /> <span>{t('일정 조율을 위한 개인정보(이름, 이메일, 연락처) 수집·이용에 동의합니다. 처리 후 1년간 보관합니다.', 'I agree to IMBY using my name, email and phone number to schedule this chat, kept for one year.')} {t(<Link to="/privacy" target="_blank">처리방침 보기</Link>, <Link to="/privacy" target="_blank">Privacy policy (Korean)</Link>)}</span></label>
               {err && <p className="ct__err" role="alert">{err}</p>}
               <button className="pill pill--lg" disabled={state === 'sending'}>{state === 'sending' ? t('신청 중…', 'Sending…') : t(`${m.kr} 주문하기`, `Order ${m.name}`)}</button>
             </div>
