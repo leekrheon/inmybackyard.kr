@@ -150,8 +150,19 @@
 .kv__brain.is-warped { cursor: default; pointer-events: none; }
 
 /* IMBY 가 앞으로 쏟아지며 사라진 자리에 이어지는 배너 사진·영상 (픽셀 캔버스 뒤에 깔린다) */
-.kv__reel { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 0.9s var(--ease); }
-.kv__reel.is-on { opacity: 1; }
+/* 별 화면은 빛만 더한다 — 검은 바탕이 아래의 영상을 가리지 않는다 */
+.kv__stage { mix-blend-mode: screen; }
+/* 별이 쏟아져 나오는 소실점(가로 50% · 세로 40%)에서 빛이 번지듯 첫 장면이 열린다 */
+@property --iris { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.kv__reel {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; opacity: 0; --iris: 0%;
+  -webkit-mask-image: radial-gradient(circle farthest-corner at 50% 40%, #000 calc(var(--iris) - 55%), transparent var(--iris));
+          mask-image: radial-gradient(circle farthest-corner at 50% 40%, #000 calc(var(--iris) - 55%), transparent var(--iris));
+  transform: scale(1.1); transform-origin: 50% 40%; filter: brightness(1.5);
+  transition: opacity 1.3s ease-in-out, --iris 2s cubic-bezier(0.45, 0, 0.3, 1), transform 2.6s cubic-bezier(0.2, 0.6, 0.2, 1), filter 2.2s ease-out;
+}
+.kv__reel.is-on { opacity: 1; --iris: 156%; transform: none; filter: none; }
+@media (prefers-reduced-motion: reduce) { .kv__reel { transform: none; filter: none; --iris: 156%; transition: opacity 0.9s ease; } }
 .kv__reel video, .kv__reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s var(--ease); }
 .kv__reel video.is-on, .kv__reel img.is-on { opacity: 1; }
 /* 영상 위에서도 Insight Agency, IMBY 글자가 읽히게 아래쪽만 살짝 어둡게 */

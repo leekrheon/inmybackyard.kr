@@ -22,14 +22,12 @@ const GRID = 300; // 가로 샘플 수
  */
 const WARP = /* glsl */ `
   uniform float uWarp;
-  uniform float uRange;
   // 눈까지의 거리 중 얼마나 다가왔는지 (0 = 제자리, 1 = 눈앞을 통과)
-  float warpAt(float w, float viewZ, float seed) {
-    float near = clamp((viewZ + ${(6).toFixed(1)}) / max(uRange, 0.001) * 0.5 + 0.5, 0.0, 1.0);
-    return 1.5 * pow(w, 2.4) * (0.75 + 0.85 * near + 0.25 * seed);
+  // near: 위에서 내려다볼 때 얼마나 가까운(높은)지 0~1
+  float warpAt(float w, float near, float seed) {
+    return 1.5 * pow(w, 2.4) * (0.8 + 0.7 * near + 0.08 * seed);
   }
-  // 다가올수록 옆으로 조금씩 흩어져 글자 사이의 빈틈이 메워진다
-  vec2 warpDrift(float f, float seed) { return (vec2(fract(seed * 37.7), fract(seed * 71.3)) - 0.5) * 0.4 * f * f; }
+  // 별은 옆으로 옮기지 않는다 — IMBY 를 이루던 자리 그대로, 소실점에서 곧게 커지기만 한다
   float warpScale(float f) { return 1.0 / max(1.0 - f, 0.03); }
 `;
 
@@ -82,6 +80,7 @@ export const VERT = /* glsl */ `
   attribute float aLum;
   attribute float aLum2;
   attribute vec2 aVis;
+  attribute float aNear;
   attribute float aSeed;
   attribute vec3 aScatter;
   uniform float uTime;
@@ -116,10 +115,10 @@ export const VERT = /* glsl */ `
     vExpo = 1.0;
     vLit = 0.0;
     if (uWarp > 0.0) {
-      float f = warpAt(uWarp, mv.z, aSeed);
+      float f = warpAt(uWarp, aNear, aSeed);
       zoomIn = warpScale(f);
       vLit = lampAt(mv.xy, f, uWarp);
-      mv.xy = (mv.xy + warpDrift(f, aSeed)) * zoomIn;
+      mv.xy = mv.xy * zoomIn;
       vPass = 1.0 - smoothstep(0.78, 0.95, f); // 눈앞을 지나는 순간 사라진다
       vMorph = smoothstep(0.02, 0.26, f); // 네모 픽셀이 다가오며 진짜 별로 바뀐다
       vExpo = mix(0.28, 1.0, smoothstep(0.08, 0.5, f)); // 아직 빽빽할 때 하얗게 뭉치지 않게
@@ -191,6 +190,7 @@ const STAR_VERT = /* glsl */ `
   ${LAMP}
   attribute float aSeed;
   attribute float aMag;
+  attribute float aNear;
   uniform float uTime;
   uniform float uPR;
   uniform float uFade;
@@ -204,10 +204,10 @@ const STAR_VERT = /* glsl */ `
     float zoomIn = 1.0, pass = 1.0;
     vLit = 0.0;
     if (uWarp > 0.0) {
-      float f = warpAt(uWarp, mv.z, aSeed);
+      float f = warpAt(uWarp, aNear, aSeed);
       vLit = lampAt(mv.xy, f, uWarp);
       zoomIn = warpScale(f);
-      mv.xy = (mv.xy + warpDrift(f, aSeed)) * zoomIn;
+      mv.xy = mv.xy * zoomIn;
       pass = 1.0 - smoothstep(0.8, 0.96, f);
     }
     gl_Position = projectionMatrix * mv;
@@ -247,6 +247,7 @@ const STREAK_VERT = /* glsl */ `
   ${WARP}
   ${LAMP}
   attribute vec3 iPos;
+  attribute float aNear;
   attribute float aSeed;
   attribute float aBright;
   uniform vec2 uRes;
@@ -256,13 +257,13 @@ const STREAK_VERT = /* glsl */ `
   varying float vSeed;
   void main() {
     vec4 mv = viewMatrix * modelMatrix * vec4(iPos, 1.0);
-    float head = warpAt(uWarp, mv.z, aSeed);
+    float head = warpAt(uWarp, aNear, aSeed);
     vA = 0.0; vQ = position.xy; vSeed = aSeed;
     if (uWarp <= 0.0 || head > 0.96) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-    float tail = warpAt(max(0.0, uWarp - 0.075), mv.z, aSeed);
+    float tail = warpAt(max(0.0, uWarp - 0.075), aNear, aSeed);
     float hs = warpScale(head);
-    vec2 h = (projectionMatrix * vec4((mv.xy + warpDrift(head, aSeed)) * hs, mv.z, 1.0)).xy;
-    vec4 tc = projectionMatrix * vec4((mv.xy + warpDrift(tail, aSeed)) * warpScale(tail), mv.z, 1.0);
+    vec2 h = (projectionMatrix * vec4(mv.xy * hs, mv.z, 1.0)).xy;
+    vec4 tc = projectionMatrix * vec4(mv.xy * warpScale(tail), mv.z, 1.0);
     vec2 dir = (h - tc.xy) * uRes;
     float len = length(dir);
     dir = len > 0.001 ? dir / len : vec2(1.0, 0.0);
@@ -286,6 +287,41 @@ const STREAK_FRAG = /* glsl */ `
     gl_FragColor = vec4(col, vA * across * along);
   }
 `;
+
+/**
+ * 하이퍼스페이스 빛줄기 — 스타워즈의 광속 도약처럼 소실점 둘레 360도를 고르게 채운다.
+ * 각도·거리·깊이를 저불일치 수열로 나눠 뭉치거나 비는 방향이 없고, 지나간 별은 뒤에서 다시 온다.
+ */
+const HYPER_VERT = /* glsl */ `
+  ${LAMP}
+  attribute vec3 iStar; // 각도, 축에서 벗어난 거리, 깊이(0~1)
+  attribute float aSeed;
+  attribute float aBright;
+  uniform float uWarp;
+  uniform vec2 uRes;
+  uniform float uPR;
+  varying float vA;
+  varying vec2 vQ;
+  varying float vSeed;
+  float travel(float w) { return 2.4 * pow(w, 2.4); }
+  void main() {
+    vQ = position.xy; vSeed = aSeed;
+    float z = fract(iStar.z - travel(uWarp));
+    float zt = min(1.0, z + travel(uWarp) - travel(max(0.0, uWarp - 0.075)));
+    float near = max(z, 0.05);
+    vec2 c = (projectionMatrix * viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy;
+    vec2 dir = vec2(cos(iStar.x), sin(iStar.x));
+    vec2 fit = vec2(uRes.y / uRes.x, 1.0);
+    float wide = (0.8 + aBright) * uPR * min(0.7 / sqrt(near), 2.4);
+    vec2 p = dir * iStar.y / mix(near, max(zt, 0.05), position.x);
+    p += vec2(-dir.y, dir.x) * position.y * wide / uRes.y * 2.0;
+    gl_Position = vec4(c + p * fit, 0.0, 1.0);
+    float on = smoothstep(0.16, 0.5, uWarp) * (1.0 - smoothstep(0.86, 1.0, uWarp));
+    vA = STAR_GAIN * aBright * on * smoothstep(1.0, 0.8, z) * smoothstep(0.03, 0.12, z) * (0.4 + 0.7 * lampAt(dir * iStar.y, 1.0 - z, uWarp));
+  }
+`;
+const HYPER_COUNT = 900;
+const SEAM_COUNT = 150; // 글자 한가운데(M 과 B 사이)는 소실점이라 틈이 그대로 벌어진다 — 글자 별은 두고 뒤쪽 별로 채운다
 
 /** 워프 공간 — 소실점에서 밀려오는 성운 먼지와, 끝에 영상으로 넘겨 주는 빛 */
 const SPACE_VERT = /* glsl */ `
@@ -334,7 +370,7 @@ const SPACE_FRAG = /* glsl */ `
 `;
 const WARP_SEC = 2.6; // 출발부터 마지막 픽셀이 지나갈 때까지
 const WARP_HOLD = 0.7; // IMBY 가 완성된 뒤 잠깐 읽을 시간
-const WARP_CUE = 0.66; // 워프의 이 지점(앞쪽 픽셀이 빠져나갈 때)에서 onWarp 를 부른다
+const WARP_CUE = 0.58; // 워프의 이 지점(앞쪽 픽셀이 빠져나갈 때)에서 onWarp 를 부른다
 
 /** 별똥별 — 화면 기준으로 떨어지는 픽셀 꼬리. 머리는 밝고 꼬리로 갈수록 사라진다 */
 const METEOR_VERT = /* glsl */ `
@@ -528,15 +564,15 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
 
     // ---------- 배경 별 ----------
     // 그림(뇌·글자)이 있는 가운데 덩어리는 비워 두고, 그 바깥 넓은 공간에 흩뿌린다
-    const starU = { uTime: { value: 0 }, uPR: { value: Math.min(window.devicePixelRatio, 2) }, uFade: { value: 0 }, uWarp: { value: 0 }, uRange: { value: 3.2 }, uRes: { value: new THREE.Vector2(1, 1) } };
+    const starU = { uTime: { value: 0 }, uPR: { value: Math.min(window.devicePixelRatio, 2) }, uFade: { value: 0 }, uWarp: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } };
     // 점 목록 → 빛줄기 띠 (점 하나당 사각 띠 하나, 인스턴싱)
     const streaks: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial; obj: THREE.Mesh }[] = [];
-    const addStreaks = (parent: THREE.Object3D, idx: number[], pos: Float32Array, seed: Float32Array, bright: (i: number) => number, range: number) => {
+    const addStreaks = (parent: THREE.Object3D, idx: number[], pos: Float32Array, seed: Float32Array, bright: (i: number) => number, near: Float32Array) => {
       const n = idx.length;
-      const p = new Float32Array(n * 3), s = new Float32Array(n), br = new Float32Array(n);
+      const p = new Float32Array(n * 3), s = new Float32Array(n), br = new Float32Array(n), nr = new Float32Array(n);
       idx.forEach((i, k) => {
         p.set([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], k * 3);
-        s[k] = seed[i]; br[k] = bright(i);
+        s[k] = seed[i]; br[k] = bright(i); nr[k] = near[i];
       });
       const g = new THREE.InstancedBufferGeometry();
       // x: 0 머리 → 1 꼬리, y: 띠의 폭
@@ -546,7 +582,8 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       g.setAttribute('iPos', new THREE.InstancedBufferAttribute(p, 3));
       g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 1));
       g.setAttribute('aBright', new THREE.InstancedBufferAttribute(br, 1));
-      const m = new THREE.ShaderMaterial({ uniforms: { uWarp: starU.uWarp, uRange: { value: range }, uRes: starU.uRes, uPR: starU.uPR }, vertexShader: STREAK_VERT, fragmentShader: STREAK_FRAG, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      g.setAttribute('aNear', new THREE.InstancedBufferAttribute(nr, 1));
+      const m = new THREE.ShaderMaterial({ uniforms: { uWarp: starU.uWarp, uRes: starU.uRes, uPR: starU.uPR }, vertexShader: STREAK_VERT, fragmentShader: STREAK_FRAG, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
       const obj = new THREE.Mesh(g, m);
       obj.frustumCulled = false;
       obj.visible = false; // 워프 동안에만 그린다
@@ -555,28 +592,57 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
     };
     let starGeo: THREE.BufferGeometry | null = null, starMat: THREE.ShaderMaterial | null = null;
     if (stars > 0) {
-      const sp = new Float32Array(stars * 3), ss = new Float32Array(stars), sm = new Float32Array(stars);
+      const sp = new Float32Array(stars * 3), ss = new Float32Array(stars), sm = new Float32Array(stars), sn = new Float32Array(stars);
       for (let i = 0; i < stars; i++) {
         let x = 0, y = 0, z = 0;
         do { x = (Math.random() * 2 - 1) * 4.2; y = (Math.random() * 2 - 1) * 3.2; z = (Math.random() * 2 - 1) * 4.2; }
         while (Math.hypot(x / 1.35, y / 0.95, z / 1.35) < 1);
         sp[i * 3] = x; sp[i * 3 + 1] = y; sp[i * 3 + 2] = z;
         ss[i] = Math.random();
+        sn[i] = y / 6.4 + 0.5;
         sm[i] = Math.pow(Math.random(), 2.6); // 대부분 희미하고 몇 개만 밝게
       }
       starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
       starGeo.setAttribute('aSeed', new THREE.BufferAttribute(ss, 1));
       starGeo.setAttribute('aMag', new THREE.BufferAttribute(sm, 1));
+      starGeo.setAttribute('aNear', new THREE.BufferAttribute(sn, 1));
       starMat = new THREE.ShaderMaterial({ uniforms: starU, vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
       const pts = new THREE.Points(starGeo, starMat);
       pts.renderOrder = -1;
       pts.frustumCulled = false;
       scene.add(pts);
-      if (dual && warp && !reduced) addStreaks(scene, Array.from({ length: stars }, (_, i) => i), sp, ss, (i) => 0.45 + sm[i] * 0.55, starU.uRange.value);
+      if (dual && warp && !reduced) addStreaks(scene, Array.from({ length: stars }, (_, i) => i), sp, ss, (i) => 0.45 + sm[i] * 0.55, sn);
     }
 
     if (dual && warp && !reduced) {
+      const st = new Float32Array((HYPER_COUNT + SEAM_COUNT) * 3), se = new Float32Array(HYPER_COUNT + SEAM_COUNT), br = new Float32Array(HYPER_COUNT + SEAM_COUNT);
+      for (let i = 0; i < HYPER_COUNT; i++) {
+        // R3 수열: 세 값이 서로 겹치지 않으며 공간을 고르게 채운다
+        const a = (i * 0.8191725134) % 1, b = (i * 0.6710436067) % 1, d = (i * 0.5497004779) % 1;
+        st.set([a * Math.PI * 2, 0.07 + 1.1 * Math.sqrt(b), d], i * 3);
+        se[i] = Math.random(); br[i] = 0.4 + Math.random() * 0.4;
+      }
+      for (let k = 0; k < SEAM_COUNT; k++) {
+        const i = HYPER_COUNT + k;
+        const x = (((k * 0.7548776662) % 1) - 0.5) * 0.08, y = (k % 2 ? 1 : -1) * (0.03 + 0.5 * ((k * 0.5698402910) % 1));
+        st.set([Math.atan2(y, x), Math.hypot(x, y), (k * 0.6180339887) % 1], i * 3);
+        se[i] = Math.random(); br[i] = 0.25 + Math.random() * 0.35;
+      }
+      const hg = new THREE.InstancedBufferGeometry();
+      hg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3));
+      hg.setIndex([0, 1, 2, 0, 2, 3]);
+      hg.instanceCount = HYPER_COUNT + SEAM_COUNT;
+      hg.setAttribute('iStar', new THREE.InstancedBufferAttribute(st, 3));
+      hg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(se, 1));
+      hg.setAttribute('aBright', new THREE.InstancedBufferAttribute(br, 1));
+      const hm = new THREE.ShaderMaterial({ uniforms: { uWarp: starU.uWarp, uRes: starU.uRes, uPR: starU.uPR }, vertexShader: HYPER_VERT, fragmentShader: STREAK_FRAG, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      const ho = new THREE.Mesh(hg, hm);
+      ho.frustumCulled = false;
+      ho.visible = false;
+      scene.add(ho);
+      streaks.push({ geo: hg, mat: hm, obj: ho });
+
       const g = new THREE.PlaneGeometry(2, 2);
       const m = new THREE.ShaderMaterial({ uniforms: { uWarp: starU.uWarp, uRes: starU.uRes }, vertexShader: SPACE_VERT, fragmentShader: SPACE_FRAG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
       const obj = new THREE.Mesh(g, m);
@@ -651,7 +717,6 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       uPR: { value: pr },
       uOrtho: { value: dual ? 0.6 : 0 },
       uWarp: starU.uWarp,
-      uRange: { value: 0.7 },
     };
 
     let halfW = 0, halfH = 0, orthoH = VIEW_H;
@@ -698,7 +763,7 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
     const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible && seenAt < 0) seenAt = performance.now() / 1000; }, { threshold: 0 });
     io.observe(el);
 
-    const finish = (pos: Float32Array, lum: Float32Array, lum2: Float32Array, vis: Float32Array) => {
+    const finish = (pos: Float32Array, lum: Float32Array, lum2: Float32Array, vis: Float32Array, near = new Float32Array(lum.length)) => {
       const n = lum.length;
       const seeds = new Float32Array(n), scat = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) {
@@ -716,6 +781,7 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       geo.setAttribute('aLum2', new THREE.BufferAttribute(lum2, 1));
       geo.setAttribute('aVis', new THREE.BufferAttribute(vis, 2));
       geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+      geo.setAttribute('aNear', new THREE.BufferAttribute(near, 1));
       geo.setAttribute('aScatter', new THREE.BufferAttribute(scat, 3));
       mat = new THREE.ShaderMaterial({
         uniforms, vertexShader: VERT, fragmentShader: FRAG,
@@ -726,9 +792,11 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       group.add(pts);
       if (dual && warp && !reduced) {
         // 글자 픽셀은 일부만 빛줄기를 단다 — 전부 달면 하얗게 뭉친다
-        const idx: number[] = [];
-        for (let i = 0; i < n; i++) if (vis[i * 2 + 1] > 0 && Math.random() < 0.22) idx.push(i);
-        addStreaks(group, idx, pos, seeds, (i) => 0.35 + lum2[i] * 0.5, uniforms.uRange.value);
+        // 글자가 가로로 길어 좌우로 쏠리므로, 방향(각도)별로 같은 수까지만 고른다
+        const BINS = 72, bins: number[][] = Array.from({ length: BINS }, () => []);
+        for (let i = 0; i < n; i++) if (vis[i * 2 + 1] > 0) bins[Math.floor((Math.atan2(pos[i * 3 + 2], pos[i * 3]) / (Math.PI * 2) + 0.5) * BINS) % BINS].push(i);
+        const idx = bins.flatMap((b) => b.map((i) => [Math.random(), i]).sort((p, q) => p[0] - q[0]).slice(0, 26).map((p) => p[1]));
+        addStreaks(group, idx, pos, seeds, (i) => 0.35 + lum2[i] * 0.5, near);
       }
       el.classList.add('is-ready');
     };
@@ -775,10 +843,11 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       const zRange = spanX * B.aspect; // 글자 깊이 폭
       const cw = spanX / C;
 
-      const pos: number[] = [], lum: number[] = [], lum2: number[] = [], vis: number[] = [];
+      const pos: number[] = [], lum: number[] = [], lum2: number[] = [], vis: number[] = [], near: number[] = [];
       for (let c = 0; c < C; c++) {
         const ca = shuffle(colsA[c]), cb = shuffle(colsB[c]);
         const n = Math.max(ca.length, cb.length);
+        const from = pos.length / 3;
         for (let k = 0; k < n; k++) {
           const ia = ca.length ? ca[k % ca.length] : -1;
           const ib = cb.length ? cb[k % cb.length] : -1;
@@ -793,13 +862,19 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
           // 같은 픽셀을 복제해 개수를 맞춘 점은 그 시점에서 숨겨 밝기가 겹치지 않게
           vis.push(ia >= 0 && k < ca.length ? 1 : 0, ib >= 0 && k < cb.length ? 1 : 0);
         }
+        // 날아오는 순서는 높이(Y) 순이되 열마다 0~1로 고르게 편다.
+        // 뇌의 높낮이를 그대로 쓰면 좌우가 다른 속도로 다가와 글자가 기울어 보인다
+        const seen = Array.from({ length: n }, (_, k) => from + k).filter((i) => vis[i * 2 + 1]).sort((a, b) => pos[a * 3 + 1] - pos[b * 3 + 1]);
+        for (let k = 0; k < n; k++) near.push(0.5);
+        seen.forEach((i, k) => { near[i] = (k + 0.5) / seen.length; });
       }
-      finish(new Float32Array(pos), new Float32Array(lum), new Float32Array(lum2), new Float32Array(vis));
+      finish(new Float32Array(pos), new Float32Array(lum), new Float32Array(lum2), new Float32Array(vis), new Float32Array(near));
     }).catch(() => { /* 원본·저용량 모두 실패: 그 자리만 비워 둔다 */ });
 
     const clock = new THREE.Clock();
     let intro = reduced || !assemble ? 1 : 0;
     let lastY = window.scrollY, posY = 0, posV = 0, str = 0, strV = 0;
+    let rotX = 0, rotY = 0;
     let v = 0; // 0 정면 → 1 위에서 (처음 한 번 자동 전환)
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const TOP = Math.PI / 2;
@@ -911,7 +986,7 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       // IMBY 가 완성되어 잠깐 머문 뒤 → 앞으로 쏟아지며 사라진다. 직접 돌려 보는 중엔 기다린다
       if (dual && !reduced && !warped && warpRef.current.warp && geo) {
         if (warpT === 0) {
-          const atTop = vt === 1 && e > 0.985 && uniforms.uIn.value > 0.9;
+          const atTop = vt === 1 && e > 0.999 && Math.abs(Math.sin(az / 2)) < 0.002 && uniforms.uIn.value > 0.9;
           if (dragging || touchArmed) hold = 0;
           else if (atTop) hold += dt;
           else if (manual && vt === 1 && s < 0.1) {
@@ -961,8 +1036,11 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       // 저절로 흔들리는 폭도 tilt 에 맞춰 줄인다 (로고처럼 차분해야 하는 곳은 tilt 를 낮게)
       const idle = reduced ? 0 : Math.sin(t * 0.35) * 0.18 * (dual ? 0.12 : Math.min(1, tilt));
       const hover = manual ? 0 : 1; // 직접 돌려 보는 중엔 마우스 기울기를 끈다
-      group.rotation.y += ((target.ry + idle) * hover - group.rotation.y) * 0.05;
-      group.rotation.x += (target.rx * hover - group.rotation.x) * 0.05;
+      rotY += ((target.ry + idle) * hover - rotY) * 0.05;
+      rotX += (target.rx * hover - rotX) * 0.05;
+      // 위에서 본 글자는 마우스에도 기울지 않는다 — 언제나 정확히 수평
+      const free = dual ? 1 - e : 1;
+      group.rotation.set(rotX * free, rotY * free, 0);
       renderer.render(scene, camera);
     };
     loop();
