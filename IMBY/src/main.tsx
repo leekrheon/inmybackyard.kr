@@ -20,6 +20,7 @@ import './styles/insight.css';
 import './styles/links.css';
 import './styles/contact2.css';
 import './styles/v7.css';
+import './styles/notes.css';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import About from './pages/About';

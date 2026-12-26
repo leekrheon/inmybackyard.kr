@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
+import StickyNotes from './StickyNotes';
 import { ScrollTrigger, scrollToTop, startSmoothScroll } from '../lib/motion';
 
 export default function Layout() {
@@ -29,6 +30,7 @@ export default function Layout() {
         <Outlet />
       </main>
       {!loc.pathname.startsWith('/admin') && <Footer />}
+      <StickyNotes />
     </>
   );
 }

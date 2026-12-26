@@ -30,7 +30,7 @@ function Dropdown({ label, value, options, onChange }: { label: string; value: s
   );
 }
 
-/** Work 한 페이지: 클라이언트 3D 픽셀 로고 → 필터 → 한 장·두 장 교차 목록. */
+/** Work 한 페이지: 클라이언트 3D 픽셀 로고 → 필터 → 세 장씩 나란히. */
 export default function Work() {
   const { t } = useLang();
   useDocTitle('Work — IMBY', t('IMBY의 캠페인과 프로젝트.', 'Campaigns and projects by IMBY.'));

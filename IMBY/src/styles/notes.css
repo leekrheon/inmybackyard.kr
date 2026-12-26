@@ -1,0 +1,65 @@
+/* ---------- 네모 커서: 바탕과 반대색으로 보인다 ---------- */
+.sq-cursor, .sq-cursor * { cursor: none !important; }
+.sq-cursor :is(input, textarea, select, [contenteditable], [contenteditable] *) { cursor: text !important; }
+.sq-cursor input:is([type='checkbox'], [type='range']) { cursor: pointer !important; }
+.sq { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; mix-blend-mode: difference; color: #fff; opacity: 0; will-change: transform; }
+.sq.is-on { opacity: 1; }
+.sq i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 1.5px solid #fff; transition: transform 0.25s var(--ease), background 0.2s; }
+.sq.is-link i { background: #fff; transform: rotate(45deg); }
+.sq span { position: absolute; left: 16px; top: 8px; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+/* 두 줄이 한 칸에 겹쳐 있고, 같은 순간에 같은 탄성으로 한 줄씩 아래로 밀린다 */
+.sq .sq__hint { display: grid; }
+.sq__hint em { grid-area: 1 / 1; font-style: normal; }
+.sq__hint em + em { transform: translateY(-110%); }
+.sq__hint.is-gone { opacity: 0; transition: opacity 0.35s; }
+.sq__hint:not(.is-type) em { transform: translateY(110%); transition: transform 0.7s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.sq__hint:not(.is-type) em + em { transform: none; }
+.sq.is-link span { visibility: hidden; }
+.sq__hint b { display: inline-block; width: 1px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #fff; animation: sqBlink 1s steps(1) infinite; }
+@keyframes sqBlink { 50% { opacity: 0; } }
+.sq-box { display: none; position: fixed; z-index: 999; border: 1px solid #fff; background: rgba(255, 255, 255, 0.12); mix-blend-mode: difference; pointer-events: none; }
+
+/* ---------- 스티커 메모: Windows 스티커 메모의 구성(제목줄 + … ×, 본문, 아래 서식줄) ---------- */
+.sn--yellow { --n: #fff7d1; --nb: #fff2ab; }
+.sn--green { --n: #e4f9e0; --nb: #cbf1c4; }
+.sn--pink { --n: #ffe4f1; --nb: #ffcce5; }
+.sn--purple { --n: #f2e6ff; --nb: #e7cfff; }
+.sn--blue { --n: #e2f1ff; --nb: #cde9ff; }
+.sn--gray { --n: #f3f2f1; --nb: #e1dfdd; }
+.sn--charcoal { --n: #696969; --nb: #494745; }
+.sn { position: fixed; z-index: 90; display: flex; flex-direction: column; background: var(--n); color: #262626; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32); font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Pretendard Variable', sans-serif; font-size: 14px; line-height: 1.45; animation: snIn 0.18s ease-out; }
+.sn.sn--charcoal { color: #fff; }
+.sn.is-active { z-index: 91; box-shadow: 0 14px 38px rgba(0, 0, 0, 0.42); }
+@keyframes snIn { from { opacity: 0; transform: scale(0.98); } }
+.sn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }
+.sn svg.is-fill { fill: currentColor; stroke: none; }
+
+.sn__bar { flex: none; display: grid; grid-template-columns: 36px 1fr 36px 36px; height: 32px; background: var(--nb); user-select: none; touch-action: none; }
+.sn__bar button, .sn__t { display: grid; place-items: center; }
+.sn__bar button:hover, .sn__t:hover, .sn__send:hover, .sn__mi:hover { background: rgba(0, 0, 0, 0.08); }
+/* 쓰지 않는 메모는 제목줄이 얇은 띠로 접히고 서식줄이 숨는다 */
+.sn:not(.is-active) .sn__bar { background: linear-gradient(var(--nb) 8px, transparent 8px); }
+.sn:not(.is-active):not(:hover) .sn__bar button { opacity: 0; }
+.sn:not(.is-active) .sn__tools { visibility: hidden; }
+
+.sn__text { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; outline: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.sn__text.is-empty:not(:focus-within)::before, .sn__text.is-empty:focus::before { content: attr(data-ph); position: absolute; opacity: 0.6; pointer-events: none; }
+.sn__text ul { padding-left: 20px; list-style: disc; }
+.sn__msg { flex: none; padding: 6px 12px; font-size: 12px; font-weight: 600; }
+.sn__mail { flex: none; padding: 0 12px 8px; }
+.sn__mail input { width: 100%; padding: 6px 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; background: transparent; color: inherit; font: inherit; outline: 0; }
+.sn__mail input::placeholder { color: inherit; opacity: 0.6; }
+.sn__tools { flex: none; display: flex; align-items: center; height: 36px; padding: 0 14px 0 4px; border-top: 1px solid rgba(0, 0, 0, 0.09); }
+.sn__t { width: 28px; height: 28px; font-size: 13px; }
+.sn__t--bold { font-weight: 700; } .sn__t--italic { font-style: italic; } .sn__t--underline { text-decoration: underline; } .sn__t--strikeThrough { text-decoration: line-through; }
+.sn__send { margin-left: auto; height: 28px; padding: 0 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.sn__size { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; touch-action: none; background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.22) 50%); }
+
+.sn__menu { position: absolute; left: 0; right: 0; top: 0; z-index: 2; background: var(--n); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25); }
+.sn__colors { display: grid; grid-template-columns: repeat(7, 1fr); }
+.sn__colors button { height: 44px; background: var(--nb); color: #262626; font-size: 14px; }
+.sn__colors .sn--charcoal { color: #fff; }
+.sn__colors button:hover { filter: brightness(0.94); }
+.sn__mi { display: block; width: 100%; padding: 10px 14px; text-align: left; font-size: 13px; }
+.sn button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .sn { animation: none; } .sq i, .sq__hint em { transition: none !important; animation: none !important; } }

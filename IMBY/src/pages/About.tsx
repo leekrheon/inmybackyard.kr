@@ -1,136 +1,135 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ScrollTrigger, gsap, prefersReducedMotion } from '../lib/motion';
-import { Statement } from '../components/Titles';
+import { prefersReducedMotion, ScrollTrigger } from '../lib/motion';
 import { useOpenings } from '../lib/data';
 import { useDocTitle } from '../lib/useDocTitle';
 import { Rv } from '../components/Reveal';
+import { Statement } from '../components/Titles';
 import { TeamMembers } from './Team';
 import { BrainField } from '../components/LazyGraphic';
 import { useLocation } from 'react-router-dom';
 
 /**
  * About
- * 1) 큰 문장 + Relevance 입자 + 소개 한 줄
- * 2) 스크롤을 따라 흐르는 In My BackYard
- * 3) What we believe — 왼쪽 고정 제목·사진, 오른쪽은 읽는 항목만 밝게
- * 5) FROM THE FOUNDER
- * 6) NOW HIRING — 거대한 두 단어 + 포지션 목록
+ * 1) Relevance 입자
+ * 2) What we believe — 고정된 화면에 사진이 다섯 줄기로 떨어지며 바뀌는 네 장면
+ * 3) 팀 → 인사말 → 합류
  */
 
-/* ---------------- 1. Hero — 큰 문장 → Relevance 입자 → 소개 한 줄 ---------------- */
+/* ---------------- 1. Hero — 굵은 국문 두 줄, 시계·행성 같은 남의 오브젝트는 쓰지 않는다 ---------------- */
 function Hero() {
   return (
-    <section className="ab wrap" aria-label="About IMBY">
-      <Statement as="h1" className="hd2" lines={['Machines make content.', 'We make insight.']} />
+    <section className="ab wrap">
+      <h1 className="sr-only">About IMBY</h1>
       <div className="ab__mark">
         <BrainField src="/brand/relevance.svg" mode="shape" grid={600} fit tilt={0.55} dissolve={false} className="ab__relevance" />
       </div>
-      <Rv as="dl" className="ab__who">
-        <dt>Who we are</dt>
-        <dd>가장 가까운 곳에서 가장 멀리 가는 생각을 찾는 크리에이티브 &amp; 인사이트 에이전시.</dd>
-      </Rv>
     </section>
   );
 }
 
-/* ---------------- 2. 스크롤을 따라 옆으로 흐르는 한 줄 ---------------- */
-function RunningLine({ children }: { children: string }) {
-  const root = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const el = root.current;
-    const p = el?.querySelector('p');
-    if (!el || !p || prefersReducedMotion()) return;
-    const tw = gsap.fromTo(p, { x: () => window.innerWidth * 0.35 }, {
-      x: () => Math.min(0, window.innerWidth - p.offsetWidth) - window.innerWidth * 0.1, ease: 'none',
-      scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
-    });
-    return () => { tw.scrollTrigger?.kill(); tw.kill(); };
-  }, []);
-  return <div className="run" ref={root}><p>{children}</p></div>;
-}
-
-/* ---------------- 3–4. 디마원식 번호 목록 ---------------- */
-type Fx = { src: string; mode?: 'image' | 'shape'; grid?: number };
-type Item = { t: string; d: string; proof?: string; img?: string; fx?: Fx };
-function NumberedList({ title, items, id, photos }: { title: [string, string]; items: Item[]; id?: string; photos?: string[] }) {
-  const root = useRef<HTMLElement | null>(null);
-  const [on, setOn] = useState(0);
-  // 오른쪽 목록 중 화면 가운데에 걸린 항목을 따라 왼쪽 사진이 한 장씩 겹쳐 바뀐다
-  useEffect(() => {
-    const el = root.current;
-    if (!el || !photos?.length) return;
-    const lis = Array.from(el.querySelectorAll<HTMLElement>('.nl__item'));
-    const io = new IntersectionObserver((ents) => {
-      ents.forEach((e) => {
-        if (!e.isIntersecting) return;
-        setOn(Math.min(lis.indexOf(e.target as HTMLElement), photos.length - 1));
-        lis.forEach((li) => li.classList.toggle('is-now', li === e.target));
-      });
-    }, { rootMargin: '-45% 0px -45% 0px' });
-    lis[0]?.classList.add('is-now');
-    lis.forEach((li) => io.observe(li));
-    return () => io.disconnect();
-  }, [photos]);
-  const head = <h2 className="nl__title">{title[0]}<br />{title[1]}</h2>;
-  return (
-    <section className={`nl wrap ${photos?.length ? 'nl--photos' : ''}`} id={id} ref={root}>
-      {photos?.length ? (
-        <div className="nl__side">
-          {head}
-          <div className="nl__stack" aria-hidden="true">
-            {photos.map((src, k) => <img key={src} src={src} alt="" loading={k ? 'lazy' : 'eager'} className={k === on ? 'is-on' : ''} />)}
-          </div>
-        </div>
-      ) : head}
-      <ol className="nl__list">
-        {items.map((it, i) => (
-          <Rv as="li" key={it.t} className="nl__item">
-            <span className="nl__no tnum">{String(i + 1).padStart(2, '0')}</span>
-            <div className="nl__body">
-              <h3 className="nl__t">{it.t}</h3>
-              {/* 마침표마다 줄을 바꿔 한 문장씩 읽히게 */}
-              <p className="nl__d nl__d--lines">{it.d.split(/(?<=[.?!])\s+/).map((l) => <span key={l}>{l} </span>)}</p>
-              {it.proof && <p className="nl__proof">{it.proof}</p>}
-              {it.img && <div className="nl__img"><img src={it.img} alt="" loading="lazy" /></div>}
-              {it.fx && (
-                <div className="nl__fx">
-                  <BrainField src={it.fx.src} mode={it.fx.mode ?? 'image'} grid={it.fx.grid ?? 300} fit tilt={0.7} dissolve={false} />
-                </div>
-              )}
-            </div>
-          </Rv>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** What we believe 왼쪽에 이어지는 팀 사진 (흑백) */
-const BELIEVE_PHOTOS = ['/media/about/believe-1.webp', '/media/about/believe-2.webp', '/media/about/believe-3.webp', '/media/about/believe-4.webp'];
-
+/** d: 문단 › 줄. 넓은 화면에서는 이 줄대로 끊고, 좁은 화면에서는 이어서 흐른다 */
+type Item = { t: string[]; d: string[][]; img: string };
+/* ---------------- 2. What we believe ---------------- */
 const PHILOSOPHY: Item[] = [
   {
-    t: 'Every line needs a reason.',
-    d: '잘 만든 제품에 이유 없는 선이 없듯, 좋은 광고에도 설명할 수 없는 요소는 없습니다. 왜 이 매체여야 하는지, 왜 이 자리에 이 문장이어야 하는지, 왜 지금이어야 하는지. 우리는 그 질문에 답할 수 있을 때까지 선을 긋지 않습니다. 감으로 시작해도, 이유로 끝냅니다.',
-    fx: { src: '/brand/relevance.svg', mode: 'shape', grid: 520 },
+    t: ['Every line', 'needs a reason.'],
+    d: [
+      ['잘 만든 제품에 이유 없는 선이 없듯,', '좋은 광고에도 설명할 수 없는 요소는 없습니다.'],
+      ['왜 이 매체여야 하는지, 왜 이 자리에 이 문장이어야 하는지,', '왜 지금이어야 하는지. 우리는 그 질문에 답할 수 있을 때까지', '선을 긋지 않습니다. 감으로 시작해도, 이유로 끝냅니다.'],
+    ],
+    img: '/media/about/believe-3.webp',
   },
   {
-    t: 'People don’t share ads, they share stories.',
-    d: '사람들은 광고를 공유하지 않습니다. 재밌는 장면을 공유합니다. 그래서 우리는 얼마나 많이 보여줄지보다, 왜 찍어서 올리고 싶어질지를 먼저 고민합니다. 돈으로 산 도달은 집행이 끝나면 멈추지만, 사람들이 스스로 옮긴 이야기는 계속 퍼집니다.',
-    fx: { src: '/media/fx-heart.png' },
+    t: ['People don’t share ads,', 'they share stories.'],
+    d: [
+      ['사람들은 광고를 공유하지 않습니다.', '재밌는 장면을 공유합니다.'],
+      ['그래서 우리는 얼마나 많이 보여줄지보다,', '왜 찍어서 올리고 싶어질지를 먼저 고민합니다.'],
+      ['돈으로 산 도달은 집행이 끝나면 멈추지만,', '사람들이 스스로 옮긴 이야기는 계속 퍼집니다.'],
+    ],
+    img: '/media/about/believe-2.webp',
   },
   {
-    t: 'Machines repeat. Humans imagine.',
-    d: '자료를 찾고, 정리하고, 같은 포맷을 반복하는 일에 사람의 시간을 쓰지 않습니다. 쌓아 둔 생각과 경험은 팀 전체가 언제든 꺼내 쓸 수 있게 만들고, 사람은 아직 아무도 하지 않은 생각에 집중합니다. 다섯 명이 하나의 뇌처럼 움직이는 방법입니다. 그리고 일이 끝나면, 클라이언트가 우리 없이도 계속 굴릴 수 있는 방식까지 함께 넘깁니다.',
-    fx: { src: '/media/fx-hands.png', grid: 360 },
+    t: ['Machines repeat.', 'Humans imagine.'],
+    d: [
+      ['자료를 찾고, 정리하고, 같은 포맷을 반복하는 일에', '사람의 시간을 쓰지 않습니다.'],
+      ['쌓아 둔 생각과 경험은 팀 전체가 언제든 꺼내 쓸 수 있게 만들고,', '사람은 아직 아무도 하지 않은 생각에 집중합니다.', '다섯 명이 하나의 뇌처럼 움직이는 방법입니다.'],
+      ['그리고 일이 끝나면, 클라이언트가 우리 없이도', '계속 굴릴 수 있는 방식까지 함께 넘깁니다.'],
+    ],
+    img: '/media/about/believe-1.webp',
   },
   {
-    t: 'Problems first. Formats later.',
-    d: '문제가 먼저고, 형식은 나중입니다. 답이 옥외광고일 때도, 캐릭터일 때도, 커뮤니티나 직접 만든 브랜드일 때도 있습니다. 매체의 경계도, 업종의 경계도 미리 정해 두지 않습니다. 크리에이티브가 필요한 곳이라면 어디든 갑니다.',
-    fx: { src: '/media/fx-mobius.png', grid: 340 },
+    t: ['Problems first.', 'Formats later.'],
+    d: [
+      ['문제가 먼저고, 형식은 나중입니다.'],
+      ['답이 옥외광고일 때도, 캐릭터일 때도,', '커뮤니티나 직접 만든 브랜드일 때도 있습니다.'],
+      ['매체의 경계도, 업종의 경계도 미리 정해 두지 않습니다.', '크리에이티브가 필요한 곳이라면 어디든 갑니다.'],
+    ],
+    img: '/media/about/believe-4.webp',
   },
 ];
+
+const STRIPS = 5;      // 다섯 명이 하나의 뇌처럼 — 사진은 다섯 줄기로 떨어진다
+const SCENE = 1.25;    // 한 장면에 쓰는 스크롤 길이(화면 높이의 배수)
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** 위에서 떨어지는 줄기 모양. r 은 0(안 보임) ~ 1(다 덮음) */
+function strips(r: number, order: number[]) {
+  if (r <= 0) return 'inset(0 0 100% 0)';
+  if (r >= 1) return 'none';
+  const pts = ['0% 0%', '100% 0%'];
+  for (let k = STRIPS - 1; k >= 0; k--) {
+    const t = clamp01(r * 1.8 - order[k] * 0.2), y = (1 - (1 - t) ** 3) * 100;
+    pts.push(`${((k + 1) / STRIPS) * 100 + 0.05}% ${y}%`, `${(k / STRIPS) * 100}% ${y}%`);
+  }
+  return `polygon(${pts.join(',')})`;
+}
+const ORDERS = [[0, 1, 2, 3, 4], [2, 0, 3, 1, 4], [4, 2, 0, 1, 3], [1, 3, 4, 2, 0]];
+
+/** 화면은 멈춰 있고 다음 사진이 다섯 줄기로 떨어져 덮는다. 문장은 위에서 밀고 내려온다. 움직임 줄이기를 켜면 네 장면을 그냥 세로로 놓는다 */
+function Beliefs() {
+  const track = useRef<HTMLDivElement | null>(null);
+  const [still] = useState(prefersReducedMotion);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const el = track.current;
+    if (!el || still) return;
+    const photos = Array.from(el.querySelectorAll<HTMLElement>('.wb__photo'));
+    const imgs = photos.map((x) => x.querySelector('img')!);
+    const draw = (px: number) => {
+      const t = px / (window.innerHeight * SCENE);
+      const r = photos.map((_, k) => (k === 0 ? 1 : clamp01((t - (k - 1) - 0.35) / 0.6)));
+      photos.forEach((ph, k) => {
+        ph.style.clipPath = strips(r[k], ORDERS[k % ORDERS.length]);
+        // 떨어지는 사진은 가까이서 멀어지고, 덮이는 사진은 아래로 밀린다
+        imgs[k].style.transform = `translateY(${(r[k + 1] ?? 0) * 7}%) scale(${1.16 - r[k] * 0.16 + (r[k + 1] ?? 0) * 0.14})`;
+      });
+      setNow(r.filter((v) => v > 0.5).length - 1);
+    };
+    const st = ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom', onUpdate: (x) => draw(x.scroll() - x.start), onRefresh: (x) => draw(x.scroll() - x.start) });
+    draw(st.scroll() - st.start);
+    return () => st.kill();
+  }, [still]);
+  return (
+    <section className={`wb ${still ? 'is-still' : ''}`}>
+      <div className="wrap wb__head"><Statement className="hd2" lines={['What we', 'believe']} /></div>
+      <div className="wb__track" ref={track} style={still ? undefined : { height: `${100 + (PHILOSOPHY.length - 0.6) * SCENE * 100}svh` }}>
+        <div className="wb__pin">
+          {PHILOSOPHY.map((it, i) => (
+            <article className={`wb__scene ${still || i === now ? 'is-on' : i < now ? 'is-past' : ''}`} key={it.img}>
+              <div className="wb__photo"><img src={it.img} alt="" /></div>
+              <div className="wb__say">
+                <p className="wb__no tnum">{i + 1} / {PHILOSOPHY.length}</p>
+                <h3 className="wb__t">{it.t.map((l) => <span key={l}><i>{l} </i></span>)}</h3>
+              </div>
+              <div className="wb__d">{it.d.map((lines) => <p key={lines[0]}>{lines.map((l) => <span key={l}>{l} </span>)}</p>)}</div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /* ---------------- 5. Founder ---------------- */
 const LETTER = [
@@ -168,7 +167,7 @@ function Hiring() {
     <section className="nh wrap">
       <h2 className="nh__big">Join the<br />backyard</h2>
       <div className="nh__side">
-        <p className="nh__d">IMBY의 방식에 공감하고, 무엇을 말할지부터 함께 고민할 동료를 찾습니다. 연차와 직무보다 태도를 봅니다. 같은 뒷마당에서 함께 일해요.</p>
+        <p className="nh__d">IMBY의 방식에 공감하고, 무엇을 말할지부터 함께 고민할 동료를 찾습니다. 연차와 직무보다 태도를 봅니다. 같은 마당에서 함께 일해요.</p>
         <ul className="nh__list">
           {data.length > 0 ? data.map((o) => (
             <li key={o.id}><span>{[o.title, o.experience, 'Open'].filter(Boolean).join(' / ')}</span><Link to={`/contact/join?role=${encodeURIComponent(o.title)}`}>Apply</Link></li>
@@ -197,8 +196,7 @@ export default function About() {
   return (
     <>
       <Hero />
-      <RunningLine>In My BackYard</RunningLine>
-      <NumberedList title={['What we', 'believe']} items={PHILOSOPHY} photos={BELIEVE_PHOTOS} />
+      <Beliefs />
       <TeamMembers />
       <Founder />
       <Hiring />

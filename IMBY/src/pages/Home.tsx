@@ -83,20 +83,31 @@ function WorkGrid() {
 /* ------------------------------------------------------------------ */
 /* 05. Contact                                                          */
 /* ------------------------------------------------------------------ */
+/** 문장 아래에 세 갈래 길을 크게 놓는다. 올리면 흰 다섯 줄기가 위에서 떨어진다(About 의 사진 전환과 같은 몸짓) */
 function ContactCta() {
   const { t } = useLang();
+  const ways = [
+    { to: '/contact', name: 'Client', d: t('프로젝트 문의', 'Project inquiry') },
+    { to: '/contact/coffee-chat', name: 'Coffee Chat', d: t('30분 대화', '30-min chat') },
+    { to: '/contact/join', name: 'Join', d: t('팀 합류', 'Join the team') },
+  ];
   return (
-    <section className="hc wrap">
-      <Statement lines={t(['문제를 같이 고민할', '뇌가 필요하다면.'], ['Need another brain', 'on the problem?'])} />
-      <div className="hc__grid">
-        <div className="hc__info">
-          <a href="mailto:support@inmybackyard.kr">support@inmybackyard.kr</a>
-        </div>
-        <div className="hc__btns">
-          <Link to="/contact" className="pill pill--xl">Get On Board</Link>
-          <Link to="/contact/coffee-chat" className="pill pill--xl">Coffee Chat</Link>
-        </div>
+    <section className="hc">
+      <div className="wrap hc__top">
+        <Statement lines={t(['문제를 같이 고민할', '뇌가 필요하다면.'], ['Need another brain', 'on the problem?'])} />
+        <a className="hc__mail" href="mailto:support@inmybackyard.kr">support@inmybackyard.kr</a>
       </div>
+      <ul className="hc__ways">
+        {ways.map((w) => (
+          <li key={w.to}>
+            <Link to={w.to} className="hc__way">
+              <span className="hc__fall" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+              <strong>{w.name}</strong><em>{w.d}</em>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -142,7 +142,7 @@ function JoinForm() {
   return (
     <section className="wrap ct">
       <aside className="ct__aside">
-        <h2 className="ct__h">{t(<>같은 뒷마당에서<br />일하고 싶다면.</>, <>Want to work<br />in our backyard?</>)}</h2>
+        <h2 className="ct__h">{t(<>같은 마당에서<br />일하고 싶다면.</>, <>Want to work<br />in our backyard?</>)}</h2>
         <p className="ct__lead">{t(<>상시 지원을 받습니다.<br />연차와 직무보다 태도를 봅니다.</>, <>Applications are always open.<br />We look at attitude before years or titles.</>)}</p>
         <a className="ct__mail" href="mailto:support@inmybackyard.kr">support@inmybackyard.kr</a>
       </aside>

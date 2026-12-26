@@ -64,7 +64,7 @@ function Block({ label, title, body, children }: { label?: string; title?: strin
   );
 }
 
-/** 섹션 이미지: 1장은 화면 폭, 2장 이상은 두 칸씩 */
+/** 이미지: 1장은 한 칸, 2장 이상은 두 칸씩 */
 function Images({ list }: { list?: string[] }) {
   if (!list?.length) return null;
   return (
@@ -73,6 +73,20 @@ function Images({ list }: { list?: string[] }) {
         <Rv key={src} className="cs__img"><img src={src} alt="" loading="lazy" /></Rv>
       ))}
     </div>
+  );
+}
+
+/** 실행 섹션: 왼쪽 사진, 오른쪽 글(사진을 보는 동안 따라온다) */
+function Execution({ s }: { s: CaseSection }) {
+  if (!s.title && !s.body && !s.images?.length) return null;
+  return (
+    <section className={`cs__do wrap ${s.images?.length ? '' : 'is-text'}`}>
+      <Images list={s.images} />
+      <div className="cs__main">
+        {s.title && <Rv as="h2" className="cs__h"><Para text={s.title} className="cs__hl" /></Rv>}
+        {s.body && <Rv className="cs__body" delay={80}><Para text={s.body} /></Rv>}
+      </div>
+    </section>
   );
 }
 
@@ -114,11 +128,15 @@ export default function WorkDetail() {
             )}
           </button>
         </div>
-        <Rv as="h1" className="cs__title">{p.title}</Rv>
-        {p.title_en && <Rv as="p" className="cs__copy" delay={80}>{p.title_en}</Rv>}
-        <Rv as="dl" className="cs__meta" delay={140}>
-          {meta.map((m) => <div key={m.k}><dt>{m.k}</dt><dd>{m.v}</dd></div>)}
-        </Rv>
+        <div className="cs__intro">
+          <div>
+            <Rv as="h1" className="cs__title">{p.title}</Rv>
+            {p.title_en && <Rv as="p" className="cs__copy" delay={80}>{p.title_en}</Rv>}
+          </div>
+          <Rv as="dl" className="cs__meta" delay={140}>
+            {meta.map((m) => <div key={m.k}><dt>{m.k}</dt><dd>{m.v}</dd></div>)}
+          </Rv>
+        </div>
       </header>
 
       {p.cover_url && <div className="cs__cover"><img src={p.cover_url} alt={p.title} /></div>}
@@ -127,15 +145,13 @@ export default function WorkDetail() {
         <section className="cs__lead wrap"><Rv as="p">{p.summary}</Rv></section>
       )}
 
-      <Block label="BACKGROUND" title={p.background_title} body={p.background} />
-      <Block label="PROBLEM" title={p.problem_title} body={p.problem} />
-      <Block label="INSIGHT" title={p.insight_title} body={p.insight} />
-      <Block label="IDEA" title={p.idea_title} body={p.idea} />
-      {sections.map((s, i) => (
-        <Block key={i} title={s.title} body={s.body}>
-          <Images list={s.images} />
-        </Block>
-      ))}
+      <div className="cs__story wrap">
+        <Block label="BACKGROUND" title={p.background_title} body={p.background} />
+        <Block label="PROBLEM" title={p.problem_title} body={p.problem} />
+        <Block label="INSIGHT" title={p.insight_title} body={p.insight} />
+        <Block label="IDEA" title={p.idea_title} body={p.idea} />
+      </div>
+      {sections.map((s, i) => <Execution key={i} s={s} />)}
       <Block label="RESULT" title={p.result_title} body={p.result}>
         {p.metrics && p.metrics.length > 0 && (
           <ul className="cs__metrics wrap">
