@@ -65,7 +65,7 @@ function ClientForm() {
     <section className="wrap ct">
       <aside className="ct__aside">
         <h2 className="ct__h">{t(<>문제를 같이 고민할<br />뇌가 필요하다면.</>, <>Need another brain<br />on the problem?</>)}</h2>
-        <p className="ct__lead">{t(<>브리프가 없어도 됩니다.<br />무엇이 문제인지부터 같이 정리하겠습니다.</>, <>No finished brief? That’s fine.<br />We start by defining the problem together.</>)}</p>
+        <p className="ct__lead">{t(<>브리프가 정리되지 않았어도 괜찮습니다.<br />문제 정의부터 함께합니다.</>, <>No finished brief? That’s fine.<br />We start by defining the problem together.</>)}</p>
         <a className="ct__mail" href="mailto:support@inmybackyard.kr">support@inmybackyard.kr</a>
       </aside>
 
@@ -96,7 +96,7 @@ function ClientForm() {
           </fieldset>
           <fieldset className="ct__step">
             <p className="ct__q">{t('문의 내용 *', 'Your message *')}</p>
-            <label className="field field--full"><span className="sr-only">{t('문의 내용', 'Your message')}</span><textarea name="message" rows={5} required maxLength={4000} placeholder={t('지금 고민하고 있는 걸 편하게 적어주세요.', 'Tell us what your brand is wrestling with right now.')} /></label>
+            <label className="field field--full"><span className="sr-only">{t('문의 내용', 'Your message')}</span><textarea name="message" rows={5} required maxLength={4000} placeholder={t('브랜드가 지금 붙잡고 있는 고민을 적어주세요.', 'Tell us what your brand is wrestling with right now.')} /></label>
             <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           </fieldset>
           <div className="ct__send">
@@ -143,7 +143,7 @@ function JoinForm() {
     <section className="wrap ct">
       <aside className="ct__aside">
         <h2 className="ct__h">{t(<>같은 마당에서<br />일하고 싶다면.</>, <>Want to work<br />in our backyard?</>)}</h2>
-        <p className="ct__lead">{t(<>지원은 언제든 받습니다.<br />연차나 직무는 따지지 않고 태도를 봅니다.</>, <>Applications are always open.<br />We look at attitude before years or titles.</>)}</p>
+        <p className="ct__lead">{t(<>상시 지원을 받습니다.<br />연차와 직무보다 태도를 봅니다.</>, <>Applications are always open.<br />We look at attitude before years or titles.</>)}</p>
         <a className="ct__mail" href="mailto:support@inmybackyard.kr">support@inmybackyard.kr</a>
       </aside>
 

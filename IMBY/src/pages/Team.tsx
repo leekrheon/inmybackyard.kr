@@ -35,7 +35,7 @@ export function TeamMembers() {
     <section className="mb wrap" id="team">
       <div className="mb__head">
         <TypedTitle text="One team for One brain" />
-        <Rv as="p" className="mb__sub" delay={260}>{t('IMBY에서 함께 일하는 사람들입니다.', 'Meet the team behind the work.')}</Rv>
+        <Rv as="p" className="mb__sub" delay={260}>{t('최고의 크리에이티브를 위한 팀을 소개합니다.', 'Meet the team behind the work.')}</Rv>
       </div>
       {/* 대표 2명은 윗줄, 나머지 3명은 아랫줄 */}
       {[data.slice(0, 2), data.slice(2)].map((row, r) => (

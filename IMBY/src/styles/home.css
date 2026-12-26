@@ -17,7 +17,7 @@
 }
 
 /* ================= Work grid (cheil) ================= */
-.hw { padding-top: clamp(96px, 10vw, 150px); }
+.hw { padding-block: clamp(96px, 10vw, 150px) clamp(136px, 17vw, 272px); }
 .hw__head { display: flex; align-items: end; justify-content: space-between; margin-bottom: clamp(32px, 4vw, 56px); }
 .hw__title { font-size: clamp(3rem, 6.4vw, 6.25rem); font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
 .hw__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: clamp(28px, 3vw, 44px) clamp(12px, 1.2vw, 18px); }

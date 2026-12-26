@@ -113,7 +113,7 @@ function ContactCta() {
 
 export default function Home() {
   const { t } = useLang();
-  useDocTitle('IMBY 임비', t('사람의 인사이트로 광고를 만드는 크리에이티브 에이전시입니다.', 'Creative Insight Company. We create the creative insight AI cannot replace.'));
+  useDocTitle('IMBY 임비', t('Creative Insight Company. AI가 대체할 수 없는 창의적인 인사이트를 만듭니다.', 'Creative Insight Company. We create the creative insight AI cannot replace.'));
   useEffect(() => {
     const t = window.setTimeout(() => ScrollTrigger.refresh(), 400);
     return () => window.clearTimeout(t);

@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 
 /** 커피챗: 음료 = 대화 주제. IMBY만의 장치는 '메뉴판'과 '영수증' 두 군데에만. */
 const MENU = [
-  { id: 'americano', name: 'Americano', kr: '아메리카노', topic: '광고·업계 이야기', desc: '에이전시에서 하루를 어떻게 보내는지, 광고 일은 어떤지.', topicEn: 'Advertising & the industry', descEn: 'A day at an agency, and what it means to make ads for a living.' },
+  { id: 'americano', name: 'Americano', kr: '아메리카노', topic: '광고·업계 이야기', desc: '에이전시의 하루, 광고를 업으로 삼는다는 것.', topicEn: 'Advertising & the industry', descEn: 'A day at an agency, and what it means to make ads for a living.' },
   { id: 'latte', name: 'Latte', kr: '라떼', topic: '협업·프로젝트 탐색', desc: '브리프는 없지만 뭔가 같이 해보고 싶을 때.', topicEn: 'Exploring a collaboration', descEn: 'No brief yet, but you want to make something together.' },
   { id: 'ade', name: 'Lime Ade', kr: '라임 에이드', topic: '아이디어 잼', desc: '각자 꽂힌 아이디어를 들고 와서 30분 동안 굴려봅니다.', topicEn: 'Idea jam', descEn: 'Bring the idea you can’t stop thinking about and we’ll riff on it for 30 minutes.' },
   { id: 'tea', name: 'Earl Grey', kr: '얼그레이', topic: 'IMBY 합류 고민', desc: '함께 일하는 건 어떤지, 어떤 사람을 찾는지.', topicEn: 'Thinking of joining IMBY', descEn: 'What it’s like to work with us, and who we’re looking for.' },
