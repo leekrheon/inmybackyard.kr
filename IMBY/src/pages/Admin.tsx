@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { useDocTitle } from '../lib/useDocTitle';
+import AdminBanner from './AdminBanner';
 
 /* ------------------------------------------------------------------ */
 /* 스키마 기반 CRUD — 테이블마다 필드 정의만 하면 목록/편집 화면이 생긴다   */
@@ -486,6 +487,7 @@ function Inbox({ kind }: { kind: 'contact' | 'coffee' }) {
 const TABS = [
   { k: 'contact', l: '문의' },
   { k: 'coffee', l: '커피챗' },
+  { k: 'banner', l: '메인 배너' },
   { k: 'work', l: 'Work' },
   { k: 'team', l: 'Team' },
   { k: 'press', l: 'Press' },
@@ -561,6 +563,7 @@ export default function Admin() {
       <div className="adm-panel">
         {tab === 'contact' && <Inbox kind="contact" />}
         {tab === 'coffee' && <Inbox kind="coffee" />}
+        {tab === 'banner' && <AdminBanner upload={upload} />}
         {tab === 'work' && <Crud s={PROJECT} />}
         {tab === 'team' && <Crud s={TEAM} />}
         {tab === 'press' && <Crud s={PRESS} />}

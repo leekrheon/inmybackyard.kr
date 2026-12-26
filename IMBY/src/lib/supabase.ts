@@ -7,6 +7,40 @@ const key = (import.meta.env.VITE_IMBY_SUPABASE_ANON_KEY as string | undefined) 
 
 export const supabase = createClient(url, key);
 
+/**
+ * 큰 파일 올리기 — 원본 그대로 6MB 조각으로 나눠 보내고, 끊기면 이어서 올린다 (고화질 영상용).
+ * 최대 용량은 Supabase › Storage › Settings 의 Global file size limit 을 따른다.
+ */
+export async function uploadLarge(file: File, onProgress: (ratio: number) => void) {
+  const [tus, { data: { session } }] = await Promise.all([import('tus-js-client'), supabase.auth.getSession()]);
+  if (!session) throw new Error('로그인이 끝났어요. 다시 로그인해 주세요.');
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'mp4';
+  const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${ext}`;
+  await new Promise<void>((resolve, reject) => {
+    new tus.Upload(file, {
+      endpoint: `${url.replace('.supabase.co', '.storage.supabase.co')}/storage/v1/upload/resumable`,
+      retryDelays: [0, 3000, 5000, 10000, 20000],
+      headers: { apikey: key },
+      // 오래 걸리는 업로드 중에 토큰이 갱신돼도 최신 것을 쓴다
+      onBeforeRequest: async (req) => {
+        const { data } = await supabase.auth.getSession();
+        req.setHeader('authorization', `Bearer ${data.session?.access_token ?? session.access_token}`);
+      },
+      uploadDataDuringCreation: true,
+      storeFingerprintForResuming: false,
+      metadata: { bucketName: 'site-media', objectName: path, contentType: file.type, cacheControl: '31536000' },
+      chunkSize: 6 * 1024 * 1024, // Supabase 고정값
+      onProgress: (sent, total) => onProgress(total ? sent / total : 0),
+      onError: (e) => {
+        const status = (e as { originalResponse?: { getStatus(): number } | null }).originalResponse?.getStatus();
+        reject(new Error(status === 413 ? 'Supabase 에 설정된 최대 파일 용량을 넘었어요 (Storage › Settings › Global file size limit)' : e.message));
+      },
+      onSuccess: () => resolve(),
+    }).start();
+  });
+  return supabase.storage.from('site-media').getPublicUrl(path).data.publicUrl;
+}
+
 export type Project = {
   /** 영어 덮어쓰기 (관리자에서 편집) */
   en?: Record<string, unknown> | null;

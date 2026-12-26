@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLang } from '../lib/i18n';
 import { Link } from 'react-router-dom';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '../lib/motion';
-import { useProjects } from '../lib/data';
+import { useHeroMedia, useProjects } from '../lib/data';
 import { Statement } from '../components/Titles';
 import ClientWall from '../components/ClientWall';
 import InsightScroll from '../components/InsightScroll';
 import { BrainField } from '../components/LazyGraphic';
+import HeroReel from '../components/HeroReel';
 import Typewriter from '../components/Typewriter';
 import WorkMosaic from '../components/WorkMosaic';
 import { useDocTitle } from '../lib/useDocTitle';
@@ -18,6 +19,19 @@ import { useDocTitle } from '../lib/useDocTitle';
 function Kv() {
   const root = useRef<HTMLElement | null>(null);
   const [typed, setTyped] = useState(false);
+  const [playing, setPlaying] = useState(false); // IMBY 가 쏟아지며 사라지는 순간 켜진다
+  const [reduced] = useState(prefersReducedMotion);
+  const { data: media } = useHeroMedia();
+  // 움직임 줄이기를 켠 사람에게는 워프 없이 사진만 보여 준다
+  const items = useMemo(() => (reduced ? media.filter((m) => m.kind === 'image') : media), [media, reduced]);
+  const reel = items.length > 0;
+  // 3D 그래픽이 뜨지 못한 기기에서도 영상은 나오게
+  useEffect(() => {
+    if (!typed || !reel || playing) return;
+    if (reduced) { setPlaying(true); return; }
+    const id = window.setTimeout(() => { if (!root.current?.querySelector('.kv__brain.is-ready')) setPlaying(true); }, 8000);
+    return () => window.clearTimeout(id);
+  }, [typed, reel, playing, reduced]);
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || prefersReducedMotion()) return;
@@ -32,7 +46,8 @@ function Kv() {
 
   return (
     <section className="kv" ref={root}>
-      <div className="kv__stage"><BrainField className="kv__brain" stars={7500} topSrc="/brand/insight-agency-imby.svg" topCrop={[1272, 0, 480, 192]} view={typed ? 1 : 0} /></div>
+      {reel && typed && <HeroReel items={items} play={playing} />}
+      {!(reduced && reel && playing) && <div className="kv__stage"><BrainField className="kv__brain" stars={7500} topSrc="/brand/insight-agency-imby.svg" topCrop={[1272, 0, 480, 192]} view={typed ? 1 : 0} warp onWarp={() => setPlaying(true)} starsAfter={!reel} /></div>}
       {/* 타이핑이 끝나면 문장이 사라지고, 아래쪽에 IMBY 워드마크가 가로로 가득 차게 나타난다 */}
       <div className={`kv__sign wrap ${typed ? 'is-on' : ''}`}>
         <img src="/brand/insight-agency-imby.svg" alt="Insight Agency, IMBY" />

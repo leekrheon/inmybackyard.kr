@@ -31,7 +31,7 @@ Vercel 배포 시 같은 두 값을 Project Settings → Environment Variables �
 | `/contact` | 프로젝트 문의 (`contact_messages`) |
 | `/contact/coffee-chat` | 메뉴 = 대화 주제, 시간표 선택, 영수증 (`coffee_chats`) |
 | `/contact/careers` | `openings` |
-| `/admin` | 관리자: 문의/커피챗 인박스, Work·Team·Press·Careers CRUD, 이미지 업로드(`site-media` 버킷) |
+| `/admin` | 관리자: 문의/커피챗 인박스, 메인 배너(사진·영상, 순서), Work·Team·Press·Careers CRUD, 이미지 업로드(`site-media` 버킷) |
 
 ## 관리자 계정 만들기
 

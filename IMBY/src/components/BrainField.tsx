@@ -15,7 +15,70 @@ import { loadGraphic } from '../lib/loadImage';
 const SRC = '/media/brain-silver.png';
 const GRID = 300; // 가로 샘플 수
 
+/**
+ * 워프 — 글자와 별이 보는 사람 쪽으로 쏟아져 나와 화면 밖으로 사라진다 (스타워즈식 원근).
+ * 카메라는 직교지만, 시선 방향 깊이(위에서 볼 땐 곧 Y축 높이)로 원근 배율을 직접 계산한다.
+ * 가까운(높은) 픽셀일수록 먼저·빠르게 지나간다. uWarp 0 이면 원래 그림 그대로.
+ */
+const WARP = /* glsl */ `
+  uniform float uWarp;
+  uniform float uRange;
+  // 눈까지의 거리 중 얼마나 다가왔는지 (0 = 제자리, 1 = 눈앞을 통과)
+  float warpAt(float w, float viewZ, float seed) {
+    float near = clamp((viewZ + ${(6).toFixed(1)}) / max(uRange, 0.001) * 0.5 + 0.5, 0.0, 1.0);
+    return 1.5 * pow(w, 2.4) * (0.75 + 0.85 * near + 0.25 * seed);
+  }
+  // 다가올수록 옆으로 조금씩 흩어져 글자 사이의 빈틈이 메워진다
+  vec2 warpDrift(float f, float seed) { return (vec2(fract(seed * 37.7), fract(seed * 71.3)) - 0.5) * 0.4 * f * f; }
+  float warpScale(float f) { return 1.0 / max(1.0 - f, 0.03); }
+`;
+
+/**
+ * 광원 — 워프 동안 화면의 빛은 소실점 깊숙한 곳의 푸른 흰빛 하나에서 나온다.
+ * 별·빛줄기·성운이 모두 이 광원까지의 실제 거리로 밝기를 받는다 (거리 제곱에 반비례).
+ * 그래서 중심은 밝고, 가장자리와 화면 앞쪽으로 갈수록 어두워져 깊이가 읽힌다.
+ */
+const LAMP = /* glsl */ `
+  const float STAR_GAIN = 0.8; // 별·빛줄기 전체 밝기
+  const vec3 LAMP_COLOR = vec3(0.80, 0.88, 1.0);
+  // 광원의 세기: 서서히 켜져 화면이 넘어가는 순간 가장 밝고, 배너에 자리를 내주며 꺼진다
+  float lampPower(float w) { return smoothstep(0.12, 0.60, w) * (1.0 - smoothstep(0.66, 0.95, w)); }
+  // axis: 시선 축에서 벗어난 거리, f: 광원 쪽에서 우리 쪽으로 다가온 정도
+  float lampAt(vec2 axis, float f, float w) {
+    float z = 0.3 + 1.5 * f;
+    return 2.6 * lampPower(w) / (1.0 + 1.5 * (dot(axis, axis) * 1.4 + z * z));
+  }
+`;
+
+/** 별 하나의 색과 빛 번짐 */
+const STARLIGHT = /* glsl */ `
+  // 별의 색온도: 소수는 주황(약 3500K), 다수는 흰색 → 청백색(약 10000K)
+  vec3 starColor(float seed) {
+    float t = fract(seed * 17.31);
+    return t < 0.18
+      ? mix(vec3(1.0, 0.70, 0.45), vec3(1.0, 0.90, 0.78), t / 0.18)
+      : mix(vec3(1.0, 0.97, 0.94), vec3(0.64, 0.77, 1.0), (t - 0.18) / 0.82);
+  }
+  // 망원경으로 본 별: 날카로운 핵 + 옅게 번지는 후광 + 밝은 별에만 생기는 십자 회절선
+  // px = 스프라이트 크기(픽셀). 반환 x = 흰 핵, y = 색이 도는 빛
+  vec2 starShape(vec2 uv, float px, float bright) {
+    vec2 p = (uv - 0.5) * 2.0;
+    float d = length(p);
+    float edge = max(0.0, 1.0 - d);
+    float coreR = clamp(1.5 / px + 0.07, 0.07, 0.6);
+    float core = exp(-d * d / (coreR * coreR));
+    float halo = edge * edge * edge * 0.34 / (1.0 + d * d * 26.0) * 2.2;
+    vec2 a = abs(p);
+    float thin = 34.0;
+    float spike = exp(-a.y * thin) * pow(max(0.0, 1.0 - a.x), 3.0) + exp(-a.x * thin) * pow(max(0.0, 1.0 - a.y), 3.0);
+    spike *= smoothstep(0.55, 1.0, bright) * smoothstep(14.0, 34.0, px) * 0.6;
+    return vec2(core, (halo + spike) * smoothstep(0.0, 0.12, edge));
+  }
+`;
+
 export const VERT = /* glsl */ `
+  ${WARP}
+  ${LAMP}
   attribute float aLum;
   attribute float aLum2;
   attribute vec2 aVis;
@@ -31,6 +94,13 @@ export const VERT = /* glsl */ `
   varying float vSpark;
   varying float vVis;
   varying float vIn;
+  varying float vPass;
+  varying float vMorph;
+  varying float vExpo;
+  varying float vLit;
+  varying float vBright;
+  varying float vPx;
+  varying float vSeed;
 
   void main() {
     float k = smoothstep(0.0, 1.0, clamp(uIn * 1.25 - aSeed * 0.25, 0.0, 1.0));
@@ -40,6 +110,20 @@ export const VERT = /* glsl */ `
     p += vec3(0.0, 0.0, 1.0) * sin(uTime * 1.3 + position.x * 6.0 + position.y * 4.0) * 0.004;
 
     vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
+    float zoomIn = 1.0;
+    vPass = 1.0;
+    vMorph = 0.0;
+    vExpo = 1.0;
+    vLit = 0.0;
+    if (uWarp > 0.0) {
+      float f = warpAt(uWarp, mv.z, aSeed);
+      zoomIn = warpScale(f);
+      vLit = lampAt(mv.xy, f, uWarp);
+      mv.xy = (mv.xy + warpDrift(f, aSeed)) * zoomIn;
+      vPass = 1.0 - smoothstep(0.78, 0.95, f); // 눈앞을 지나는 순간 사라진다
+      vMorph = smoothstep(0.02, 0.26, f); // 네모 픽셀이 다가오며 진짜 별로 바뀐다
+      vExpo = mix(0.28, 1.0, smoothstep(0.08, 0.5, f)); // 아직 빽빽할 때 하얗게 뭉치지 않게
+    }
     gl_Position = projectionMatrix * mv;
 
     // 위에서 본 글자는 한 단계 밝게
@@ -52,6 +136,12 @@ export const VERT = /* glsl */ `
 
     float persp = uOrtho > 0.5 ? uOrtho : 2.2 / -mv.z;
     gl_PointSize = uSize * uPR * (0.75 + lum * 0.55 + vSpark * 1.6) * persp;
+    // 실제 밤하늘처럼 대부분은 작고 희미하고, 드물게 아주 밝은 별이 섞인다
+    vSeed = fract(aSeed * 91.7 + position.x * 3.1);
+    vBright = pow(vSeed, 7.0);
+    float starPx = (3.0 + lum * 2.2 + vBright * 24.0) * uPR * min(pow(zoomIn, 0.62), 3.2);
+    gl_PointSize = min(mix(gl_PointSize, starPx, vMorph * vMorph), 110.0 * uPR);
+    vPx = gl_PointSize;
   }
 `;
 
@@ -61,11 +151,21 @@ export const FRAG = /* glsl */ `
   varying float vSpark;
   varying float vVis;
   varying float vIn;
+  varying float vPass;
+  varying float vMorph;
+  varying float vExpo;
+  varying float vLit;
+  varying float vBright;
+  varying float vPx;
+  varying float vSeed;
+  ${LAMP}
+  ${STARLIGHT}
   void main() {
-    if (vVis < 0.02 || vIn < 0.01) discard;
+    if (vVis < 0.02 || vIn < 0.01 || vPass < 0.01) discard;
     // 정사각 픽셀 — 가장자리만 살짝 깎아 계단을 줄인다
     vec2 c = abs(gl_PointCoord - 0.5);
-    if (max(c.x, c.y) > 0.46) discard;
+    float box = step(max(c.x, c.y), 0.46);
+    if (vMorph <= 0.0 && box < 0.5) discard;
     vec3 shadow = vec3(0.30, 0.32, 0.36);
     vec3 mid = vec3(0.68, 0.70, 0.74);
     vec3 hi = vec3(0.97, 0.98, 1.0);
@@ -74,36 +174,167 @@ export const FRAG = /* glsl */ `
     float a = 0.35 + vLum * 0.65;
     // 흩어진 픽셀은 거의 투명했다가 모일수록 또렷해진다 — 캔버스 네모 경계가 드러나지 않게
     float fade = smoothstep(0.0, 0.75, vIn);
-    gl_FragColor = vec4(col, clamp(a + vSpark, 0.0, 1.0) * vVis * fade);
+    vec4 pixel = vec4(col, clamp(a + vSpark, 0.0, 1.0) * box);
+    if (vMorph > 0.0) {
+      vec2 st = starShape(gl_PointCoord, vPx, vBright);
+      vec3 tint = mix(starColor(vSeed), LAMP_COLOR, clamp(vLit * 0.5, 0.0, 0.7));
+      vec3 light = (mix(tint, vec3(1.0), 0.75) * st.x * 1.15 + tint * st.y) * (0.45 + vLum * 0.5 + vBright) * vExpo * (0.55 + vLit) * STAR_GAIN;
+      pixel = vec4(mix(pixel.rgb * pixel.a, light, vMorph), 1.0);
+    }
+    gl_FragColor = vec4(pixel.rgb, pixel.a * vVis * fade * vPass);
   }
 `;
 
 /** 배경 별 — 같은 은색 사각 픽셀. 3D 공간에 흩어 두어 시점을 돌리면 함께 돈다 */
 const STAR_VERT = /* glsl */ `
+  ${WARP}
+  ${LAMP}
   attribute float aSeed;
   attribute float aMag;
   uniform float uTime;
   uniform float uPR;
   uniform float uFade;
   varying float vA;
+  varying float vLit;
+  varying float vPx;
+  varying float vBright;
+  varying float vSeed;
   void main() {
-    gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+    vec4 mv = viewMatrix * vec4(position, 1.0);
+    float zoomIn = 1.0, pass = 1.0;
+    vLit = 0.0;
+    if (uWarp > 0.0) {
+      float f = warpAt(uWarp, mv.z, aSeed);
+      vLit = lampAt(mv.xy, f, uWarp);
+      zoomIn = warpScale(f);
+      mv.xy = (mv.xy + warpDrift(f, aSeed)) * zoomIn;
+      pass = 1.0 - smoothstep(0.8, 0.96, f);
+    }
+    gl_Position = projectionMatrix * mv;
     // 천천히 숨쉬듯 깜빡이고, 몇몇은 가끔 반짝 빛난다
     float tw = 0.55 + 0.45 * sin(uTime * (0.4 + aSeed * 1.3) + aSeed * 60.0);
     float flash = pow(max(0.0, sin(uTime * (0.25 + aSeed * 0.5) + aSeed * 90.0)), 40.0);
     vA = (0.22 + aMag * 0.7) * tw * uFade + flash * 0.7 * uFade;
-    gl_PointSize = (1.3 + aMag * 2.0 + flash * 1.4) * uPR;
+    vA *= pass;
+    vSeed = aSeed;
+    vBright = smoothstep(0.35, 1.0, aMag);
+    gl_PointSize = min((2.4 + aMag * 5.0 + vBright * 20.0 + flash * 3.0) * uPR * min(pow(zoomIn, 0.5), 2.4), 90.0 * uPR);
+    vPx = gl_PointSize;
   }
 `;
 const STAR_FRAG = /* glsl */ `
   precision highp float;
   varying float vA;
+  varying float vLit;
+  varying float vPx;
+  varying float vBright;
+  varying float vSeed;
+  ${LAMP}
+  ${STARLIGHT}
   void main() {
-    vec2 c = abs(gl_PointCoord - 0.5);
-    if (max(c.x, c.y) > 0.46) discard;
-    gl_FragColor = vec4(vec3(0.86, 0.88, 0.92), vA);
+    if (vA < 0.004) discard;
+    vec2 st = starShape(gl_PointCoord, vPx, vBright);
+    vec3 tint = mix(starColor(vSeed), LAMP_COLOR, clamp(vLit * 0.5, 0.0, 0.7));
+    gl_FragColor = vec4((mix(tint, vec3(1.0), 0.6) * st.x * 1.2 + tint * st.y * 1.1) * (0.9 + vLit) * STAR_GAIN, vA);
   }
 `;
+
+/**
+ * 워프 빛줄기 — 별마다 가느다란 띠 하나. 머리는 지금 위치, 꼬리는 조금 전 위치라 빨라질수록 길게 늘어난다.
+ * 1px 선이 아니라 부드러운 단면과 뾰족한 꼬리를 가진 띠라서, 카메라에 찍힌 빛의 궤적처럼 보인다.
+ */
+const STREAK_VERT = /* glsl */ `
+  ${WARP}
+  ${LAMP}
+  attribute vec3 iPos;
+  attribute float aSeed;
+  attribute float aBright;
+  uniform vec2 uRes;
+  uniform float uPR;
+  varying float vA;
+  varying vec2 vQ;
+  varying float vSeed;
+  void main() {
+    vec4 mv = viewMatrix * modelMatrix * vec4(iPos, 1.0);
+    float head = warpAt(uWarp, mv.z, aSeed);
+    vA = 0.0; vQ = position.xy; vSeed = aSeed;
+    if (uWarp <= 0.0 || head > 0.96) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    float tail = warpAt(max(0.0, uWarp - 0.075), mv.z, aSeed);
+    float hs = warpScale(head);
+    vec2 h = (projectionMatrix * vec4((mv.xy + warpDrift(head, aSeed)) * hs, mv.z, 1.0)).xy;
+    vec4 tc = projectionMatrix * vec4((mv.xy + warpDrift(tail, aSeed)) * warpScale(tail), mv.z, 1.0);
+    vec2 dir = (h - tc.xy) * uRes;
+    float len = length(dir);
+    dir = len > 0.001 ? dir / len : vec2(1.0, 0.0);
+    float wide = (0.9 + aBright * 1.3) * uPR * min(sqrt(hs), 2.6);
+    vec2 off = vec2(-dir.y, dir.x) * position.y * wide / uRes * 2.0;
+    gl_Position = vec4(mix(h, tc.xy, position.x) + off, tc.z, 1.0);
+    vA = STAR_GAIN * aBright * (0.4 + 1.1 * lampAt(mv.xy, head, uWarp)) * smoothstep(0.05, 0.35, head) * (1.0 - smoothstep(0.82, 0.96, head));
+  }
+`;
+const STREAK_FRAG = /* glsl */ `
+  precision highp float;
+  varying float vA;
+  varying vec2 vQ;
+  varying float vSeed;
+  ${STARLIGHT}
+  void main() {
+    float across = exp(-vQ.y * vQ.y * 5.0);
+    float along = pow(1.0 - vQ.x, 1.7);
+    // 머리는 희고 뜨겁게, 꼬리로 갈수록 별 색에서 푸른빛으로 식는다
+    vec3 col = mix(mix(vec3(1.0), starColor(vSeed), 0.5), vec3(0.42, 0.58, 1.0), vQ.x);
+    gl_FragColor = vec4(col, vA * across * along);
+  }
+`;
+
+/** 워프 공간 — 소실점에서 밀려오는 성운 먼지와, 끝에 영상으로 넘겨 주는 빛 */
+const SPACE_VERT = /* glsl */ `
+  uniform vec2 uRes;
+  varying vec2 vP;
+  void main() {
+    vec2 c = (projectionMatrix * viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy;
+    vP = (position.xy - c) * vec2(uRes.x / uRes.y, 1.0);
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+const SPACE_FRAG = /* glsl */ `
+  precision highp float;
+  uniform float uWarp;
+  varying vec2 vP;
+  ${LAMP}
+  float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float noise(vec3 x) {
+    vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float fbm(vec3 p) { float a = 0.5, v = 0.0; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; } return v; }
+  void main() {
+    float d = length(vP) + 1e-4;
+    vec2 dir = vP / d;
+    // 로그 거리 좌표: 깊이로 나아가면 무늬가 소실점에서 바깥으로 밀려 나온다
+    float z = log(d) * 1.3 - pow(uWarp, 2.4) * 5.0;
+    float n = fbm(vec3(dir * 1.7, z) + 11.0);
+    float m = fbm(vec3(dir * 3.4, z * 1.6) + 31.0);
+    float dust = smoothstep(0.40, 0.85, n) * (0.4 + m);
+    // 광원 쪽으로 한 걸음씩 되짚어 그 사이에 낀 먼지의 양을 잰다 → 빛을 받는 면은 밝고 뒷면은 그늘진다
+    float block = 0.0;
+    for (int i = 1; i <= 3; i++) block += smoothstep(0.40, 0.85, fbm(vec3(dir * 1.7, z - float(i) * 0.22) + 11.0));
+    float shade = exp(-block * 1.1);
+    float power = lampPower(uWarp);
+    float fall = 1.0 / (1.0 + 2.2 * d * d);
+    vec3 body = mix(vec3(0.20, 0.27, 0.52), vec3(0.46, 0.40, 0.60), m);
+    vec3 col = body * dust * (0.10 + 2.0 * shade * fall) * power * smoothstep(0.03, 0.4, d);
+    // 광원 자체: 좁은 핵과 넓은 산란광
+    float g = power;
+    col += LAMP_COLOR * g * (0.035 / (d * d * 3.0 + d + 0.05) + 0.12 * exp(-d * 2.2)) * smoothstep(3.0, 0.0, d);
+    col += (hash(vec3(gl_FragCoord.xy, uWarp * 91.0)) - 0.5) / 255.0 * g; // 띠 현상 방지
+    gl_FragColor = vec4(max(col, 0.0), 1.0);
+  }
+`;
+const WARP_SEC = 2.6; // 출발부터 마지막 픽셀이 지나갈 때까지
+const WARP_HOLD = 0.7; // IMBY 가 완성된 뒤 잠깐 읽을 시간
+const WARP_CUE = 0.66; // 워프의 이 지점(앞쪽 픽셀이 빠져나갈 때)에서 onWarp 를 부른다
 
 /** 별똥별 — 화면 기준으로 떨어지는 픽셀 꼬리. 머리는 밝고 꼬리로 갈수록 사라진다 */
 const METEOR_VERT = /* glsl */ `
@@ -113,7 +344,7 @@ const METEOR_VERT = /* glsl */ `
   void main() {
     vA = aA;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = (1.1 + aA * 1.6) * uPR;
+    gl_PointSize = (2.0 + aA * 2.6) * uPR;
   }
 `;
 const METEOR_FRAG = /* glsl */ `
@@ -122,8 +353,7 @@ const METEOR_FRAG = /* glsl */ `
   void main() {
     if (vA < 0.01) discard;
     vec2 c = abs(gl_PointCoord - 0.5);
-    if (max(c.x, c.y) > 0.46) discard;
-    gl_FragColor = vec4(vec3(0.92, 0.94, 1.0), vA);
+    gl_FragColor = vec4(vec3(0.92, 0.94, 1.0), vA * exp(-dot(c, c) * 14.0));
   }
 `;
 
@@ -253,12 +483,20 @@ type Props = {
   assemble?: boolean;
   /** 배경에 흩뿌릴 픽셀 별 개수 (0 이면 없음) */
   stars?: number;
+  /** topSrc 글자가 완성되면 보는 사람 쪽으로 쏟아지며 사라질지 */
+  warp?: boolean;
+  /** 워프로 사라지기 시작할 때 한 번 (이어질 장면을 띄우는 신호) */
+  onWarp?: () => void;
+  /** 워프가 끝난 뒤 배경 별을 다시 띄울지. false 면 그리기를 멈춘다 */
+  starsAfter?: boolean;
 };
 
-export default function BrainField({ className = '', src = SRC, mode = 'image', grid = GRID, fit = false, tilt = 1, springy = true, topSrc, topCrop, view = 0, dissolve = true, delay = 0, assemble = true, stars = 0 }: Props) {
+export default function BrainField({ className = '', src = SRC, mode = 'image', grid = GRID, fit = false, tilt = 1, springy = true, topSrc, topCrop, view = 0, dissolve = true, delay = 0, assemble = true, stars = 0, warp = false, onWarp, starsAfter = true }: Props) {
   const host = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const warpRef = useRef({ warp, onWarp, starsAfter });
+  warpRef.current = { warp, onWarp, starsAfter };
   const cropKey = topCrop?.join(',') ?? '';
 
   useEffect(() => {
@@ -290,7 +528,31 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
 
     // ---------- 배경 별 ----------
     // 그림(뇌·글자)이 있는 가운데 덩어리는 비워 두고, 그 바깥 넓은 공간에 흩뿌린다
-    const starU = { uTime: { value: 0 }, uPR: { value: Math.min(window.devicePixelRatio, 2) }, uFade: { value: 0 } };
+    const starU = { uTime: { value: 0 }, uPR: { value: Math.min(window.devicePixelRatio, 2) }, uFade: { value: 0 }, uWarp: { value: 0 }, uRange: { value: 3.2 }, uRes: { value: new THREE.Vector2(1, 1) } };
+    // 점 목록 → 빛줄기 띠 (점 하나당 사각 띠 하나, 인스턴싱)
+    const streaks: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial; obj: THREE.Mesh }[] = [];
+    const addStreaks = (parent: THREE.Object3D, idx: number[], pos: Float32Array, seed: Float32Array, bright: (i: number) => number, range: number) => {
+      const n = idx.length;
+      const p = new Float32Array(n * 3), s = new Float32Array(n), br = new Float32Array(n);
+      idx.forEach((i, k) => {
+        p.set([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], k * 3);
+        s[k] = seed[i]; br[k] = bright(i);
+      });
+      const g = new THREE.InstancedBufferGeometry();
+      // x: 0 머리 → 1 꼬리, y: 띠의 폭
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      g.instanceCount = n;
+      g.setAttribute('iPos', new THREE.InstancedBufferAttribute(p, 3));
+      g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 1));
+      g.setAttribute('aBright', new THREE.InstancedBufferAttribute(br, 1));
+      const m = new THREE.ShaderMaterial({ uniforms: { uWarp: starU.uWarp, uRange: { value: range }, uRes: starU.uRes, uPR: starU.uPR }, vertexShader: STREAK_VERT, fragmentShader: STREAK_FRAG, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      const obj = new THREE.Mesh(g, m);
+      obj.frustumCulled = false;
+      obj.visible = false; // 워프 동안에만 그린다
+      parent.add(obj);
+      streaks.push({ geo: g, mat: m, obj });
+    };
     let starGeo: THREE.BufferGeometry | null = null, starMat: THREE.ShaderMaterial | null = null;
     if (stars > 0) {
       const sp = new Float32Array(stars * 3), ss = new Float32Array(stars), sm = new Float32Array(stars);
@@ -309,7 +571,20 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       starMat = new THREE.ShaderMaterial({ uniforms: starU, vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
       const pts = new THREE.Points(starGeo, starMat);
       pts.renderOrder = -1;
+      pts.frustumCulled = false;
       scene.add(pts);
+      if (dual && warp && !reduced) addStreaks(scene, Array.from({ length: stars }, (_, i) => i), sp, ss, (i) => 0.45 + sm[i] * 0.55, starU.uRange.value);
+    }
+
+    if (dual && warp && !reduced) {
+      const g = new THREE.PlaneGeometry(2, 2);
+      const m = new THREE.ShaderMaterial({ uniforms: { uWarp: starU.uWarp, uRes: starU.uRes }, vertexShader: SPACE_VERT, fragmentShader: SPACE_FRAG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+      const obj = new THREE.Mesh(g, m);
+      obj.frustumCulled = false;
+      obj.visible = false;
+      obj.renderOrder = -2;
+      scene.add(obj);
+      streaks.push({ geo: g, mat: m, obj });
     }
 
     // ---------- 별똥별: 1.2초마다 하나씩, 화면 위쪽에서 비스듬히 떨어진다 ----------
@@ -348,7 +623,7 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
     const updateMeteors = (dt: number) => {
       if (!mPos || !mA || !mGeo) return;
       nextMeteor -= dt;
-      if (nextMeteor <= 0) { spawnMeteor(); nextMeteor += 1.2; }
+      if (nextMeteor <= 0) { if (!starU.uWarp.value) spawnMeteor(); nextMeteor += 1.2; }
       meteors.forEach((m, k) => {
         if (m.on) { m.age += dt; if (m.age > m.life) m.on = false; }
         const life = m.on ? m.age / m.life : 1;
@@ -375,12 +650,15 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       uSize: { value: 2.6 },
       uPR: { value: pr },
       uOrtho: { value: dual ? 0.6 : 0 },
+      uWarp: starU.uWarp,
+      uRange: { value: 0.7 },
     };
 
     let halfW = 0, halfH = 0, orthoH = VIEW_H;
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
       renderer.setSize(w, h, false);
+      starU.uRes.value.set(Math.max(1, w * pr), Math.max(1, h * pr));
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
       if (camera instanceof THREE.OrthographicCamera) {
@@ -443,7 +721,15 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
         uniforms, vertexShader: VERT, fragmentShader: FRAG,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       });
-      group.add(new THREE.Points(geo, mat));
+      const pts = new THREE.Points(geo, mat);
+      pts.frustumCulled = false;
+      group.add(pts);
+      if (dual && warp && !reduced) {
+        // 글자 픽셀은 일부만 빛줄기를 단다 — 전부 달면 하얗게 뭉친다
+        const idx: number[] = [];
+        for (let i = 0; i < n; i++) if (vis[i * 2 + 1] > 0 && Math.random() < 0.22) idx.push(i);
+        addStreaks(group, idx, pos, seeds, (i) => 0.35 + lum2[i] * 0.5, uniforms.uRange.value);
+      }
       el.classList.add('is-ready');
     };
 
@@ -527,8 +813,10 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
     // 짧게 톡 치면 뇌 ↔ IMBY 를 뒤집는다.
     let touchId = -1, tx0 = 0, ty0 = 0, tt0 = 0, touchArmed = false;
     const takeOver = () => { if (!manual) { manual = true; elev = ease(v) * TOP; azim = 0; } };
+    // ---------- 워프 상태 ----------
+    let warpT = 0, hold = 0, cued = false, warped = false, cleared = false;
     const onDown = (e: PointerEvent) => {
-      if (!dual) return;
+      if (!dual || warpT > 0 || warped) return;
       if (e.pointerType === 'touch') {
         touchId = e.pointerId; tx0 = px0 = e.clientX; ty0 = py0 = e.clientY; tt0 = performance.now(); touchArmed = true;
         return;
@@ -541,6 +829,7 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       e.preventDefault();
     };
     const onDrag = (e: PointerEvent) => {
+      if (warpT > 0) { touchArmed = false; return; }
       if (touchArmed && e.pointerId === touchId && !dragging) {
         const dx = e.clientX - tx0, dy = e.clientY - ty0;
         if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
@@ -589,6 +878,11 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
     const loop = () => {
       raf = requestAnimationFrame(loop);
       if (!visible) return;
+      if (warped && !warpRef.current.starsAfter) {
+        // 배너가 이어받았다: 남은 그림을 지우고 더 그리지 않는다
+        if (!cleared) { cleared = true; renderer.clear(); }
+        return;
+      }
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
       uniforms.uTime.value = t;
@@ -613,6 +907,31 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       const az = manual ? azim : 0;
       const e = Math.max(0, Math.min(1, ang / TOP));
       uniforms.uView.value = e;
+
+      // IMBY 가 완성되어 잠깐 머문 뒤 → 앞으로 쏟아지며 사라진다. 직접 돌려 보는 중엔 기다린다
+      if (dual && !reduced && !warped && warpRef.current.warp && geo) {
+        if (warpT === 0) {
+          const atTop = vt === 1 && e > 0.985 && uniforms.uIn.value > 0.9;
+          if (dragging || touchArmed) hold = 0;
+          else if (atTop) hold += dt;
+          else if (manual && vt === 1 && s < 0.1) {
+            // 뇌 쪽으로 돌려 놓고 손을 뗐다면 잠시 뒤 IMBY 로 되돌린다
+            hold += dt;
+            if (hold > 2.5) { hold = 0; elevGoal = TOP; azimGoal = Math.round(azim / (Math.PI * 2)) * Math.PI * 2; }
+          }
+          if (atTop && hold >= WARP_HOLD) { warpT = 1e-4; streaks.forEach((x) => { x.obj.visible = true; }); el.classList.add('is-warped'); }
+        } else {
+          warpT = Math.min(1, warpT + dt / WARP_SEC);
+          if (!cued && warpT >= WARP_CUE) { cued = true; warpRef.current.onWarp?.(); }
+          if (warpT >= 1) {
+            warped = true;
+            group.visible = false;
+            streaks.forEach((x) => { x.obj.visible = false; });
+            starU.uFade.value = 0; // 별은 처음처럼 서서히 다시 뜬다
+          }
+        }
+        starU.uWarp.value = warped ? 0 : warpT;
+      }
       if (dual) {
         const ce = Math.cos(ang), se = Math.sin(ang);
         camera.position.set(ce * Math.sin(az) * baseZ, se * baseZ, ce * Math.cos(az) * baseZ);
@@ -665,6 +984,7 @@ export default function BrainField({ className = '', src = SRC, mode = 'image', 
       mGeo?.dispose();
       mMat?.dispose();
       starMat?.dispose();
+      streaks.forEach((x) => { x.geo.dispose(); x.mat.dispose(); });
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();

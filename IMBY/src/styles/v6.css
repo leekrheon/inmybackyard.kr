@@ -147,6 +147,15 @@
 /* 뇌/IMBY 드래그 */
 .kv__brain { cursor: grab; user-select: none; }
 .kv__brain.is-dragging { cursor: grabbing; }
+.kv__brain.is-warped { cursor: default; pointer-events: none; }
+
+/* IMBY 가 앞으로 쏟아지며 사라진 자리에 이어지는 배너 사진·영상 (픽셀 캔버스 뒤에 깔린다) */
+.kv__reel { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 0.9s var(--ease); }
+.kv__reel.is-on { opacity: 1; }
+.kv__reel video, .kv__reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s var(--ease); }
+.kv__reel video.is-on, .kv__reel img.is-on { opacity: 1; }
+/* 영상 위에서도 Insight Agency, IMBY 글자가 읽히게 아래쪽만 살짝 어둡게 */
+.kv__reel::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to bottom, transparent, rgba(0,0,0,.6)); }
 
 /* Team 제목 아래 소개 문장 */
 .mb__sub { margin-top: 14px; font-family: var(--f); font-size: clamp(1rem, 1.3vw, 1.25rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.6; color: #cfcfcf; }
