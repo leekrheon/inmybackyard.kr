@@ -20,6 +20,7 @@ function Kv() {
   const root = useRef<HTMLElement | null>(null);
   const [typed, setTyped] = useState(false);
   const [playing, setPlaying] = useState(false); // IMBY 가 쏟아지며 사라지는 순간 켜진다
+  const [light, setLight] = useState(false); // 밝은 장면 위에서는 워드마크를 검게
   const [reduced] = useState(prefersReducedMotion);
   const { data: media } = useHeroMedia();
   // 움직임 줄이기를 켠 사람에게는 워프 없이 사진만 보여 준다
@@ -45,8 +46,8 @@ function Kv() {
   }, []);
 
   return (
-    <section className="kv" ref={root}>
-      {reel && typed && <HeroReel items={items} play={playing} />}
+    <section className={`kv ${light ? 'is-light' : ''}`} ref={root}>
+      {reel && typed && <HeroReel items={items} play={playing} onLight={setLight} />}
       {!(reduced && reel && playing) && <div className="kv__stage"><BrainField className="kv__brain" stars={7500} topSrc="/brand/insight-agency-imby.svg" topCrop={[1272, 0, 480, 192]} view={typed ? 1 : 0} warp onWarp={() => setPlaying(true)} starsAfter={!reel} /></div>}
       {/* 타이핑이 끝나면 문장이 사라지고, 아래쪽에 IMBY 워드마크가 가로로 가득 차게 나타난다 */}
       <div className={`kv__sign wrap ${typed ? 'is-on' : ''}`}>

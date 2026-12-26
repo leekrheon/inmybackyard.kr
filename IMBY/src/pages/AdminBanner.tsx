@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { supabase, uploadLarge } from '../lib/supabase';
 import type { HeroMedia } from '../lib/data';
+import AdminTrim, { clock } from './AdminTrim';
 
 /** 이 브라우저에서 열리는 파일인지 올리기 전에 확인 (아이폰 HEVC .mov, HEIC 등은 방문자 화면에서 안 나올 수 있다) */
 function canOpen(file: File) {
@@ -29,6 +30,7 @@ export default function AdminBanner({ upload }: { upload: (f: File) => Promise<s
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const [trim, setTrim] = useState<string | null>(null); // 구간을 자르고 있는 영상
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('hero_media').select('*').order('sort_order').order('created_at');
@@ -78,6 +80,7 @@ export default function AdminBanner({ upload }: { upload: (f: File) => Promise<s
     const { error } = await supabase.from('hero_media').update(patch).eq('id', id);
     setMsg(error ? error.message : '저장했어요.');
     if (error) load();
+    return !error;
   };
 
   const remove = async (r: HeroMedia) => {
@@ -97,12 +100,12 @@ export default function AdminBanner({ upload }: { upload: (f: File) => Promise<s
           <input type="file" accept="image/*,video/*" multiple hidden disabled={busy} onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
         </label>
       </div>
-      <p className="adm-note">메인 첫 화면에서 IMBY 가 사라진 뒤 위에서부터 차례로 나오고, 끝나면 처음으로 돌아가요. 끌어서 옮기거나 화살표로 순서를 바꾸세요. 영상은 소리 없이 끝까지 재생돼요. 화질을 낮추지 않고 원본 그대로 올라가니, 4K 영상은 MP4(H.264)로 넣어 주세요.</p>
+      <p className="adm-note">메인 첫 화면에서 IMBY 가 사라진 뒤 위에서부터 차례로 나오고, 끝나면 처음으로 돌아가요. 끌어서 옮기거나 화살표로 순서를 바꾸세요. 영상은 소리 없이 재생되고, ‘구간 자르기’에서 어디부터 어디까지 틀지 정할 수 있어요. 화질을 낮추지 않고 원본 그대로 올라가니, 4K 영상은 MP4(H.264)로 넣어 주세요.</p>
       {rows.length === 0 && <p className="adm-empty">아직 배너가 없어요. 비어 있으면 별 배경만 보여요.</p>}
       <ol className="adm-ban">
         {rows.map((r, k) => (
+          <Fragment key={r.id}>
           <li
-            key={r.id}
             className={`adm-ban__row ${r.published ? '' : 'is-off'} ${over === k && drag !== null && drag !== k ? 'is-over' : ''}`}
             onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(k); } }}
             onDrop={(e) => { e.preventDefault(); if (drag !== null) move(drag, k); setDrag(null); setOver(null); }}
@@ -112,7 +115,7 @@ export default function AdminBanner({ upload }: { upload: (f: File) => Promise<s
             {r.kind === 'video' ? <video src={r.url} muted playsInline preload="metadata" /> : <img src={r.url} alt="" draggable={false} />}
             <div className="adm-ban__info">
               <span className="adm-ban__name">{r.name ?? r.url}</span>
-              {r.kind === 'video' ? <span className="adm-ban__meta">영상 · 끝까지 재생</span> : (
+              {r.kind === 'video' ? <span className="adm-ban__meta">영상 · {Number(r.clip_start) || r.clip_end ? `${clock(Number(r.clip_start) || 0)} ~ ${r.clip_end ? clock(Number(r.clip_end)) : '끝'}` : '처음부터 끝까지'}</span> : (
                 <label className="adm-ban__meta">사진 ·
                   <input type="number" min={1} max={60} key={r.seconds} defaultValue={r.seconds} onBlur={(e) => {
                     const v = Math.min(60, Math.max(1, Number(e.target.value) || 5));
@@ -124,11 +127,18 @@ export default function AdminBanner({ upload }: { upload: (f: File) => Promise<s
             </div>
             <label className="adm-switch"><input type="checkbox" checked={r.published} onChange={(e) => update(r.id, { published: e.target.checked })} /><span>{r.published ? '공개' : '숨김'}</span></label>
             <span className="adm-actions">
+              {r.kind === 'video' && <button className="adm-btn adm-btn--ghost" aria-expanded={trim === r.id} onClick={() => setTrim(trim === r.id ? null : r.id)}>구간 자르기</button>}
               <button className="adm-btn adm-btn--ghost" aria-label="위로" disabled={busy || k === 0} onClick={() => move(k, k - 1)}>↑</button>
               <button className="adm-btn adm-btn--ghost" aria-label="아래로" disabled={busy || k === rows.length - 1} onClick={() => move(k, k + 1)}>↓</button>
               <button className="adm-btn adm-btn--danger" onClick={() => remove(r)}>삭제</button>
             </span>
           </li>
+          {trim === r.id && (
+            <li>
+              <AdminTrim url={r.url} start={Number(r.clip_start) || 0} end={r.clip_end ? Number(r.clip_end) : null} onSave={(s, e) => update(r.id, { clip_start: s, clip_end: e })} onClose={() => setTrim(null)} />
+            </li>
+          )}
+          </Fragment>
         ))}
       </ol>
     </div>

@@ -11,7 +11,6 @@ const MENU = [
   { id: 'tea', name: 'Earl Grey', kr: '얼그레이', topic: 'IMBY 합류 고민', desc: '함께 일하는 건 어떤지, 어떤 사람을 찾는지.', topicEn: 'Thinking of joining IMBY', descEn: 'What it’s like to work with us, and who we’re looking for.' },
 ] as const;
 type MenuId = (typeof MENU)[number]['id'];
-const MAX_SLOTS = 6;
 const SLOTS = ['오전', '점심', '오후', '저녁'];
 const SLOTS_EN: Record<string, string> = { 오전: 'AM', 점심: 'Lunch', 오후: 'PM', 저녁: 'Eve' };
 
@@ -44,9 +43,10 @@ export function CoffeeChatForm() {
   const m = MENU.find((x) => x.id === menu)!;
   const modeLabel = (md: 'offline' | 'online') => (md === 'offline' ? t('오프라인 · 서울', 'In person · Seoul') : t('온라인 · 화상', 'Online · Video'));
   // 고른 시간을 날짜 순으로
-  const picked = days.flatMap((d) => SLOTS.map((s) => ({ key: `${d.key} ${s}`, label: `${d.label} ${d.dow} ${slotLabel(s)}` }))).filter((p) => slots.includes(p.key));
+  // 요약은 날짜마다 한 줄 — 많이 골라도 길어지지 않게
+  const picked = days.map((d) => ({ key: d.key, label: `${d.label} ${d.dow} ${SLOTS.filter((s) => slots.includes(`${d.key} ${s}`)).map(slotLabel).join(' · ')}`, n: SLOTS.filter((s) => slots.includes(`${d.key} ${s}`)).length })).filter((p) => p.n > 0);
 
-  const toggleSlot = (k: string) => setSlots((s) => (s.includes(k) ? s.filter((x) => x !== k) : s.length >= MAX_SLOTS ? s : [...s, k]));
+  const toggleSlot = (k: string) => setSlots((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -127,7 +127,7 @@ export function CoffeeChatForm() {
               </div></fieldset>
 
             <fieldset className="ct__step"><span className="ct__no tnum" aria-hidden="true">03</span>
-              <p className="ct__q">{t('가능한 시간', 'When you’re free')} <span className="tnum">{t(`최대 ${MAX_SLOTS}개`, `Up to ${MAX_SLOTS}`)} · {slots.length}/{MAX_SLOTS}</span></p>
+              <p className="ct__q">{t('가능한 시간', 'When you’re free')} <span className="tnum">{t('원하는 만큼 선택', 'Pick as many as you like')}{slots.length > 0 && ` · ${t(`${slots.length}개`, `${slots.length} selected`)}`}</span></p>
               {/* 날짜 × 시간대 표. 좁은 화면에서는 5일씩 두 줄로 나뉜다 */}
               <div className="ccf__cal">
                 {[days.slice(0, 5), days.slice(5)].map((week) => (
@@ -140,7 +140,7 @@ export function CoffeeChatForm() {
                         {week.map((d) => {
                           const k = `${d.key} ${s}`;
                           const on = slots.includes(k);
-                          return <button type="button" key={k} className={`ccf__cell ${on ? 'is-on' : ''}`} aria-pressed={on} aria-label={`${d.label} ${d.dow} ${slotLabel(s)}`} disabled={!on && slots.length >= MAX_SLOTS} onClick={() => toggleSlot(k)} />;
+                          return <button type="button" key={k} className={`ccf__cell ${on ? 'is-on' : ''}`} aria-pressed={on} aria-label={`${d.label} ${d.dow} ${slotLabel(s)}`} onClick={() => toggleSlot(k)} />;
                         })}
                       </Fragment>
                     ))}

@@ -79,3 +79,27 @@
 .adm-ban__meta input { width: 56px; padding: 4px 6px; background: var(--ink-2); border: 1px solid var(--line); border-radius: 6px; color: var(--paper); }
 .adm-ban .adm-switch { padding-top: 0; }
 @media (max-width: 760px) { .adm-ban__row { flex-wrap: wrap; } .adm-ban__info { flex-basis: 100%; order: 5; } .adm-ban__row > img, .adm-ban__row > video { width: 110px; } }
+
+/* 메인 배너 › 영상 구간 자르기 */
+.adm-trim { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-5); padding: var(--s-5) 0; border-bottom: 1px solid var(--line); list-style: none; }
+.adm-trim__view { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #111; border-radius: 4px; cursor: pointer; }
+.adm-trim__side { display: grid; align-content: start; gap: var(--s-4); padding-inline: 14px; }
+.adm-trim__track { position: relative; height: 64px; touch-action: none; user-select: none; cursor: pointer; }
+.adm-trim__strip { position: absolute; inset: 0; display: flex; overflow: hidden; background: #1a1a1a; }
+.adm-trim__strip canvas { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+.adm-trim__cut { position: absolute; top: 0; bottom: 0; background: rgba(0, 0, 0, 0.72); }
+.adm-trim__keep { position: absolute; top: 0; bottom: 0; border-block: 3px solid #fff; pointer-events: none; }
+.adm-trim__now { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: #ff5a3c; pointer-events: none; }
+.adm-trim__h { position: absolute; top: 0; bottom: 0; width: 14px; margin-left: -14px; background: #fff; border-radius: 4px 0 0 4px; cursor: ew-resize; touch-action: none; }
+.adm-trim__h--b { margin-left: 0; border-radius: 0 4px 4px 0; }
+.adm-trim__h::before { content: ''; position: absolute; inset: 0 -10px; }
+.adm-trim__h::after { content: ''; position: absolute; left: 6px; top: 22px; bottom: 22px; width: 2px; background: #000; }
+.adm-trim__h:focus-visible { outline: 2px solid #ff5a3c; outline-offset: 2px; }
+.adm-trim__nums, .adm-trim__btns, .adm-trim__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+.adm-trim__btns { gap: var(--s-2); }
+.adm-trim__foot { justify-content: flex-end; gap: var(--s-2); }
+.adm-trim__nums label { display: inline-flex; align-items: center; gap: 6px; }
+.adm-trim__nums input { width: 76px; padding: 6px 8px; background: var(--ink-2); border: 1px solid var(--line); border-radius: 6px; color: var(--paper); }
+.adm-trim__len { color: var(--mute); font-size: 13px; }
+.adm-trim .adm-btn:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 760px) { .adm-trim { grid-template-columns: 1fr; } }

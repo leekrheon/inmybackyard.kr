@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useProjects } from '../lib/data';
 import { CATEGORIES } from '../data/content';
-import WorkMosaic from '../components/WorkMosaic';
+import WorkPairs from '../components/WorkPairs';
 import ClientRow from '../components/ClientRow';
 import { PageTitle } from '../components/Titles';
 import { useDocTitle } from '../lib/useDocTitle';
@@ -30,7 +30,7 @@ function Dropdown({ label, value, options, onChange }: { label: string; value: s
   );
 }
 
-/** Work 한 페이지: 클라이언트 3D 픽셀 로고 → 필터 → 모자이크. */
+/** Work 한 페이지: 클라이언트 3D 픽셀 로고 → 필터 → 한 장·두 장 교차 목록. */
 export default function Work() {
   const { t } = useLang();
   useDocTitle('Work — IMBY', t('IMBY의 캠페인과 프로젝트.', 'Campaigns and projects by IMBY.'));
@@ -58,13 +58,14 @@ export default function Work() {
       <PageTitle>Work</PageTitle>
       <ClientRow />
       <div className="wk-bar wrap">
+        <p className="wk-bar__n tnum">{list.length} {list.length === 1 ? 'project' : 'projects'}</p>
         <div className="wk-bar__filters">
           <Dropdown label="YEAR" value={year} options={years} onChange={(v) => set('y', v)} />
           <Dropdown label="SERVICE" value={cat} options={cats} onChange={(v) => set('c', v)} />
         </div>
       </div>
       <section className="wkx__list wrap" key={`${cat}-${year}`}>
-        <WorkMosaic items={list} />
+        <WorkPairs items={list} />
         {list.length === 0 && <p className="g2" style={{ padding: '80px 0' }}>{t('조건에 맞는 작업이 없습니다.', 'No work matches these filters.')}</p>}
       </section>
     </>

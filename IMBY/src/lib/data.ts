@@ -65,7 +65,7 @@ export const useClients = () =>
     CLIENT_LOGOS.map((c, i) => ({ id: c.name, name: c.name, logo_url: c.logo!, link: c.to, sort_order: i + 1 })),
   );
 
-export type HeroMedia = { id: string; kind: 'image' | 'video'; url: string; name: string | null; seconds: number; sort_order: number; published: boolean };
+export type HeroMedia = { id: string; kind: 'image' | 'video'; url: string; name: string | null; seconds: number; sort_order: number; published: boolean; clip_start?: number | null; clip_end?: number | null };
 /** 메인 첫 화면 배너 (관리자 › 메인 배너). 비어 있으면 별 배경만 남는다 */
 export const useHeroMedia = () =>
   useQuery<HeroMedia[]>(() => supabase.from('hero_media').select('*').eq('published', true).order('sort_order').order('created_at'), []);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ScrollTrigger } from '../lib/motion';
+import { ScrollTrigger, gsap, prefersReducedMotion } from '../lib/motion';
+import { Statement } from '../components/Titles';
 import { useOpenings } from '../lib/data';
 import { useDocTitle } from '../lib/useDocTitle';
 import { Rv } from '../components/Reveal';
@@ -9,24 +10,44 @@ import { BrainField } from '../components/LazyGraphic';
 import { useLocation } from 'react-router-dom';
 
 /**
- * About — 디마이너스원(dminus1.com) 구조를 검은 바탕으로 뒤집어 옮겼다.
- * 1) 거대한 문장 + 실시간 서울 시각
- * 2) 반원 행성이 고정되고, 스크롤마다 가치가 (1/4)→(4/4)로 바뀐다
- * 3) OUR PHILOSOPHY — 왼쪽 고정 제목, 오른쪽 (01) 제목 + 굵은 본문
+ * About
+ * 1) 큰 문장 + Relevance 입자 + 소개 한 줄
+ * 2) 스크롤을 따라 흐르는 In My BackYard
+ * 3) What we believe — 왼쪽 고정 제목·사진, 오른쪽은 읽는 항목만 밝게
  * 5) FROM THE FOUNDER
  * 6) NOW HIRING — 거대한 두 단어 + 포지션 목록
  */
 
-/* ---------------- 1. Hero — 굵은 국문 두 줄, 시계·행성 같은 남의 오브젝트는 쓰지 않는다 ---------------- */
+/* ---------------- 1. Hero — 큰 문장 → Relevance 입자 → 소개 한 줄 ---------------- */
 function Hero() {
   return (
-    <section className="ab wrap">
-      <h1 className="sr-only">About IMBY</h1>
+    <section className="ab wrap" aria-label="About IMBY">
+      <Statement as="h1" className="hd2" lines={['Machines make content.', 'We make insight.']} />
       <div className="ab__mark">
         <BrainField src="/brand/relevance.svg" mode="shape" grid={600} fit tilt={0.55} dissolve={false} className="ab__relevance" />
       </div>
+      <Rv as="dl" className="ab__who">
+        <dt>Who we are</dt>
+        <dd>가장 가까운 곳에서 가장 멀리 가는 생각을 찾는 크리에이티브 &amp; 인사이트 에이전시.</dd>
+      </Rv>
     </section>
   );
+}
+
+/* ---------------- 2. 스크롤을 따라 옆으로 흐르는 한 줄 ---------------- */
+function RunningLine({ children }: { children: string }) {
+  const root = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = root.current;
+    const p = el?.querySelector('p');
+    if (!el || !p || prefersReducedMotion()) return;
+    const tw = gsap.fromTo(p, { x: () => window.innerWidth * 0.35 }, {
+      x: () => Math.min(0, window.innerWidth - p.offsetWidth) - window.innerWidth * 0.1, ease: 'none',
+      scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+    });
+    return () => { tw.scrollTrigger?.kill(); tw.kill(); };
+  }, []);
+  return <div className="run" ref={root}><p>{children}</p></div>;
 }
 
 /* ---------------- 3–4. 디마원식 번호 목록 ---------------- */
@@ -41,8 +62,13 @@ function NumberedList({ title, items, id, photos }: { title: [string, string]; i
     if (!el || !photos?.length) return;
     const lis = Array.from(el.querySelectorAll<HTMLElement>('.nl__item'));
     const io = new IntersectionObserver((ents) => {
-      ents.forEach((e) => { if (e.isIntersecting) setOn(Math.min(lis.indexOf(e.target as HTMLElement), photos.length - 1)); });
+      ents.forEach((e) => {
+        if (!e.isIntersecting) return;
+        setOn(Math.min(lis.indexOf(e.target as HTMLElement), photos.length - 1));
+        lis.forEach((li) => li.classList.toggle('is-now', li === e.target));
+      });
     }, { rootMargin: '-45% 0px -45% 0px' });
+    lis[0]?.classList.add('is-now');
     lis.forEach((li) => io.observe(li));
     return () => io.disconnect();
   }, [photos]);
@@ -171,6 +197,7 @@ export default function About() {
   return (
     <>
       <Hero />
+      <RunningLine>In My BackYard</RunningLine>
       <NumberedList title={['What we', 'believe']} items={PHILOSOPHY} photos={BELIEVE_PHOTOS} />
       <TeamMembers />
       <Founder />

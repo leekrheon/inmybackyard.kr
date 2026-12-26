@@ -1,7 +1,7 @@
 /* ==========================================================
    IMBY v2 — tokens
    기준: 제일기획 Work 페이지의 절제. 사진이 주인공, 장치는 최소.
-   서체 1종(Pretendard), 자간 3단계, 회색 3단계.
+   서체 2종(영문 Onest, 국문 Pretendard), 자간 3단계, 회색 3단계.
    ========================================================== */
 :root {
   /* color */
@@ -25,8 +25,8 @@
   --lawn: var(--white);
   --lawn-ink: var(--black);
 
-  /* 서체는 Pretendard 하나만 (국문·영문 모두) */
-  --f: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  /* 영문·숫자는 Onest(OFL), 국문은 Pretendard */
+  --f: 'Onest Variable', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
   /* tracking — 3단계만 */
   --ls-tight: -0.035em;  /* 40px 이상 */
